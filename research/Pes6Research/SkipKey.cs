@@ -15,9 +15,11 @@ static class SkipKey
     {
         var window = game.MainWindow;
         if (window == IntPtr.Zero) return false;
+        var hadFocus = GetForegroundWindow() == window;
         keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, KeyUp, UIntPtr.Zero);
         SetForegroundWindow(window);
-        Thread.Sleep(150);
+        // DirectInput takes the keyboard back a moment after the window comes to the front: a key sent at once is often lost (seen 2026-11-25)
+        Thread.Sleep(hadFocus ? 150 : 600);
         if (GetForegroundWindow() != window) return false;
         // a scan code over 0xFF is an extended key (the arrows: 328 up, 336 down, 331 left, 333 right); without the flag
         // DirectInput would see the numeric pad
