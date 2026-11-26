@@ -14,9 +14,11 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideAgility] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
+                                "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
+                                "                                                 -GuideAgility: blind A/B by feel of the reaction and agility memory patches (react-window, agility-window, agility-stride), toggled by the guide;\n" +
                                 "                                                 -Calls attaches the debugger to the ball kick function 0x478020 and adds the Ctrl+K page: every call with its callers";
 
     const uint KickFunction = 0x478020;
@@ -26,17 +28,20 @@ static class HudCommand
         var text = o.Flag("Text");
         var seconds = o.Int("Seconds", 0);
         var every = o.Int("Every", 15);
-        var calls = o.Flag("Calls");
+        var guidePassTypes = o.Flag("GuidePassTypes");
+        var calls = o.Flag("Calls") || guidePassTypes;   // the kick's return address tells which code path the pass took
         var guideRun = o.Flag("GuideRun");
         var guideCross = o.Flag("GuideCross");
         var guideSteer = o.Flag("GuideSteer");
         var guideCrossRun = o.Flag("GuideCrossRun");
         guideCross |= guideCrossRun;
         var guidePass = o.Flag("GuidePass");
-        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass;
+        var guideLofted = o.Flag("GuideLofted");
+        var guideAgility = o.Flag("GuideAgility");
+        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility;
         var log = Path.GetFullPath(o.String("Log") ?? Path.Combine(AppContext.BaseDirectory, "hud-events.log"));
         o.CheckAllUsed();
-        using var game = GameProcess.Open(processName);
+        using var game = GameProcess.Open(processName, write: guideAgility);
         var tracker = new HudTracker();
         void Record(string line) { try { File.AppendAllText(log, line + Environment.NewLine); } catch (IOException) { } }
         tracker.KickLogged += line => { Record(line); if (text) Console.WriteLine(line); };
@@ -79,7 +84,8 @@ static class HudCommand
                 return 0;
             }
             Application.EnableVisualStyles();
-            Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass));
+            Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass, guideLofted, guidePassTypes,
+                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record) : null));
             return 0;
         }
         finally { stop.Cancel(); debugger?.Join(); }   // the debugger must detach cleanly, or the game crashes on the leftover breakpoint
@@ -270,7 +276,7 @@ sealed class HudTracker
                    $"dir={Arg(0)} vit={Arg(1)} haut={Arg(2)} drap={Arg(3)} boutons={buttons:X8} manette={BitConverter.ToUInt32(pad, 8):X8}/{BitConverter.ToUInt32(pad, 0):X8}";
         if (ret != 0x478230 && ret != 0x5BBC9F) { line += " " + PassAim(game, p) + (PassDraw is { } d ? " " + d : ""); PassDraw = null; }   // #67: a pass, keep what it aimed at and who kicked it
         var passKind = game.ReadOrZero(p + 0x4C, 1)[0];
-        var loftedThrough = (ret & 0xFFFF) == 0x2D7E && passKind is 3 or 7;   // L1 + triangle: the ground pass code 0x5A2A50 (via the physics mod's call), kind 3 or 7
+        var loftedThrough = ((ret & 0xFFFF) == 0x2D7E || ret == 0x5A6386) && passKind is 3 or 7;   // L1 + triangle: the ground pass code 0x5A2A50 (via the physics mod's call, or the game's own at 0x5A6381 without it), kind 3 or 7
         if (ret is 0x56A585 or 0x587C90 || loftedThrough)   // #67: a lofted pass, a lofted through ball or a cross (or a set piece): follow the ball to where it comes down
         {
             int ix = BitConverter.ToInt32(game.ReadOrZero(p + 0x9C, 4)), iz = BitConverter.ToInt32(game.ReadOrZero(p + 0xA0, 4));
@@ -565,6 +571,59 @@ sealed class HudForm : Form
         ("PASSE COURTE : appui LONG, 1 s", 7), ("PASSE COURTE : appui LONG, 1 s", 7), ("PASSE COURTE : appui LONG, 1 s", 7),
         ("FINI, merci", 5),
     ];
+    // -GuideLofted (issue #67): L1 + triangle at three gauges, standing, running and sprinting, to measure where the ball lands against the aimed point (chute lines, needs -Calls).
+    static readonly (string Label, int Seconds)[] LoftedSteps =
+    [
+        ("PREPARE-TOI : balle au pied, un coequipier devant toi", 10),
+        ("L1 + TRIANGLE : appui BREF, a l'ARRET", 12), ("L1 + TRIANGLE : appui BREF, a l'ARRET", 12), ("L1 + TRIANGLE : appui BREF, a l'ARRET", 12),
+        ("L1 + TRIANGLE : appui MOYEN (0,5 s), en COURSE", 12), ("L1 + TRIANGLE : appui MOYEN (0,5 s), en COURSE", 12), ("L1 + TRIANGLE : appui MOYEN (0,5 s), en COURSE", 12),
+        ("L1 + TRIANGLE : appui LONG (1 s), en SPRINT (R1)", 12), ("L1 + TRIANGLE : appui LONG (1 s), en SPRINT (R1)", 12), ("L1 + TRIANGLE : appui LONG (1 s), en SPRINT (R1)", 12),
+        ("FINI, merci", 5),
+    ];
+    // -GuidePassTypes: every pass gesture of the official guide, to see which state, requested action +0x1A, genre +0x4C and kick return address
+    // each one gives (map of the pass types in the vault note Passes; R2 + circle, circle + down, header pass and secret cross not found in the code).
+    static readonly (string Label, int Seconds)[] PassTypeSteps =
+    [
+        ("PREPARE-TOI : entrainement, balle au pied au milieu du terrain, des coequipiers autour", 12),
+        ("CROIX : appui BREF, 2 fois", 15),
+        ("CROIX : appui LONG (1 s), 2 fois", 15),
+        ("L1 tenu + CROIX, 2 fois", 15),
+        ("TRIANGLE : appui BREF, 2 fois", 15),
+        ("L1 + TRIANGLE, 2 fois", 15),
+        ("ROND au milieu du terrain : appui BREF, 2 fois", 15),
+        ("ROND au milieu du terrain : appui LONG, 2 fois", 15),
+        ("R2 tenu + ROND (passe flottante), 2 fois", 15),
+        ("ROND + stick BAS (passe a ras de terre), 2 fois", 15),
+        ("STICK DROIT dans une direction puis R3 (passe manuelle), 2 fois", 15),
+        ("L1 + STICK DROIT puis R3 (passe longue manuelle), 2 fois", 15),
+        ("CROIX juste AVANT de recevoir une passe (sans controle), 2 fois", 20),
+        ("Va sur une AILE : ROND (centre), 2 fois", 20),
+        ("Pres de la ligne de but adverse, face a elle : stick vers la ligne + CROIX (centre secret), 2 fois", 20),
+        ("Ballon en l'AIR qui arrive : CROIX (passe de la tete), si tu y arrives", 20),
+        ("FINI, merci", 5),
+    ];
+    readonly bool passTypeProbe;
+    int lastPassKey;
+
+    /// <summary>-GuidePassTypes: for the human carrier (pad below 8) and while he keeps state 4, 5, 6, 8, 9 or 27 after the ball left, one line at each change of
+    /// state +0x16, phase +0x18, requested action +0x1A, genre +0x4C, receiver +0x48, gauge +0x4D and held buttons +0xB0, with the right stick's state (+0xFC/+0x100).</summary>
+    int passTypePlayer;
+    void SamplePassTypes()
+    {
+        var c = tracker.Carrier is >= 1 and <= 22 && tracker.Byte(tracker.Carrier, 0x47) < 8 ? tracker.Carrier : 0;
+        if (c != 0) passTypePlayer = c;
+        var p = passTypePlayer;
+        if (p == 0) return;
+        int st = tracker.Byte(p, 0x16);
+        if (c == 0 && st is not (4 or 5 or 6 or 8 or 9 or 27)) { passTypePlayer = 0; lastPassKey = 0; return; }
+        int ph = tracker.Int(p, 0x18) & 0xFFFF, act = tracker.Int(p, 0x1A) & 0xFFFF, genre = tracker.Byte(p, 0x4C), rec = tracker.Byte(p, 0x48), gauge = tracker.Byte(p, 0x4D);
+        int held = tracker.Int(p, 0xB0), stick = tracker.Int(p, 0xFC) & 0xFFFF, stickOn = tracker.Byte(p, 0x100);
+        var key = HashCode.Combine(st, ph, act, genre, rec, gauge, held, stickOn);
+        if (key == lastPassKey) return;
+        lastPassKey = key;
+        tracker.Mark($"PT P{p} etat={st} phase={ph:X} +1A={act:X} genre={genre} rec={rec:X} jauge={gauge} boutons={held:X8} droit={stick:X4}/{stickOn} +221={tracker.Byte(p, 0x221)}", clock.ElapsedMilliseconds);
+    }
+
     // -GuideCross (issue #56): crosses from the wings at set distances, to read the cross probe's log (ring at 0x3D59E00, count at 0x3D59F08).
     static readonly (string Label, int Seconds)[] CrossSteps =
     [
@@ -639,6 +698,17 @@ sealed class HudForm : Form
         ("CENTRE 6 : EN SPRINT (R1), appui COURT sur rond", 15), ("CENTRE 7 : EN SPRINT (R1), appui COURT sur rond", 15), ("CENTRE 8 : EN SPRINT (R1), appui MOYEN", 15),
         ("FINI, merci", 5),
     ];
+    // -GuideAgility (#73, #74): blind A/B by feel. A and B are "with" and "without" the three patches, in an order drawn at the start
+    // and only told at the end (log and last step); the guide applies or reverts them at each step change.
+    static readonly (string Label, int Seconds)[] AgilitySteps =
+    [
+        ("PREPARE-TOI : en match, joueur humain", 10),
+        ("ESSAI A : joue, dribble, change de direction, controle", 90), ("ESSAI B : joue, dribble, change de direction, controle", 90),
+        ("ESSAI A : joue, dribble, change de direction, controle", 90), ("ESSAI B : joue, dribble, change de direction, controle", 90),
+        ("FINI : lequel etait le plus vif, A ou B ?", 30),
+    ];
+    readonly AgilityTrial? agility;
+    string agilityNote = "";
     const uint CrossRing = 0x3D59E00, CrossCount = 0x3D59F08;
     int crossSeen;
     readonly bool crossProbe;
@@ -698,9 +768,10 @@ sealed class HudForm : Form
         var step = 0; var begin = 0.0;
         while (step < steps.Length - 1 && t >= begin + steps[step].Seconds) { begin += steps[step].Seconds; step++; }
         var left = Math.Max(0, begin + steps[step].Seconds - t);
-        guideText = $"{steps[step].Label}   {left:F0} s";
+        guideText = $"{steps[step].Label}   {left:F0} s{agilityNote}";
         if (step == guideStep) return;
         guideStep = step;
+        if (agility != null) agilityNote = agility.Step(game, steps[step].Label, step == steps.Length - 1) is { } told ? $"   ({told})" : "";
         tracker.Label = steps[step].Label;
         tracker.Mark(steps[step].Label, clock.ElapsedMilliseconds);
         Speak(steps[step].Label);
@@ -718,16 +789,18 @@ sealed class HudForm : Form
         catch (Exception) { }
     }
 
-    public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false)
+    public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false, bool loftedSteps = false, bool passTypeSteps = false, AgilityTrial? agility = null)
     {
-        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps;
-        steps = passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; passTypeProbe = passTypeSteps;
+        this.agility = agility;
+        steps = agility != null ? AgilitySteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
         Size = new Size(640, 560);
         timer.Interval = Math.Max(5, every);
         timer.Tick += (_, _) => Tick();
+        FormClosed += (_, _) => { if (!game.HasExited) agility?.Off(game); };
         timer.Start();
     }
 
@@ -765,6 +838,7 @@ sealed class HudForm : Form
         tracker.Update(game, clock.ElapsedMilliseconds);
         if (crossProbe) SampleCross();
         if (steerProbe) SampleSteer();
+        if (passTypeProbe) SamplePassTypes();
         Guide();
         if (!shown) return;
         if (game.MainWindow != IntPtr.Zero && GetWindowRect(game.MainWindow, out var r) && r.Left > -10000) Location = new Point(r.Left + 8, r.Top + 70);
@@ -850,4 +924,26 @@ sealed class HudForm : Form
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect r);
+}
+
+/// <summary>-GuideAgility: the patches tried by feel, "A" and "B" drawn at random as with or without, applied at each step of the guide.</summary>
+sealed class AgilityTrial(PatchSet patches, Action<string> record)
+{
+    static readonly string[] Names = ["react-window", "agility-window", "agility-stride"];
+    readonly bool aIsWith = Random.Shared.Next(2) == 0;
+    bool drawLogged;
+
+    /// <summary>Sets the patches for the step (at the last step, puts the game back); returns a note for the overlay when a patch fails.</summary>
+    public string? Step(IGameMemory game, string label, bool last)
+    {
+        if (!drawLogged) { record($"# agility A = {(aIsWith ? "AVEC" : "SANS")} les essais, B = {(aIsWith ? "SANS" : "AVEC")}"); drawLogged = true; }
+        if (last) { Off(game); return null; }   // the draw stays in the log: told only after the player's answer
+        bool? on = label.StartsWith("ESSAI A") ? aIsWith : label.StartsWith("ESSAI B") ? !aIsWith : null;
+        if (on is not { } want) return null;
+        var ok = Names.All(n => patches.Set(game, n, want, force: false));
+        record($"# agility {label[..7]} -> essais {(want ? "poses" : "retires")}{(ok ? "" : " (ECHEC, voir la console)")}");
+        return ok ? null : "ECHEC des essais";
+    }
+
+    public void Off(IGameMemory game) { foreach (var n in Names) patches.Set(game, n, on: false, force: false); }
 }

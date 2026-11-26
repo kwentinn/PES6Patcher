@@ -194,6 +194,26 @@
       { "address": "0x5E1FC6", "original": "00 0A 00 00", "patched": "00 05 00 00" }
     ]
   },
+  "defence-line-off": {
+    "about": "Issue #70 A/B (2026-11-26): puts the game's two 0xA00 drops of the line function 0x5E1BD0 back in a game whose installed exe has DefenceLine=100 (both zeroed). In ab: A = option on, B = option off. Specific to that installed exe.",
+    "bytes": [
+      { "address": "0x5E1E67", "original": "00 00 00 00", "patched": "00 F6 FF FF" },
+      { "address": "0x5E1FC6", "original": "00 00 00 00", "patched": "00 0A 00 00" }
+    ]
+  },
+  "spread-off": {
+    "about": "Issue #70 A/B (2026-11-26): puts the original first 5 bytes (push esi ; mov esi,[esp+8]) of the player target setter 0x4C9DC0 back in a game whose installed exe has Spread=20 (jmp to the Spread cave), so the cave is bypassed. In ab: A = option on, B = option off. Specific to that installed exe.",
+    "bytes": [
+      { "address": "0x4C9DC0", "original": "E9 BB A9 F3 FF", "patched": "56 8B 74 24 08" }
+    ]
+  },
+  "offball-pace-off": {
+    "about": "Issue #70 A/B (2026-11-26): puts the original bytes of the two OffBallPace hooks back (0x4D34F5 mov ecx,[esi+4] ; xor edx,edx, and 0x48FEF0 jmp [0x44603DC], the move_speed_towards entry) in a game whose installed exe has OffBallPace=100, so both caves are bypassed. In ab: A = option on, B = option off. Specific to that installed exe.",
+    "bytes": [
+      { "address": "0x4D34F5", "original": "E9 26 6E F3 FF", "patched": "8B 4E 04 33 D2" },
+      { "address": "0x48FEF0", "original": "E9 2B F7 F7 FF 90", "patched": "FF 25 DC 03 46 04" }
+    ]
+  },
   "speed-x2": {
     "about": "Game speed x2: frame step 0x3BE1740 = 60 / X with X = 30 (byte 0x3BE14B0), float 0x3BE12AC = X * 256 / 60. 1.5 worked in a match 2026-11-05. The game writes them back when the speed is set again, so pes6r ab re-applies it each phase.",
     "bytes": [
@@ -320,6 +340,31 @@
     "bytes": [
       { "address": "0x5516800", "original": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00", "patched": "80 7E 47 08 73 07 C6 86 20 02 00 00 07 8A 96 20 02 00 00 E9 58 D7 FC FA" },
       { "address": "0x4E3F6A", "original": "8A 96 20 02 00 00", "patched": "E9 91 28 03 05 90" }
+    ]
+  },
+  "react-window": {
+    "about": "2026-11-25, #73. still_blocked 0x4DA510 (called by the carrier's run 0x4C5FD3 and by 0x4E38B0): the player cannot start his next action while F (frames since the last ball event, 0x3BE1258) < base + (99 - n)/20, n = 2 x (reaction - 50), base 10 / 12 / 16 by case. The stat only moves the window by 3 frames between 60 and 95. Trial: (99 - n)/5 (sar edx,3 -> 1) and bases -2 / 0 / 4: reaction 60 unchanged (13 / 15 / 19), 80: 5 / 7 / 11 (game 11 / 13 / 17), 95: none / 1 / 5 (game 10 / 12 / 16). Same bytes in the reference exe and the installed exe.",
+    "bytes": [
+      { "address": "0x4DA56C", "original": "03", "patched": "01" },
+      { "address": "0x4DA575", "original": "0A", "patched": "FE" },
+      { "address": "0x4DA677", "original": "0C", "patched": "00" },
+      { "address": "0x4DA69A", "original": "10", "patched": "04" }
+    ]
+  },
+  "agility-window": {
+    "about": "2026-11-25, #74. 0x4E38B0 (back to the normal dribbling stride, ~90 callers): the carrier waits until F >= 17 - agility/10 frames (11 at 60, 8 at 95). Trial: 23 - agility/5 (sar edx,2 -> 1): 60 unchanged (11), 80: 7 (game 9), 95: 4 (game 8).",
+    "bytes": [
+      { "address": "0x4E39A5", "original": "02", "patched": "01" },
+      { "address": "0x4E39AE", "original": "11", "patched": "17" }
+    ]
+  },
+  "agility-stride": {
+    "about": "2026-11-25, #74. Playback speed of the dribbling stride and turn animations (0x4DCBB0 at 0x4DD57E, 0x4E3040 at 0x4E30D1), s = (dribble accuracy - 40) x 100/60 + agility: 1.0 up to s = 120, (s + 800) x 0.00125 up to 160, (s + 500) x 0.002 above. A new stick direction is only taken at the next stride, so a shorter stride turns sooner. Trial: thresholds 120 -> 80 and 160 -> 130. Dribble 75: agility 60 goes 1.00 -> 1.15, agility 95 goes 1.19 -> 1.31. Unknown: whether the faster animation also changes the running speed.",
+    "bytes": [
+      { "address": "0x4DD586", "original": "78", "patched": "50" },
+      { "address": "0x4DD59C", "original": "A0", "patched": "82" },
+      { "address": "0x4E30D3", "original": "78", "patched": "50" },
+      { "address": "0x4E30E5", "original": "A0", "patched": "82" }
     ]
   }
 }
