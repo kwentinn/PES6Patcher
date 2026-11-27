@@ -260,12 +260,108 @@
       { "address": "0x40F6B5", "original": "00 01 00 00", "patched": "00 02 00 00" }
     ]
   },
+  "line-25-pace-150": {
+    "about": "Crowded midfield (2026-11-27): DefenceLine at 25 % (the game's two 0xA00 drops at 75 %: 0x780) and OffBallPace at 150 % (imul scale 256 -> 384) in a game whose installed exe has DefenceLine=100 and OffBallPace=100. Written by hand: exevariant only restores the game's own bytes, not intermediate values. In ab: A = installed exe, B = this setting. Specific to that installed exe.",
+    "bytes": [
+      { "address": "0x5E1E67", "original": "00 00 00 00", "patched": "80 F8 FF FF" },
+      { "address": "0x5E1FC6", "original": "00 00 00 00", "patched": "80 07 00 00" },
+      { "address": "0x40A399", "original": "00 01 00 00", "patched": "80 01 00 00" },
+      { "address": "0x40F6B5", "original": "00 01 00 00", "patched": "80 01 00 00" }
+    ]
+  },
+  "line-25-pace-200": {
+    "about": "Crowded midfield (2026-11-27): as line-25-pace-150 with OffBallPace at 200 % (imul scale 512). In ab: A = installed exe, B = this setting. Specific to that installed exe.",
+    "bytes": [
+      { "address": "0x5E1E67", "original": "00 00 00 00", "patched": "80 F8 FF FF" },
+      { "address": "0x5E1FC6", "original": "00 00 00 00", "patched": "80 07 00 00" },
+      { "address": "0x40A399", "original": "00 01 00 00", "patched": "00 02 00 00" },
+      { "address": "0x40F6B5", "original": "00 01 00 00", "patched": "00 02 00 00" }
+    ]
+  },
+  "carrier-options-off": {
+    "about": "Issue #70 (2026-11-27): the options that help the player on the ball, for the AI too, off together: speed gap (SpeedGap 300 -> 100), acceleration gap, carrier turn (22), sprint turns (90), ball push. Only their hooks go back to the game's bytes (their caves stay, unused). Built by pes6r exevariant -Set SpeedGap=100,AccelerationGap=False,CarrierTurn=0,SprintTurn=0,BallPush=False from the installed exe's settings. In ab: A = installed exe, B = variant. Specific to that installed exe.",
+    "bytes": [
+      { "address": "0x472D64", "original": "01", "patched": "02" },
+      { "address": "0x47822C", "original": "D8 E1 F8", "patched": "F0 FD FF" },
+      { "address": "0x490BE3", "original": "01", "patched": "02" },
+      { "address": "0x493CBC", "original": "01", "patched": "02" },
+      { "address": "0x493D2B", "original": "01", "patched": "02" },
+      { "address": "0x4B81AF", "original": "01", "patched": "02" },
+      { "address": "0x4B9A98", "original": "01", "patched": "02" },
+      { "address": "0x4B9B13", "original": "01", "patched": "02" },
+      { "address": "0x4BA7AD", "original": "01", "patched": "02" },
+      { "address": "0x4BB392", "original": "01", "patched": "02" },
+      { "address": "0x4BB3D4", "original": "01", "patched": "02" },
+      { "address": "0x4C062D", "original": "01", "patched": "02" },
+      { "address": "0x4C0816", "original": "01", "patched": "02" },
+      { "address": "0x4C0921", "original": "01", "patched": "02" },
+      { "address": "0x4C1B95", "original": "01", "patched": "02" },
+      { "address": "0x4C2089", "original": "A5 0F", "patched": "00 01" },
+      { "address": "0x4C20E0", "original": "01", "patched": "02" },
+      { "address": "0x4C21C5", "original": "01", "patched": "02" },
+      { "address": "0x4C2207", "original": "01", "patched": "02" },
+      { "address": "0x4C230A", "original": "01", "patched": "02" },
+      { "address": "0x4C25CB", "original": "A5 0F", "patched": "00 01" },
+      { "address": "0x4C2660", "original": "01", "patched": "02" },
+      { "address": "0x4C62E4", "original": "01", "patched": "02" },
+      { "address": "0x4D4265", "original": "01", "patched": "02" },
+      { "address": "0x4D42B7", "original": "01", "patched": "02" },
+      { "address": "0x4D4345", "original": "01", "patched": "02" },
+      { "address": "0x4D439A", "original": "01", "patched": "02" },
+      { "address": "0x4D4406", "original": "01", "patched": "02" },
+      { "address": "0x4D4463", "original": "01", "patched": "02" },
+      { "address": "0x4D44B0", "original": "01", "patched": "02" },
+      { "address": "0x4D464A", "original": "01", "patched": "02" },
+      { "address": "0x4D46C9", "original": "01", "patched": "02" },
+      { "address": "0x4D4751", "original": "01", "patched": "02" },
+      { "address": "0x4D47D0", "original": "01", "patched": "02" },
+      { "address": "0x4D488A", "original": "01", "patched": "02" },
+      { "address": "0x4D4906", "original": "01", "patched": "02" },
+      { "address": "0x4D495B", "original": "01", "patched": "02" },
+      { "address": "0x4D4AA5", "original": "01", "patched": "02" },
+      { "address": "0x4D4B56", "original": "01", "patched": "02" },
+      { "address": "0x4D4BC3", "original": "01", "patched": "02" },
+      { "address": "0x4D4C39", "original": "01", "patched": "02" },
+      { "address": "0x4D4CA0", "original": "01", "patched": "02" },
+      { "address": "0x4D4D1D", "original": "01", "patched": "02" },
+      { "address": "0x4D5895", "original": "01", "patched": "02" },
+      { "address": "0x4E287E", "original": "20", "patched": "50" },
+      { "address": "0x4E2AE6", "original": "E9 05 2F F2 FF", "patched": "68 00 10 00 00" },
+      { "address": "0x4E4E1D", "original": "01", "patched": "02" },
+      { "address": "0x50691B", "original": "01", "patched": "02" },
+      { "address": "0x507C33", "original": "01", "patched": "02" },
+      { "address": "0x507EF2", "original": "01", "patched": "02" },
+      { "address": "0x52CAFB", "original": "01", "patched": "02" },
+      { "address": "0x54FE48", "original": "01", "patched": "02" },
+      { "address": "0x54FEF4", "original": "01", "patched": "02" },
+      { "address": "0x55E8D8", "original": "01", "patched": "02" },
+      { "address": "0x57E54A", "original": "01", "patched": "02" },
+      { "address": "0x5ABA8F", "original": "01", "patched": "02" },
+      { "address": "0x5ACD08", "original": "01", "patched": "02" },
+      { "address": "0x5AD146", "original": "01", "patched": "02" },
+      { "address": "0x5AD462", "original": "01", "patched": "02" },
+      { "address": "0x5AE1D3", "original": "01", "patched": "02" },
+      { "address": "0x5AFB32", "original": "E9 A9 60 E5 FF 90 90", "patched": "50 33 C0 66 8B 47 30" },
+      { "address": "0x5AFE5C", "original": "E9 9F 64 E5 FF 90 90 90 90", "patched": "33 C9 66 8B 4F 30 83 C4 0C" },
+      { "address": "0x8B7D10", "original": "E9 EB 86 B5 FF 90 90", "patched": "51 53 55 8B 6C 24 10" },
+      { "address": "0x447BF52", "original": "E9 49 7C F8 FB 90 90", "patched": "8D 14 40 0F B6 46 4A" }
+    ]
+  },
+
   "speed-x2": {
     "about": "Game speed x2: frame step 0x3BE1740 = 60 / X with X = 30 (byte 0x3BE14B0), float 0x3BE12AC = X * 256 / 60. 1.5 worked in a match 2026-11-05. The game writes them back when the speed is set again, so pes6r ab re-applies it each phase.",
     "bytes": [
       { "address": "0x3BE1740", "original": "00 00 80 3F", "patched": "00 00 00 40" },
       { "address": "0x3BE14B0", "original": "3C", "patched": "1E" },
       { "address": "0x3BE12AC", "original": "00 00 80 43", "patched": "00 00 00 43" }
+    ]
+  },
+  "speed-x3": {
+    "about": "FREEZES THE GAME (2026-11-27: froze 4 min 20 s after it was applied, main thread looping at 0x4BBB62-0x4BBBA2 in 0x4BBAB0, the same loop as the x4 freeze; putting the speed back did not unfreeze it). Do not use for long runs. Game speed x3 (2026-11-27 test): same three places as speed-x2 with X = 20: frame step 0x3BE1740 = 60 / 20 = 3.0, byte 0x3BE14B0 = 20, float 0x3BE12AC = 20 * 256 / 60 = 85.333. x4 froze the game after 21 s (2026-11-16), x2 works: watch for a freeze.",
+    "bytes": [
+      { "address": "0x3BE1740", "original": "00 00 80 3F", "patched": "00 00 40 40" },
+      { "address": "0x3BE14B0", "original": "3C", "patched": "14" },
+      { "address": "0x3BE12AC", "original": "00 00 80 43", "patched": "AB AA AA 42" }
     ]
   },
   "speed-x4": {

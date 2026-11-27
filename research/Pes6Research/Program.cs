@@ -42,9 +42,12 @@ var commands = new Dictionary<string, (Func<Options, string, int> Run, string[] 
     ["depth"] = (DepthCommand.Run, [], DepthCommand.Usage),
     ["midfield"] = (MidfieldCommand.Run, [], MidfieldCommand.Usage),
     ["radar"] = (RadarCommand.Run, [], RadarCommand.Usage),
+    ["summary"] = (SummaryCommand.Run, [], SummaryCommand.Usage),
+    ["zones"] = (ZonesCommand.Run, [], ZonesCommand.Usage),
     ["compare"] = (CompareCommand.Run, CompareCommand.Switches, CompareCommand.Usage),
     ["findref"] = (ExeCommands.FindRef, [], ExeCommands.FindRefUsage),
     ["readva"] = (ExeCommands.ReadVa, [], ExeCommands.ReadVaUsage),
+    ["exevariant"] = (ExeVariantCommand.Run, [], ExeVariantCommand.Usage),
 };
 
 if (args.Length == 0 || !commands.TryGetValue(args[0], out var command))

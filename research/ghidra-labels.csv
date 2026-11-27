@@ -88,3 +88,4 @@ f,4B2BF0,copy_pad_to_player,"controller +0x47 -> player +0xB0 held = pad 0x3BCEE
 f,4B2DE0,copy_pad_to_player_2,"same copy of pad held/pressed words and sticks into the player (+0xB0, +0xB4, +0xB8, +0xFC, +0xFE)"
 f,4C86C0,pending_action,"returns the requested action +0x1A (4,5,6,8,9,10,0x41) for players in state >= 4, else a protected jump"
 f,5A68F0,state5_6_pass_handler,"handler of states 5 and 6 (dispatch 0x474526, table 0x4748B4/0x4749B8): phases +0x18, pre-kick wait with held 0x5000 counter +0x221, R1+R2 cancel, kicks through 0x5A2A50"
+f,4BBAB0,ball_prediction_loop,"contains the loop the main thread hangs in at game speed x3 and x4 (samples 0x4BBB62 0x4BBB8E 0x4BBBA2, float truncation 0x41ACF0): per-step ball prediction reading the array at ball+0xFC and ball+0x1458"

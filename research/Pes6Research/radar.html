@@ -16,6 +16,9 @@ input[type=range]{flex:1;min-width:160px}
 <input id="t" type="range" min="0" value="0">
 <label><input id="trail" type="checkbox" checked> traînées</label>
 <label><input id="num" type="checkbox"> numéros</label>
+<label><input id="zones" type="checkbox" checked> zones</label>
+<label><select id="zteam"><option value="2">les deux équipes</option><option value="0">domicile</option><option value="1">extérieur</option></select></label>
+<label>sur <select id="zwin"><option value="0">tout l'extrait</option><option value="-1" selected>depuis le début</option><option value="10000">10 s</option><option value="30000">30 s</option></select></label>
 <span id="info"></span>
 </div>
 <div>Bleu : domicile (id 1-11), rouge : extérieur (12-22), gardiens plus foncés, cercle jaune : porteur, point blanc : ballon. Flèches ← → : image par image, espace : lecture. À vitesse ×2 dans le jeu, 0.5 montre l'allure normale.</div>
@@ -33,7 +36,21 @@ g.strokeStyle=s.getPropertyValue('--line');g.lineWidth=2;g.strokeRect(X(-XL),Z(-
 g.beginPath();g.moveTo(X(0),Z(-ZL));g.lineTo(X(0),Z(ZL));g.stroke();g.beginPath();g.arc(X(0),Z(0),9.15*U*sx,0,7);g.stroke();
 for(const d of[-1,1]){const bx=X(d*XL);g.strokeRect(bx,Z(-20.16*U),16.5*U*sx*-d,40.32*U*sz);g.strokeRect(bx,Z(-9.16*U),5.5*U*sx*-d,18.32*U*sz);
 g.fillStyle='#fff';g.fillRect(bx-(d>0?0:4),Z(-3.66*U),4,7.32*U*sz);}}
-function draw(){pitch();const f=F[i];
+// zones: 3 rows (z) x 4 columns (x) of the pitch; share of the outfield players' presence in open play (restart 0), by team, from
+// prefix sums so that any window is 12 subtractions. Counts are in the pitch's own orientation (home/away are not turned).
+const NR=3,NC=4,cell=p=>Math.min(NR-1,Math.max(0,Math.floor((p[2]+ZL)/(2*ZL)*NR)))*NC+Math.min(NC-1,Math.max(0,Math.floor((p[1]+XL)/(2*XL)*NC)));
+const PS=[new Array(F.length+1),new Array(F.length+1)];
+for(const k of[0,1]){PS[k][0]=new Array(NR*NC).fill(0);}
+F.forEach((f,n)=>{for(const k of[0,1]){const a=PS[k][n].slice();if(f.r==0)for(const p of f.p)if(p[3]!=0&&(p[0]<=11?0:1)==k)a[cell(p)]++;PS[k][n+1]=a;}});
+function zoneShare(team,from,to){const c=new Array(NR*NC).fill(0);for(const k of[0,1])if(team==2||team==k)for(let j=0;j<c.length;j++)c[j]+=PS[k][to+1][j]-PS[k][from][j];
+const s=c.reduce((a,b)=>a+b,0);return{c,s};}
+function zones(){const team=+document.getElementById('zteam').value,w=+document.getElementById('zwin').value;
+let from=0,to=F.length-1;if(w==-1)to=i;else if(w>0){to=i;while(from<to&&F[to].m-F[from].m>w)from++;}
+const{c,s}=zoneShare(team,from,to);if(!s)return;const cw=2*XL*sx/NC,ch=2*ZL*sz/NR;g.textAlign='center';g.font='bold 15px system-ui';
+for(let r=0;r<NR;r++)for(let q=0;q<NC;q++){const share=c[r*NC+q]/s*100,a=Math.min(.8,share/25*.8);
+g.fillStyle=`rgba(255,${200-Math.min(160,share*6)|0},0,${a})`;g.fillRect(X(-XL)+q*cw,Z(-ZL)+r*ch,cw,ch);
+g.fillStyle='#fff';g.fillText(share.toFixed(1)+' %',X(-XL)+(q+.5)*cw,Z(-ZL)+(r+.5)*ch+5);}g.textAlign='start';}
+function draw(){pitch();const f=F[i];if(document.getElementById('zones').checked)zones();
 if(document.getElementById('trail').checked){for(let k=Math.max(0,i-20);k<i;k++){const a=(k-i+20)/20*.35;for(const p of F[k].p){g.fillStyle=p[0]<=11?`rgba(60,110,255,${a})`:`rgba(230,50,50,${a})`;g.fillRect(X(p[1])-1,Z(p[2])-1,2,2);}}}
 for(const p of f.p){const home=p[0]<=11,keeper=p[3]==0;g.beginPath();g.arc(X(p[1]),Z(p[2]),7,0,7);
 g.fillStyle=home?(keeper?'#123b9e':'#3c6eff'):(keeper?'#8e1616':'#e63232');g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();
@@ -44,7 +61,7 @@ info.textContent=`${(f.m/1000).toFixed(2)} s · patch ${f.k||'-'} · ${f.r==0?'j
 function tick(ts){if(last!=null&&playing){clock+=(ts-last)*+document.getElementById('speed').value;while(i<F.length-1&&F[i+1].m<=clock)i++;if(i>=F.length-1){i=0;clock=0;}draw();}last=ts;requestAnimationFrame(tick);}
 btn.onclick=()=>{playing=!playing;btn.textContent=playing?'Pause':'Lecture';if(playing)clock=F[i].m;};
 t.oninput=()=>{i=+t.value;clock=F[i].m;draw();};
-document.querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=draw);
+document.querySelectorAll('input[type=checkbox],#zteam,#zwin').forEach(c=>c.onchange=draw);
 addEventListener('keydown',e=>{if(e.key=='ArrowRight'){i=Math.min(F.length-1,i+1);}else if(e.key=='ArrowLeft'){i=Math.max(0,i-1);}else if(e.key==' '){btn.click();e.preventDefault();return;}else return;clock=F[i].m;draw();});
 draw();requestAnimationFrame(tick);
 </script></body></html>
