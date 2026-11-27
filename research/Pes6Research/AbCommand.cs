@@ -7,7 +7,7 @@ namespace Pes6Research;
 /// Automatic A/B test of a memory patch during a match nobody plays (CPU against CPU), at x2 speed (was pes6ab.ps1): waits for the
 /// match to start, then alternates the game as it is (A) and with the patch (B) every -Phase seconds, logging the 22 players and the
 /// ball the whole time, and prints the back line by ball zone for each. Everything is put back at the end (also on Ctrl+C or an error).
-/// <para>Goal sequences wait for Start: after the ball has lain still in a goal (|x| &gt; -NetX, |z| &lt; 1300), and while nothing
+/// <para>Goal sequences wait for Start: after the ball has lain still in a goal (|x| &gt; -NetX, |z| &lt; 850, between the posts, outside a restart), and while nothing
 /// moves or the players array is not a match's for -StuckAfter seconds, the key of scan code -SkipScan (1 = Esc, the user's Start) is
 /// sent to the game, brought to the front (every press is listed in the summary). 0 turns that off. At any other stop over 4 s
 /// (half-time summary and menu, full time, the line-ups: never a corner, a throw-in or a free kick, see GameLayout.RestartState) the skip key and the key of scan code -ResumeScan (28 = Enter, the cross
@@ -117,12 +117,16 @@ static class AbCommand
                         else lost ??= now;
                         // only after a goal: the ball lying still in a goal (it rested at x = 13919 while a sequence waited for Start);
                         // throw-ins, free kicks and the other waits are left alone
+                        // between the posts only (goal 7.32 m wide: |z| < 842, 850 with the ball): a ball out just wide of a post
+                        // (x=13859 z=-930 on 2026-11-27) is a corner or a goal kick, and Esc there opened the PAUSE menu; never in a
+                        // restart either (1 to 6: corner, goal kick, throw-in, free kick)
                         var (bnx, _, bnz) = Ball(game);
-                        if (Math.Abs(bnx) > netX && Math.Abs(bnz) < 1300 && Math.Abs(bnx - lastBx) < 5) netSince ??= now;
+                        var restartNow = game.ReadOrZero(RestartState, 1)[0];
+                        if (Math.Abs(bnx) > netX && Math.Abs(bnz) < 850 && restartNow is not (>= 1 and <= 6) && Math.Abs(bnx - lastBx) < 5) netSince ??= now;
                         else if (Math.Abs(bnx) <= netX) netSince = null;
                         if (netSince != null && now - netSince > 2) goalAt = now;
                         lastBx = bnx;
-                        var stuck = goalAt != null && now - goalAt < 90 &&
+                        var stuck = goalAt != null && now - goalAt < 90 && restartNow is not (>= 1 and <= 6) &&
                                     (lost != null && now - lost > stuckAfter || frozenSince != null && now - frozenSince > stuckAfter);
                         if (stuck && skipScan > 0 && now - lastPress > 4)
                         {

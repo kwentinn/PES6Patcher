@@ -223,11 +223,39 @@
       { "address": "0x48FEF0", "original": "E9 2B F7 F7 FF 90", "patched": "FF 25 DC 03 46 04" }
     ]
   },
+  "defence-line-strategy": {
+    "about": "Crowded midfield (2026-11-27, user: the line should follow the team's strategy). compute_defence_lines 0x5E1BD0 computes the DEFENDING side only (team struct EBP, team [EBP+0x12]); in a game whose installed exe has DefenceLine=100 (both 0xA00 drops zeroed), the drop is taken from a table by that team's attack level [0x3BE0A6E + team] (0-4, anything else read as 2): 0-1 defensive 0xA00 (the game's), 2 normal 0x500, 3-4 offensive 0 (the option). mov edx,0 at 0x5E1E66 -> jmp cave 0x5E2A00 (edx = -table[level], back to 0x5E1E6B); sub eax,0 at 0x5E1FC5 -> jmp cave 0x5E2A40 (eax -= table[level], back to 0x5E1FCA); table at 0x5E2A80. Same cave places as defence-line-possession (never apply both) and the #67 pass tests. In ab: A = installed exe (option for every level), B = by level.",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "51 0F B6 4D 12 0F B6 89 6E 0A BE 03 83 F9 04 76 05 B9 02 00 00 00 31 D2 2B 14 8D 80 2A 5E 00 59 E9 46 F4 FF FF" },
+      { "address": "0x5E2A40", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "51 0F B6 4D 12 0F B6 89 6E 0A BE 03 83 F9 04 76 05 B9 02 00 00 00 2B 04 8D 80 2A 5E 00 59 E9 67 F5 FF FF" },
+      { "address": "0x5E2A80", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "00 0A 00 00 00 0A 00 00 00 05 00 00 00 00 00 00 00 00 00 00" },
+      { "address": "0x5E1E66", "original": "BA 00 00 00 00", "patched": "E9 95 0B 00 00" },
+      { "address": "0x5E1FC5", "original": "2D 00 00 00 00", "patched": "E9 76 0A 00 00" }
+    ]
+  },
   "line-raisers-half": {
     "about": "Crowded midfield (2026-11-27): the two line-raising options weakened in a game whose installed exe has DefenceLine=100 and OffBallPace=100. DefenceLine at 50 %: half of the game's 0xA00 drop put back (0x500). OffBallPace at 200 %: the imul scale of its two caves (animation 0x40A320, mover 0x40F620) from 256 to 512, i.e. the cap 0x600 + 2 x the distance to the place. In ab: A = installed exe, B = weakened. Specific to that installed exe.",
     "bytes": [
       { "address": "0x5E1E67", "original": "00 00 00 00", "patched": "00 FB FF FF" },
       { "address": "0x5E1FC6", "original": "00 00 00 00", "patched": "00 05 00 00" },
+      { "address": "0x40A399", "original": "00 01 00 00", "patched": "00 02 00 00" },
+      { "address": "0x40F6B5", "original": "00 01 00 00", "patched": "00 02 00 00" }
+    ]
+  },
+  "defence-line-possession": {
+    "about": "NO EFFECT (2026-11-27, one CPU A/B match): compute_defence_lines only computes the DEFENDING side (team_struct_for_side(1) = the team whose 0x3BE09E7 byte is 1), so the has-the-ball test is never true; the option was already possession-dependent. Crowded midfield (2026-11-27, user: the higher line must depend on the team with the ball). In a game whose installed exe has DefenceLine=100 (both 0xA00 drops of compute_defence_lines 0x5E1BD0 zeroed): the side whose line is computed (team struct EBP, camp [EBP+0x13]) gets the game's drop back when it has the ball (carrier id byte 0x3BE09CC in 1..22 and the carrier's camp [0x3BDC993 + id * 0x240] = [EBP+0x13]); the side without the ball keeps the option. Loose ball (carrier 0): option for both. mov edx,0 at 0x5E1E66 -> jmp cave 0x5E2A00 (xor edx,edx / test / mov edx,0xFFFFF600 / back to 0x5E1E6B); sub eax,0 at 0x5E1FC5 -> jmp cave 0x5E2A40 (sub eax,0xA00 when it has the ball / back to 0x5E1FCA). Caves in the free run 0x5E2916-0x5E2B66 (also used by the #67 pass tests: do not apply together). In ab: A = installed exe (option for both sides), B = option for the side without the ball only.",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "51 31 D2 0F B6 0D CC 09 BE 03 85 C9 74 1B 83 F9 16 77 16 69 C9 40 02 00 00 8A 89 93 C9 BD 03 3A 4D 13 75 05 BA 00 F6 FF FF 59 E9 3C F4 FF FF" },
+      { "address": "0x5E2A40", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "51 0F B6 0D CC 09 BE 03 85 C9 74 1B 83 F9 16 77 16 69 C9 40 02 00 00 8A 89 93 C9 BD 03 3A 4D 13 75 05 2D 00 0A 00 00 59 E9 5D F5 FF FF" },
+      { "address": "0x5E1E66", "original": "BA 00 00 00 00", "patched": "E9 95 0B 00 00" },
+      { "address": "0x5E1FC5", "original": "2D 00 00 00 00", "patched": "E9 76 0A 00 00" }
+    ]
+  },
+  "line-off-pace-200": {
+    "about": "Crowded midfield (2026-11-27): DefenceLine off (the game's two 0xA00 drops put back, as defence-line-off) and OffBallPace at 200 % (imul scale of its two caves 256 -> 512, as line-raisers-half) in a game whose installed exe has DefenceLine=100 and OffBallPace=100. In ab: A = installed exe, B = this setting. Specific to that installed exe.",
+    "bytes": [
+      { "address": "0x5E1E67", "original": "00 00 00 00", "patched": "00 F6 FF FF" },
+      { "address": "0x5E1FC6", "original": "00 00 00 00", "patched": "00 0A 00 00" },
       { "address": "0x40A399", "original": "00 01 00 00", "patched": "00 02 00 00" },
       { "address": "0x40F6B5", "original": "00 01 00 00", "patched": "00 02 00 00" }
     ]

@@ -35,7 +35,7 @@ static class PlacementCommand
     internal static List<S> Read(string path)
     {
         if (!File.Exists(path)) throw new ToolException($"{path}: not found");
-        var lines = File.ReadAllLines(path);
+        var lines = LogFile.ReadAllLines(path);
         var h = lines[0].Split(',');
         int C(string n) => Array.IndexOf(h, n) is var i and >= 0 ? i : throw new ToolException($"{path}: no column '{n}' (log it again with pes6r positions)");
         int patch = Array.IndexOf(h, "patch");

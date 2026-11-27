@@ -117,7 +117,7 @@ static class MatchLoader
     public static List<MatchData> Pes(string path, int speed)
     {
         if (!File.Exists(path)) throw new ToolException($"{path}: not found");
-        using var r = new StreamReader(path);
+        using var r = LogFile.OpenText(path);
         var h = (r.ReadLine() ?? "").Split(',');
         int C(string n) => Array.IndexOf(h, n) is var i and >= 0 ? i : throw new ToolException($"{path}: no column '{n}' (log it again with pes6r positions)");
         int cMs = C("ms"), cCar = C("carrier"), cBx = C("bx"), cBz = C("bz"), cId = C("id"), cSt = C("state"), cPx = C("px"), cPz = C("pz"), cBy = C("by");

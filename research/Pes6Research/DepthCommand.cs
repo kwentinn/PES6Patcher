@@ -25,7 +25,7 @@ static class DepthCommand
         if (!File.Exists(input)) throw new ToolException($"{input}: no such file");
 
         List<Row> rows; int skipped;
-        using (var r = new StreamReader(input)) (rows, skipped) = ReadRows(r, field, input);
+        using (var r = LogFile.OpenText(input)) (rows, skipped) = ReadRows(r, field, input);
         if (skipped > 0) Console.Error.WriteLine($"{skipped} unreadable line(s) left out (a run cut short?)");
         var samples = Compute(rows);
 

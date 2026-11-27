@@ -9,6 +9,24 @@ static class GameLayout
     /// 6 throw-in, 3 and 5 other restarts (a corner among them, not yet seen), 7 the long breaks with no HUD: a goal, half-time, full time.</summary>
     public const uint RestartState = 0x3BE0AA4;
 
+    /// <summary>Byte per team (the player's +0x12): attack level 0 (defensive) to 4 (offensive); the CPU changes it with possession.</summary>
+    public const uint AttackLevel = 0x3BE0A6E;
+    /// <summary>Byte per team (the player's +0x12): 1 when the other side has the ball (the team defends).</summary>
+    public const uint Defending = 0x3BE09E7;
+    /// <summary>Int16 per camp (the player's +0x13): the defensive line word, a floor for the defenders (compute_defence_lines 0x5E1BD0).</summary>
+    public const uint LineWords = 0x3BCDCAE;
+    /// <summary>Float per camp (the player's +0x13): the offside line (last defender).</summary>
+    public const uint OffsideLines = 0x3BE0A10;
+
+    /// <summary>Int16 each: goals of the home side (ids 1-11), then of the away side (ids 12-22); kept by side, not swapped at half-time
+    /// (found 2026-11-27 against the screen: 1-1 on a result screen, 0-0 at kick-off, 0-1 at half-time and in play).</summary>
+    public const uint Goals = 0x3A873A0;
+    /// <summary>Int32: match timer, about 3.35 per game second (45 game minutes = about 9045), added time and breaks included, 0 at kick-off.
+    /// The clock on screen is the half's start minute plus the time since that half's kick-off.</summary>
+    public const uint MatchTimer = 0x3A87258;
+    /// <summary>Byte: 0 in the first half, 1 in the second (0x3BE1480 holds the half's start minute, 0 or 45).</summary>
+    public const uint MatchHalf = 0x3BE148C;
+
     /// <summary>Pointer to the ball; its x, y, z floats are at +0x10. Null before a match.</summary>
     public const uint BallPointer = 0xBCCE94;
 
@@ -17,7 +35,7 @@ static class GameLayout
     public const int PlayerSize = 0x240, PlayerCount = 22;
 
     // Offsets in a player. Angles are 16-bit (0x10000 = 360 degrees).
-    public const int AnimationPointer = 0x04, Role = 0x10, Slot = 0x11, Team = 0x12, State = 0x16, Timer = 0x18, Speed = 0x1C,
+    public const int AnimationPointer = 0x04, Role = 0x10, Slot = 0x11, Team = 0x12, Camp = 0x13, State = 0x16, Timer = 0x18, Speed = 0x1C,
         Facing = 0x26, Move = 0x28, Heading = 0x2C, Asked = 0x2E, TargetX = 0x6C, TargetZ = 0x70, Buttons = 0xB0, X = 0xE0, Z = 0xE8,
         PlacementMode = 0x1DD;   // the positioning dispatcher 0x528580 switches on it (one placement routine per mode)
 

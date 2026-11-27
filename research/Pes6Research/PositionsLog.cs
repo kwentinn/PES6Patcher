@@ -51,7 +51,7 @@ static class PositionsLog
     internal static List<Frame> Read(string path, int from = 0, int to = int.MaxValue)
     {
         if (!File.Exists(path)) throw new ToolException($"{path}: no such file");
-        using var r = new StreamReader(path);
+        using var r = LogFile.OpenText(path);
         return Read(r, from, to);
     }
 }
