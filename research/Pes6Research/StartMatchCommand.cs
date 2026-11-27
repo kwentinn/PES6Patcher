@@ -14,9 +14,10 @@ namespace Pes6Research;
 /// </summary>
 static class StartMatchCommand
 {
-    public const string Usage = "startmatch [-Fast] [-Home France] [-Away England] [-Exe PES6.exe] [-Shots folder] [-Timeout 240]\n" +
+    public const string Usage = "startmatch [-Fast] [-Home France] [-Away England] [-Exe PES6.exe] [-Shots folder] [-Timeout 240] [-Window 1024x768]\n" +
                                 "                                                 a CPU-vs-CPU match through the menus, read in memory; carries on\n" +
-                                "                                                 from the screen the game shows (-Fast: about 37 s, the game's demo)";
+                                "                                                 from the screen the game shows (-Fast: about 37 s, the game's demo;\n" +
+                                "                                                 -Window: starts the game in a window of that size)";
 
     const int Enter = 28, Down = 336;
 
@@ -26,6 +27,7 @@ static class StartMatchCommand
         var shots = o.String("Shots");
         var fast = o.Flag("Fast");
         var timeout = o.Int("Timeout", 240);
+        var window = o.String("Window");
         var (homeName, awayName) = (o.String("Home") ?? "France", o.String("Away") ?? "England");   // two of the best sides by default
         o.CheckAllUsed();
         var home = MenuPlan.Team(homeName);
@@ -37,10 +39,12 @@ static class StartMatchCommand
         if (Process.GetProcessesByName(processName).Length > 1) throw new ToolException($"{processName} runs twice: close the extra one first.");
         var running = GameProcess.IsRunning(processName);
         if (fast && running) throw new ToolException($"{processName} already runs: -Fast starts from a closed game. Close it first.");
+        if (window != null && running) throw new ToolException($"{processName} already runs: -Window applies when startmatch starts the game. Close it first.");
         if (!running)
         {
             if (!File.Exists(exe)) throw new ToolException($"{exe}: not found (use -Exe)");
-            Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true })?.Dispose();
+            if (window != null) LaunchInWindow(exe, window, processName);
+            else Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true })?.Dispose();
             Console.WriteLine($"Started {exe}.");
         }
         if (fast) return RunFast(processName, homeName, awayName);
@@ -195,6 +199,40 @@ static class StartMatchCommand
     static bool InMatch(GameProcess game) =>
         Math.Abs(BitConverter.ToSingle(game.ReadOrZero(Player(1) + X, 4))) > 8000 &&
         Math.Abs(BitConverter.ToSingle(game.ReadOrZero(Player(12) + X, 4))) > 8000;
+
+    /// <summary>
+    /// Starts the game in a titled window of the given size at the top left of the screen: Kitserver reads its dx.window lines from
+    /// kitserver\kload.cfg when the game starts, so the file is changed for the launch and put back as soon as the window is up.
+    /// </summary>
+    static void LaunchInWindow(string exe, string size, string processName)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(size, @"^(\d+)x(\d+)$");
+        if (!m.Success) throw new ToolException($"-Window {size}: expected a size like 1024x768");
+        var cfg = Path.Combine(Path.GetDirectoryName(exe)!, "kitserver", "kload.cfg");
+        if (!File.Exists(cfg)) throw new ToolException($"{cfg}: not found, -Window needs Kitserver");
+        var original = File.ReadAllText(cfg);
+        var text = original;
+        foreach (var (key, value) in new[] { ("dx.window.x", "0"), ("dx.window.y", "0"), ("dx.window.width", m.Groups[1].Value),
+                     ("dx.window.height", m.Groups[2].Value), ("dx.window.style", "0x10CA0000"),   // WS_VISIBLE | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+                     ("dx.window.exstyle", "0x0") })
+        {
+            var line = new System.Text.RegularExpressions.Regex($@"(?m)^#?{System.Text.RegularExpressions.Regex.Escape(key)}\s*=[^\r\n]*");
+            text = line.IsMatch(text) ? line.Replace(text, $"{key} = {value}", 1) : text.TrimEnd() + Environment.NewLine + $"{key} = {value}" + Environment.NewLine;
+        }
+        File.WriteAllText(cfg, text);
+        try
+        {
+            using var started = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true });
+            for (var i = 0; i < 240; i++)
+            {
+                var p = Process.GetProcessesByName(processName).FirstOrDefault();
+                if (p != null && p.MainWindowHandle != IntPtr.Zero) break;
+                Thread.Sleep(250);
+            }
+        }
+        finally { File.WriteAllText(cfg, original); }
+        Console.WriteLine($"Window {size}; kload.cfg put back.");
+    }
 
     static string InstalledExe()
     {

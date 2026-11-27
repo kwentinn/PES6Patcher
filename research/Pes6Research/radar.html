@@ -1,0 +1,50 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar PES6</title>
+<style>
+:root{--bg:#f4f4f2;--fg:#222;--pitch:#3b7d3b;--line:rgba(255,255,255,.75)}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1b1b;--fg:#ddd;--pitch:#25502a;--line:rgba(255,255,255,.6)}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
+canvas{width:100%;max-width:1100px;display:block;border-radius:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0;max-width:1100px}
+input[type=range]{flex:1;min-width:160px}
+</style></head><body>
+<div><b id="title"></b></div>
+<canvas id="c" width="1100" height="720"></canvas>
+<div class="bar">
+<button id="play">Pause</button>
+<label>Vitesse <select id="speed"><option>0.25</option><option selected>0.5</option><option>1</option><option>2</option></select></label>
+<input id="t" type="range" min="0" value="0">
+<label><input id="trail" type="checkbox" checked> traînées</label>
+<label><input id="num" type="checkbox"> numéros</label>
+<span id="info"></span>
+</div>
+<div>Bleu : domicile (id 1-11), rouge : extérieur (12-22), gardiens plus foncés, cercle jaune : porteur, point blanc : ballon. Flèches ← → : image par image, espace : lecture. À vitesse ×2 dans le jeu, 0.5 montre l'allure normale.</div>
+<script>
+const TITLE=/*TITLE*/"";
+const F=/*FRAMES*/[];
+document.getElementById('title').textContent=TITLE;
+const cv=document.getElementById('c'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+const U=256,XL=13440,ZL=8704,M=30,sx=(W-2*M)/(2*XL),sz=(H-2*M)/(2*ZL);
+const X=x=>M+(x+XL)*sx,Z=z=>M+(z+ZL)*sz;
+const t=document.getElementById('t'),info=document.getElementById('info'),btn=document.getElementById('play');
+t.max=F.length-1;let i=0,playing=true,clock=0,last=null;
+function pitch(){const s=getComputedStyle(document.documentElement);g.fillStyle=s.getPropertyValue('--pitch');g.fillRect(0,0,W,H);
+g.strokeStyle=s.getPropertyValue('--line');g.lineWidth=2;g.strokeRect(X(-XL),Z(-ZL),2*XL*sx,2*ZL*sz);
+g.beginPath();g.moveTo(X(0),Z(-ZL));g.lineTo(X(0),Z(ZL));g.stroke();g.beginPath();g.arc(X(0),Z(0),9.15*U*sx,0,7);g.stroke();
+for(const d of[-1,1]){const bx=X(d*XL);g.strokeRect(bx,Z(-20.16*U),16.5*U*sx*-d,40.32*U*sz);g.strokeRect(bx,Z(-9.16*U),5.5*U*sx*-d,18.32*U*sz);
+g.fillStyle='#fff';g.fillRect(bx-(d>0?0:4),Z(-3.66*U),4,7.32*U*sz);}}
+function draw(){pitch();const f=F[i];
+if(document.getElementById('trail').checked){for(let k=Math.max(0,i-20);k<i;k++){const a=(k-i+20)/20*.35;for(const p of F[k].p){g.fillStyle=p[0]<=11?`rgba(60,110,255,${a})`:`rgba(230,50,50,${a})`;g.fillRect(X(p[1])-1,Z(p[2])-1,2,2);}}}
+for(const p of f.p){const home=p[0]<=11,keeper=p[3]==0;g.beginPath();g.arc(X(p[1]),Z(p[2]),7,0,7);
+g.fillStyle=home?(keeper?'#123b9e':'#3c6eff'):(keeper?'#8e1616':'#e63232');g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();
+if(p[0]==f.c){g.beginPath();g.arc(X(p[1]),Z(p[2]),12,0,7);g.strokeStyle='#ffd400';g.lineWidth=2.5;g.stroke();}
+if(document.getElementById('num').checked){g.fillStyle='#fff';g.font='11px system-ui';g.fillText(p[0],X(p[1])+9,Z(p[2])-8);}}
+g.beginPath();g.arc(X(f.b[0]),Z(f.b[1]),4.5,0,7);g.fillStyle='#fff';g.fill();g.strokeStyle='#000';g.lineWidth=1;g.stroke();
+info.textContent=`${(f.m/1000).toFixed(2)} s · patch ${f.k||'-'} · ${f.r==0?'jeu':'arrêt '+f.r} · porteur ${f.c}`;t.value=i;}
+function tick(ts){if(last!=null&&playing){clock+=(ts-last)*+document.getElementById('speed').value;while(i<F.length-1&&F[i+1].m<=clock)i++;if(i>=F.length-1){i=0;clock=0;}draw();}last=ts;requestAnimationFrame(tick);}
+btn.onclick=()=>{playing=!playing;btn.textContent=playing?'Pause':'Lecture';if(playing)clock=F[i].m;};
+t.oninput=()=>{i=+t.value;clock=F[i].m;draw();};
+document.querySelectorAll('input[type=checkbox]').forEach(c=>c.onchange=draw);
+addEventListener('keydown',e=>{if(e.key=='ArrowRight'){i=Math.min(F.length-1,i+1);}else if(e.key=='ArrowLeft'){i=Math.max(0,i-1);}else if(e.key==' '){btn.click();e.preventDefault();return;}else return;clock=F[i].m;draw();});
+draw();requestAnimationFrame(tick);
+</script></body></html>
