@@ -13,7 +13,8 @@ static class PositionsCommand
     public const string Usage = "positions [-Seconds 60] [-Out positions.csv] [-Every 100] [-StartDelay 5] [-Patch name]\n" +
                                 "                                                 CSV of the 22 players and the ball, with role, placement mode, angles and the restart state; -Patch adds whether that patch is on (A/B)\n" +
                                 "                                                 per sample: attack level and defending flag by team, line word and offside line by camp,\n" +
-                                "                                                 goals by side, match timer, half; -Out x.csv.gz writes gzip";
+                                "                                                 goals by side, match timer, half; per player: animation id and frame;\n" +
+                                "                                                 -Out x.csv.gz writes gzip";
 
     public static int Run(Options o, string processName)
     {
@@ -33,7 +34,7 @@ static class PositionsCommand
         // lvl/def by team (the team column), line/offside by camp (the camp column), goals by side (home = ids 1-11), match timer
         // (about 3.35 per game second) and half (0, 1)
         w.WriteLine("ms,carrier,bx,bz,id,team,slot,state,px,pz,tx,tz,speed,role,mode,facing,run,heading,by" + (patchName != null ? ",patch" : "") +
-                    ",restart,camp,lvl0,lvl1,def0,def1,line0,line1,offside0,offside1,home_goals,away_goals,match_timer,half,zone");
+                    ",restart,camp,lvl0,lvl1,def0,def1,line0,line1,offside0,offside1,home_goals,away_goals,match_timer,half,zone,anim,aframe");
         var all = new byte[PlayerCount * PlayerSize];
         var samples = 0;
         while (run.Running(game, seconds))
@@ -60,12 +61,16 @@ static class PositionsCommand
                 for (var i = 0; i < PlayerCount; i++)
                 {
                     var p = i * PlayerSize;
+                    // the animation the player plays: id (16 bits) and current frame (0x7FFF = finished), -1 when unreadable
+                    var anim = game.ReadOrZero(BitConverter.ToUInt32(all, p + AnimationPointer) + AnimationId, 8);
+                    var animText = BitConverter.ToUInt32(all, p + AnimationPointer) == 0 ? "-1,-1"
+                        : $"{BitConverter.ToUInt16(anim, 0)},{BitConverter.ToInt32(anim, 4)}";
                     w.WriteLine($"{ms},{carrier},{bx:F0},{bz:F0},{i + 1},{all[p + Team]},{all[p + Slot]},{all[p + State]}," +
                                 $"{BitConverter.ToSingle(all, p + X):F0},{BitConverter.ToSingle(all, p + Z):F0}," +
                                 $"{BitConverter.ToSingle(all, p + TargetX):F0},{BitConverter.ToSingle(all, p + TargetZ):F0}," +
                                 $"{BitConverter.ToInt32(all, p + Speed)},{all[p + Role]},{all[p + PlacementMode]}," +
                                 $"{Degrees(BitConverter.ToUInt16(all, p + Facing))},{Degrees(BitConverter.ToUInt16(all, p + Move))}," +
-                                $"{Degrees(BitConverter.ToUInt16(all, p + Heading))},{by:F0}{phase},{restart},{all[p + Camp]},{shared},{all[p + 0x20D]}");
+                                $"{Degrees(BitConverter.ToUInt16(all, p + Heading))},{by:F0}{phase},{restart},{all[p + Camp]},{shared},{all[p + 0x20D]},{animText}");
                 }
                 if (++samples % 10 == 0) w.Flush();
             }
