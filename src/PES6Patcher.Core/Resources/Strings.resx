@@ -849,4 +849,19 @@
   <data name="Info.SkipIntro" xml:space="preserve">
     <value>The game starts without the opening video and the logos.</value>
   </data>
+  <data name="Info.CentralWidth" xml:space="preserve">
+    <value>The central players (centre backs, central midfielders, forwards) stand further from the middle of the pitch, so the centre is less crowded, as in real matches. The fullbacks and the wide midfielders stay as in the game. Both teams.</value>
+  </data>
+  <data name="Hook.CentralWidth" xml:space="preserve">
+    <value>width of the central players</value>
+  </data>
+  <data name="Gameplay.CentralWidthPercent" xml:space="preserve">
+    <value>% of their distance from the axis (higher: wider)</value>
+  </data>
+  <data name="Gameplay.CentralWidth" xml:space="preserve">
+    <value>Wider central players:</value>
+  </data>
+  <data name="Log.CentralWidth" xml:space="preserve">
+    <value>Wider central players: the defenders, the central midfielders and the forwards place themselves at {0} % of their distance from the pitch's axis (the fullbacks and the wide midfielders stay the game's).</value>
+  </data>
 </root>

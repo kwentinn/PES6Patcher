@@ -849,4 +849,19 @@
   <data name="Info.SkipIntro" xml:space="preserve">
     <value>Le jeu démarre sans la vidéo d'ouverture ni les logos.</value>
   </data>
+  <data name="Info.CentralWidth" xml:space="preserve">
+    <value>Les joueurs axiaux (défenseurs centraux, milieux axiaux, attaquants) se placent plus loin du milieu du terrain : le centre est moins encombré, comme dans les vrais matchs. Les latéraux et les milieux excentrés restent comme dans le jeu. Les deux équipes.</value>
+  </data>
+  <data name="Hook.CentralWidth" xml:space="preserve">
+    <value>largeur des joueurs centraux</value>
+  </data>
+  <data name="Gameplay.CentralWidthPercent" xml:space="preserve">
+    <value>% de leur distance à l'axe (plus haut : plus écartés)</value>
+  </data>
+  <data name="Gameplay.CentralWidth" xml:space="preserve">
+    <value>Joueurs centraux plus écartés :</value>
+  </data>
+  <data name="Log.CentralWidth" xml:space="preserve">
+    <value>Joueurs centraux plus écartés : les défenseurs, les milieux axiaux et les attaquants se placent à {0} % de leur distance à l'axe du terrain (les latéraux et les milieux excentrés restent ceux du jeu).</value>
+  </data>
 </root>

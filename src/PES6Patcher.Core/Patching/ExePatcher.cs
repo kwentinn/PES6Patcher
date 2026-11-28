@@ -50,6 +50,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="LoftedHeight">With <paramref name="LoftedThrough"/>, its height, in % of the game's.</param>
 /// <param name="LoftedSpin">With <paramref name="LoftedThrough"/>, its backspin, in % of the ball's speed (the game gives about 17): it brakes the ball at the bounce, and also lifts it in flight.</param>
 /// <param name="OffBallPace">Off-ball pace: a player placing himself may run at most at 1.4 m/s plus this share of the distance to his place, in % (0 = unchanged; 100 = the Pro setting, tested in matches): he trots instead of sprinting to a near place, the runs (overlaps, runs behind the last line) stay free.</param>
+/// <param name="CentralWidth">Wider central players: the target z of the defenders, central midfielders and forwards (roles up to 7, 10 to 21, 0x21 and over) is multiplied by this share, in % (100 = unchanged): they stand further from the pitch's axis, with less crowding in the middle.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
 	int ShotAccuracy = 100, bool ShotAccuracyDebug = false, int Spread = 0, bool SpreadDebug = false, int SpeedGap = 100, bool SpeedGapDebug = false,
@@ -59,7 +60,8 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShot = 0, bool SuperShotDebug = false, int SuperShotSpeed = PatchOptions.DefaultSuperShotSpeed,
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
-	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin)
+	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
+	int CentralWidth = 100)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -97,6 +99,9 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	public const int DefaultLoftedSpeed = 70, MinLoftedSpeed = 50, MaxLoftedSpeed = 100;
 	public const int DefaultLoftedHeight = 115, MinLoftedHeight = 100, MaxLoftedHeight = 150;
 	public const int DefaultLoftedSpin = 23, MinLoftedSpin = 0, MaxLoftedSpin = 40;
+
+	/// <summary>Wider central players: the factor of the target z, in % (100 = unchanged): default (judged in a match, A/B-measured against real matches) and limits.</summary>
+	public const int DefaultCentralWidth = 140, MinCentralWidth = 110, MaxCentralWidth = 150;
 
 	/// <summary>Cross gauge: time the circle must be held to fill the gauge, in milliseconds (tuned in game: 350 ms), and limits.</summary>
 	public const int DefaultCrossGaugeMs = 350, MinCrossGaugeMs = 150, MaxCrossGaugeMs = 1500;
@@ -224,9 +229,12 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The passes by the stats and the lofted through ball can be added (the ground pass code's direction draws, speed, point and spin are found).</summary>
 	public bool PassStats { get; init; }
 
+	/// <summary>The central players can be placed wider (the two base target routines and their role adjustment are found).</summary>
+	public bool CentralWidth { get; init; }
+
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats;
+	public bool AnyFix => CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -281,6 +289,7 @@ public static class ExePatcher
 				BallPush = shot != null && ExeLocator.LocateBallPush(exe) != null,
 				CrossGauge = ExeLocator.LocateCrossGauge(exe) != null,
 				PassStats = ExeLocator.LocatePassStats(exe) != null,
+				CentralWidth = ExeLocator.LocateCentralWidth(exe) != null,
 				ShotGauge = ExeLocator.LocateShotGauge(exe) != null,
 			};
 		}
@@ -756,6 +765,15 @@ public static class ExePatcher
 			var sites = ExeLocator.LocatePassStats(original)
 				?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.PassStats"), 0)]);
 			PassStats.Plan(image, sites, options, plan, Cave);
+		}
+
+		// wider central players (allocated last, so the other caves stay where they were): the call of the role adjustment in the two base target
+		// routines (defending, attacking) goes through a cave that scales the target's z afterwards
+		if (options.CentralWidth > 100)
+		{
+			var sites = ExeLocator.LocateCentralWidth(original)
+				?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.CentralWidth"), 0)]);
+			CentralWidth.Plan(sites, options, plan, Cave);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

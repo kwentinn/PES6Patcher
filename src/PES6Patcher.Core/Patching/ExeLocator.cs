@@ -166,6 +166,13 @@ internal sealed record CrossGaugeSites(int Call1, int Call2, int Call3, int Star
 internal sealed record PassStatsSites(int DirectionMain, int DirectionVariant, int Random, int Point, int Speed, int SpeedCall, int Spin, int Ball, int Stats);
 
 /// <summary>
+/// Wider central players: the two routines that build a player's base target when his team defends (<see cref="Defending"/>) and attacks
+/// (<see cref="Attacking"/>) each call the role adjustment (<see cref="Adjust"/>, one argument: the player) right before they read the target;
+/// <see cref="TargetZ"/> = the base target's z (a float, next to its x).
+/// </summary>
+internal sealed record CentralWidthSites(int Defending, int Attacking, int Adjust, int TargetZ);
+
+/// <summary>
 /// Pass lead: where the pass point (passer +0x9C / +0xA0) is placed ahead of the receiver, the lead (passer +0xA8) is
 /// read twice: <see cref="First"/> = mov eax,[edi+0xA8] (6 bytes, for the cosine), <see cref="Second"/> = mov ecx,[edi+0xA8]
 /// (6 bytes, for the sine).
@@ -894,6 +901,32 @@ internal sealed class ExeLocator
 		bool IsData(int address) => image.Sections.Any(section => !section.IsCode && address >= section.Va && (long)address + 4 <= (long)section.Va + section.VirtualSize);
 		if (!IsData(ball)) return null;
 		return new PassStatsSites(main + 6, variant + 4, random, point, speed + 20, image.Rel32Target(speed + 21), spin + 5, ball, stats);
+	}
+
+	/// <summary>Base target of a defending player: push esi ; call (at +12) the role adjustment ; fld [target x] (address at +19) ; fabs.</summary>
+	private const string CentralWidthDefending = "EB 06 56 ?? ?? ?? ?? ?? ?? ?? ?? 56 E8 ?? ?? ?? ?? D9 05 ?? ?? ?? ?? D9 E1";
+
+	/// <summary>Base target of an attacking player: push esi ; call (at +12) the same role adjustment ; movzx edx,byte [esi+0x13] ; xor eax,eax ; mov al,[esi].</summary>
+	private const string CentralWidthAttacking = "EB 06 56 ?? ?? ?? ?? ?? ?? ?? ?? 56 E8 ?? ?? ?? ?? 0F B6 56 13 33 C0 8A 06";
+
+	public static CentralWidthSites? LocateCentralWidth(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		int Find(string pattern)
+		{
+			var signature = new Signature(pattern);
+			var hits = image.Sections.Where(section => section.IsCode).SelectMany(section => signature.FindAll(image, section)).Take(2).ToArray();
+			return hits.Length == 1 ? hits[0] : 0;
+		}
+
+		int defending = Find(CentralWidthDefending), attacking = Find(CentralWidthAttacking);
+		if (defending == 0 || attacking == 0) return null;
+		int adjust = image.Rel32Target(defending + 12);
+		if (image.Rel32Target(attacking + 12) != adjust) return null;
+		// the base target's x is read right after; its z is the next float
+		int z = image.ReadInt32(defending + 19) + 4;
+		if (!image.Sections.Any(section => !section.IsCode && z >= section.Va && (long)z + 4 <= (long)section.Va + section.VirtualSize)) return null;
+		return new CentralWidthSites(defending + 12, attacking + 12, adjust, z);
 	}
 
 	public static LoftedAimSites? LocateLoftedAim(byte[] exe)

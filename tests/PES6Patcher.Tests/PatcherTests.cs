@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -1487,6 +1487,63 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0xE9, combined.Bytes[combined.Offset(sites.Point)]);
         Assert.Equal(0xE9, combined.Bytes[combined.Offset(sites.Speed)]);
         Assert.Equal(0xE9, combined.Bytes[combined.Offset(sites.Spin)]);
+    }
+
+    [Fact]
+    public void Wider_central_players_scale_the_base_target_z_after_the_role_adjustment()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).CentralWidth);
+        var sites = ExeLocator.LocateCentralWidth(original)!;
+        // the calls of the role adjustment in the two base target routines (defending, attacking), the adjustment, the target's z
+        Assert.Equal(0x642E67, sites.Defending);
+        Assert.Equal(0x64261C, sites.Attacking);
+        Assert.Equal(0x47F8D0, sites.Adjust);
+        Assert.Equal(0x3BCDCC0, sites.TargetZ);
+
+        var options = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true);
+        static byte[] Hex(string text) => Convert.FromHexString(text.Replace(" ", ""));
+
+        // off, or at 100 %: the game's calls
+        foreach (var off in new[] { options, options with { CentralWidth = 100 } })
+        {
+            var plain = new PeImage(ExePatcher.Build(original, off));
+            Assert.Equal(0x47F8D0, plain.Rel32Target(sites.Defending));
+            Assert.Equal(0x47F8D0, plain.Rel32Target(sites.Attacking));
+        }
+
+        var with = new PeImage(ExePatcher.Build(original, options with { CentralWidth = 140 }));
+        Assert.Equal(0xE8, with.Bytes[with.Offset(sites.Defending)]);
+        Assert.Equal(0xE8, with.Bytes[with.Offset(sites.Attacking)]);
+        int cave = with.Rel32Target(sites.Defending);
+        Assert.Equal(cave, with.Rel32Target(sites.Attacking));
+        var code = with.Bytes.AsSpan(with.Offset(cave), 61).ToArray();
+
+        // the cave validated in game on 2026-11-28 (research/patches.json: central-wider-x14), but for its call, the factor's address and the factor
+        // (the prototype stored 66 66 B3 3F = 1.4016, the patcher the exact 1.4f):
+        // the adjustment again with its argument, then z x factor for the roles up to 7, 10 to 21 and 0x21 and over
+        Assert.Equal(Hex("FF 74 24 04 E8"), code[..5]);
+        Assert.Equal(sites.Adjust, with.Rel32Target(cave + 4));
+        Assert.Equal(Hex("83 C4 04 8B 44 24 04 0F B6 48 10 83 F9 07 76 0D 8D 51 F6 83 FA 0B 76 05 83 F9 21 72 12 D9 05 C0 DC BC 03 D8 0D"), code[9..46]);
+        Assert.Equal(cave + 57, BitConverter.ToInt32(code, 46));                      // the factor, right after the ret
+        Assert.Equal(Hex("D9 1D C0 DC BC 03 C3 33 33 B3 3F"), code[50..]);            // 140 % = 1.4f
+
+        // the setting is the float's value
+        foreach (var (percent, factor) in new[] { (110, "CD CC 8C 3F"), (150, "00 00 C0 3F") })
+        {
+            var tuned = new PeImage(ExePatcher.Build(original, options with { CentralWidth = percent }));
+            var tunedCave = tuned.Rel32Target(sites.Defending);
+            Assert.Equal(Hex(factor), tuned.Bytes.AsSpan(tuned.Offset(tunedCave) + 57, 4).ToArray());
+        }
+        foreach (var wrong in new[] { PatchOptions.MinCentralWidth - 1, PatchOptions.MaxCentralWidth + 1 })
+            Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CentralWidth = wrong }));
+
+        // with the options that hook nearby code
+        var all = options with { CentralWidth = 140, Spread = 20, DefenceLine = 50, OffBallPace = 100, PassAccuracy = true, LoftedThrough = true };
+        var combined = new PeImage(ExePatcher.Build(original, all));
+        Assert.Equal(Hex("FF 74 24 04 E8"), combined.Bytes.AsSpan(combined.Offset(combined.Rel32Target(sites.Defending)), 5).ToArray());
     }
 }
 

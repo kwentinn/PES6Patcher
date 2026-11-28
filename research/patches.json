@@ -508,5 +508,37 @@
       { "address": "0x4E30D3", "original": "78", "patched": "50" },
       { "address": "0x4E30E5", "original": "A0", "patched": "82" }
     ]
+  },
+  "central-wider": {
+    "about": "NO MEASURABLE EFFECT ON THE CROWD (A/B 2026-11-28, one match, 6 x 90 s per arm, hook covers only modes 8 and 36: central box 6.15 -> 6.31 players, width ranks unchanged; targets widened +13 to +18 percent on the covered modes only, the marking mode 39 = 36 percent of the defenders time and the cover mode 53 are not covered). Prototype 2026-11-28 (vault: Ligne dÃ©fensive, section Qui centre les cibles). Measured: the 10 outfield players ranked by width are 1 to 2.5 m too close to the axis from rank 3 on (ranks 1-2 right), central box 35 % too full. After the role routine of base_target_defending (0x642E67) and base_target_attacking (0x64261C), the base target z (0x3BCDCC0) of roles <= 7, 10-21 and >= 0x21 (not the fullbacks 8-9 nor the wide midfielders 22-28) is multiplied by K = 1.2 (float at 0x5E2A3C). Cave 0x5E2A00 (64 bytes, free in the installed exe of 2026-11-26): re-calls 0x47F8D0 with the player, then scales. Calls on the stack: [esp+4] = player.",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 74 24 04 E8 C7 CE E9 FF 83 C4 04 8B 44 24 04 0F B6 48 10 83 F9 07 76 0D 8D 51 F6 83 FA 0B 76 05 83 F9 21 72 12 D9 05 C0 DC BC 03 D8 0D 3C 2A 5E 00 D9 1D C0 DC BC 03 C3 CC CC CC 9A 99 99 3F" },
+      { "address": "0x642E67", "original": "E8 64 CA E3 FF", "patched": "E8 94 FB F9 FF" },
+      { "address": "0x64261C", "original": "E8 AF D2 E3 FF", "patched": "E8 DF 03 FA FF" }
+    ]
+  },
+  "central-wider-x15": {
+    "about": "WORKS (A/B 2026-11-28, 2 matches, 6 x 90 s per arm: central box 6.71 -> 5.69 and 6.43 -> 5.74 players, mean 6.57 -> 5.71, real 5.2-5.3; width ranks 3-8 move to the real ones, line gap unchanged 30.4 -> 30.3 m; covers modes 8 and 36 only). Exaggerated-lever test of central-wider (2026-11-28): same hooks, K = 1.5 instead of 1.2 (float 00 00 C0 3F at 0x5E2A3C). If the central box does not shrink even with 1.5, the base-target z is not what places the players (something later overrides it).",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 74 24 04 E8 C7 CE E9 FF 83 C4 04 8B 44 24 04 0F B6 48 10 83 F9 07 76 0D 8D 51 F6 83 FA 0B 76 05 83 F9 21 72 12 D9 05 C0 DC BC 03 D8 0D 3C 2A 5E 00 D9 1D C0 DC BC 03 C3 CC CC CC 00 00 C0 3F" },
+      { "address": "0x642E67", "original": "E8 64 CA E3 FF", "patched": "E8 94 FB F9 FF" },
+      { "address": "0x64261C", "original": "E8 AF D2 E3 FF", "patched": "E8 DF 03 FA FF" }
+    ]
+  },
+  "central-wider-x135": {
+    "about": "RANKS MATCH THE REAL ONES WITH THE BALL, BOX UNCHANGED (A/B 2026-11-28, 2 matches, 6 x 90 s per arm: width ranks 4-7 +1.2 to +1.5 m, with the ball 20.7 16.8 13.4 10.9 vs real 19.9 16.9 13.9 11.1; central box 6.02 -> 6.10, the box is a cliff metric at 11.3 m). Intermediate lever of central-wider (2026-11-28): same hooks, K = 1.35 (float 33 33 AB 3F at 0x5E2A3C). Between 1.2 (too weak, noise) and 1.5 (box 5.71 vs real 5.2-5.3, ranks with the ball slightly too wide).",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 74 24 04 E8 C7 CE E9 FF 83 C4 04 8B 44 24 04 0F B6 48 10 83 F9 07 76 0D 8D 51 F6 83 FA 0B 76 05 83 F9 21 72 12 D9 05 C0 DC BC 03 D8 0D 3C 2A 5E 00 D9 1D C0 DC BC 03 C3 CC CC CC 33 33 AB 3F" },
+      { "address": "0x642E67", "original": "E8 64 CA E3 FF", "patched": "E8 94 FB F9 FF" },
+      { "address": "0x64261C", "original": "E8 AF D2 E3 FF", "patched": "E8 DF 03 FA FF" }
+    ]
+  },
+  "central-wider-x14": {
+    "about": "JUDGED MUCH BETTER IN A MATCH BY THE USER (2026-11-28), ported to the patcher as the Wider central players option (default 140 %). Compromise lever of central-wider: same hooks, K = 1.4 (float 66 66 B3 3F at 0x5E2A3C, in fact 1.4016: the patcher writes the exact 1.4f = 33 33 B3 3F; the x135 entry is 1.3375 likewise), between 1.35 (ranks match the real ones with the ball, a little narrow without) and 1.5 (a little too wide with the ball).",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 74 24 04 E8 C7 CE E9 FF 83 C4 04 8B 44 24 04 0F B6 48 10 83 F9 07 76 0D 8D 51 F6 83 FA 0B 76 05 83 F9 21 72 12 D9 05 C0 DC BC 03 D8 0D 3C 2A 5E 00 D9 1D C0 DC BC 03 C3 CC CC CC 66 66 B3 3F" },
+      { "address": "0x642E67", "original": "E8 64 CA E3 FF", "patched": "E8 94 FB F9 FF" },
+      { "address": "0x64261C", "original": "E8 AF D2 E3 FF", "patched": "E8 DF 03 FA FF" }
+    ]
   }
 }

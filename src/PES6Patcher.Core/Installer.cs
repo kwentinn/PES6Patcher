@@ -59,6 +59,7 @@ namespace PES6Patcher.Core;
 /// <param name="SuperShotSpeed">Speed of a super shot, in the kick function's units (the game's shots peak around 30 700).</param>
 /// <param name="SuperShotWeight">Extra ball weight while a star's super shot flies, in % of the game's (0 = none).</param>
 /// <param name="SuperShotStar">Shot technique stat from which a shooter gets that dipping ball.</param>
+/// <param name="CentralWidth">Wider central players: the target z of the defenders, central midfielders and forwards is multiplied by this share, in % (100 = unchanged).</param>
 /// <param name="PhysicsMod">Load PityCharly's physics mod DLL (kload.cfg); null = leave as it is.</param>
 public sealed record InstallSettings(
     int Width,
@@ -118,7 +119,8 @@ public sealed record InstallSettings(
     int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral,
     int LoftedSpeed = PatchOptions.DefaultLoftedSpeed,
     int LoftedHeight = PatchOptions.DefaultLoftedHeight,
-    int LoftedSpin = PatchOptions.DefaultLoftedSpin
+    int LoftedSpin = PatchOptions.DefaultLoftedSpin,
+    int CentralWidth = 100
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -169,6 +171,7 @@ public static class Installer
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
+        int centralWidth = settings.Gameplay ? settings.CentralWidth : 100;
         // without any exe fix, the exe goes back to the original
         byte[] patched =
             passPowerGauges
@@ -197,6 +200,7 @@ public static class Installer
             || crossGauge
             || passAccuracy
             || loftedThrough
+            || centralWidth > 100
             || settings.SkipIntro
                 ? ExePatcher.Build(
                     original,
@@ -253,7 +257,8 @@ public static class Installer
                         settings.PassAccuracyNeutral,
                         settings.LoftedSpeed,
                         settings.LoftedHeight,
-                        settings.LoftedSpin
+                        settings.LoftedSpin,
+                        centralWidth
                     )
                 )
                 : original;
@@ -311,6 +316,8 @@ public static class Installer
             log(Loc.T("Log.LoftedThrough", settings.LoftedSpeed, settings.LoftedHeight, settings.LoftedSpin));
         if (ballPush)
             log(Loc.T("Log.BallPush"));
+        if (centralWidth > 100)
+            log(Loc.T("Log.CentralWidth", centralWidth));
         if (shotGauge < 100)
             log(Loc.T("Log.ShotGauge", shotGauge));
         if (defenceLine > 0)
