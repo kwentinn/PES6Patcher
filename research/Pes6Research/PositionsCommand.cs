@@ -33,7 +33,7 @@ static class PositionsCommand
         // lvl/def by team (the team column), line/offside by camp (the camp column), goals by side (home = ids 1-11), match timer
         // (about 3.35 per game second) and half (0, 1)
         w.WriteLine("ms,carrier,bx,bz,id,team,slot,state,px,pz,tx,tz,speed,role,mode,facing,run,heading,by" + (patchName != null ? ",patch" : "") +
-                    ",restart,camp,lvl0,lvl1,def0,def1,line0,line1,offside0,offside1,home_goals,away_goals,match_timer,half");
+                    ",restart,camp,lvl0,lvl1,def0,def1,line0,line1,offside0,offside1,home_goals,away_goals,match_timer,half,zone");
         var all = new byte[PlayerCount * PlayerSize];
         var samples = 0;
         while (run.Running(game, seconds))
@@ -65,7 +65,7 @@ static class PositionsCommand
                                 $"{BitConverter.ToSingle(all, p + TargetX):F0},{BitConverter.ToSingle(all, p + TargetZ):F0}," +
                                 $"{BitConverter.ToInt32(all, p + Speed)},{all[p + Role]},{all[p + PlacementMode]}," +
                                 $"{Degrees(BitConverter.ToUInt16(all, p + Facing))},{Degrees(BitConverter.ToUInt16(all, p + Move))}," +
-                                $"{Degrees(BitConverter.ToUInt16(all, p + Heading))},{by:F0}{phase},{restart},{all[p + Camp]},{shared}");
+                                $"{Degrees(BitConverter.ToUInt16(all, p + Heading))},{by:F0}{phase},{restart},{all[p + Camp]},{shared},{all[p + 0x20D]}");
                 }
                 if (++samples % 10 == 0) w.Flush();
             }
