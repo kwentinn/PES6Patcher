@@ -12,21 +12,18 @@ RESTARTS = {0: "jeu", 1: "temps add.", 2: "coup franc", 3: "arrêt 3", 5: "arrê
 AFTER_MS = 600
 
 out = sys.argv[1]
-rows = defaultdict(list)  # player id -> samples in order
-for path in sys.argv[2:]:
-    f = gzip.open(path, "rt", newline="") if path.endswith(".gz") else open(path, newline="")
-    for r in csv.DictReader(f):
-        if r.get("anim", "-1") in ("-1", "", None): continue
-        rows[(path, int(r["id"]))].append(r)
-
 starts = defaultdict(list)  # anim id -> list of dicts
-for key, seq in rows.items():
-    prev = None
+
+def scan(seq):
+    """One player's samples of one log, in order."""
+    prev = None; j = 0
     for k, r in enumerate(seq):
         a, fr = int(r["anim"]), int(r["aframe"])
         if prev is not None and (a != prev[0] or fr < prev[1]):
             ms = int(r["ms"]); pid = int(r["id"]); carrier = int(r["carrier"])
-            later = next((s for s in seq[k:] if int(s["ms"]) >= ms + AFTER_MS), seq[-1])
+            j = max(j, k)
+            while j < len(seq) - 1 and int(seq[j]["ms"]) < ms + AFTER_MS: j += 1
+            later = seq[j]
             had, has_later = carrier == pid, int(later["carrier"]) == pid
             dist = math.hypot(float(r["px"]) - float(r["bx"]), float(r["pz"]) - float(r["bz"]))
             # the state over the animation: the most common one among the next samples with the same anim
@@ -36,6 +33,15 @@ for key, seq in rows.items():
                                   restart=int(r["restart"]), keeper=r["slot"] == "0", air=float(r["by"]) < -300,
                                   dist=dist, speed=int(r["speed"])))
         prev = (a, fr)
+
+for path in sys.argv[2:]:  # one log at a time: 56 matches do not fit in memory as dicts
+    rows = defaultdict(list)  # player id -> samples in order
+    f = gzip.open(path, "rt", newline="") if path.endswith(".gz") else open(path, newline="")
+    for r in csv.DictReader(f):
+        if r.get("anim", "-1") in ("-1", "", None): continue
+        rows[int(r["id"])].append(r)
+    for seq in rows.values(): scan(seq)
+    print(path, sum(len(v) for v in starts.values()), "starts so far", flush=True)
 
 def pct(n, d): return round(100 * n / d) if d else 0
 

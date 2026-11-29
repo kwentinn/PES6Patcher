@@ -10,7 +10,8 @@ namespace Pes6Research;
 /// </summary>
 static class PositionsCommand
 {
-    public const string Usage = "positions [-Seconds 60] [-Out positions.csv] [-Every 100] [-StartDelay 5] [-Patch name]\n" +
+    public const string Usage = "positions [-Seconds 60] [-Out positions.csv] [-Every 100] [-StartDelay 5] [-Patch name] [-StopAtEnd]\n" +
+                                "                                                 -StopAtEnd: stops at the end-of-match summary (demo or real match)\n" +
                                 "                                                 CSV of the 22 players and the ball, with role, placement mode, angles and the restart state; -Patch adds whether that patch is on (A/B)\n" +
                                 "                                                 per sample: attack level and defending flag by team, line word and offside line by camp,\n" +
                                 "                                                 goals by side, match timer, half; per player: animation id and frame;\n" +
@@ -23,6 +24,7 @@ static class PositionsCommand
         var startDelay = o.Int("StartDelay", 0);
         var outPath = Path.GetFullPath(o.String("Out") ?? "positions.csv");
         var patchName = o.String("Patch");
+        var stopAtEnd = o.Flag("StopAtEnd");
         var patches = patchName != null ? PatchSet.Load(o.String("File")) : null;
         o.CheckAllUsed();
         if (patchName != null && !patches!.Contains(patchName)) throw new ToolException($"unknown patch '{patchName}'");
@@ -47,6 +49,13 @@ static class PositionsCommand
                 var carrier = game.ReadOrZero(Carrier, 1)[0];
                 var (bx, by, bz) = Ball(game);
                 var restart = game.ReadOrZero(RestartState, 1)[0];   // 0 in play, 2 free kick, 6 throw-in, 7 goal / half-time ...
+                // end of the match: restart 7 and the scene counters on 04 0C 01 08, the summary screen (only at the final whistle,
+                // measured 2026-11-29 on a demo; the demo then stays on a black screen)
+                if (stopAtEnd && restart == 7 && game.ReadOrZero(MenuView.SceneCounters, 4) is [4, 0x0C, 1, 8])
+                {
+                    Console.WriteLine("the match ended");
+                    break;
+                }
                 // A: the patch is off, B: it is on (for an A/B run beside pes6r ab)
                 var phase = patchName == null ? "" : patches!.State(game, patchName) == "applied" ? ",B" : ",A";
                 var lvl = game.ReadOrZero(AttackLevel, 2);
