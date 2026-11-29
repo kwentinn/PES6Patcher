@@ -540,5 +540,32 @@
       { "address": "0x642E67", "original": "E8 64 CA E3 FF", "patched": "E8 94 FB F9 FF" },
       { "address": "0x64261C", "original": "E8 AF D2 E3 FF", "patched": "E8 DF 03 FA FF" }
     ]
+  },
+  "central-wider-nodc": {
+    "about": "THE CENTRE BACKS NO LONGER SCALED, ON THE EXE BUILT BY THE PATCHER WITH WIDER CENTRAL PLAYERS 140 % (installed 2026-11-28 18:47; its cave is at 0x40A900, not the prototype's 0x5E2A00). The user judged the midfield better but the defence too spread out; measured: the 4 deepest outfield players span 35.0 m in the game, 30.7 m in real matches, 37.1 m with the lever. The first test of the cave (cmp ecx,7 ; jbe scale) becomes cmp ecx,0: only the keeper (role 0, which never reaches these routines) is scaled in that group, so the roles 1 to 7 keep the game's base target. The A arm is the installed build (all roles scaled), the B arm without the centre backs.",
+    "bytes": [
+      { "address": "0x40A916", "original": "07", "patched": "00" }
+    ]
+  },
+  "marking-narrow": {
+    "about": "TRIAL (2026-11-29), for the installed patcher build. The marking mode (0x27, mode27_marking 0x60CD50) builds its target with base_target_defending then calls 0x60A7C0 (protected jmp), which copies the marked opponent's z into the target; the central-wider factor cannot reach it. Hook at the call 0x60D005: the cave makes the call (2 cdecl args, the caller still cleans 0x10), then multiplies the target z (0x3BCDCC0) by 0.85 for roles 0 to 9 (defenders and fullbacks). Goal: narrow the defence (4 deepest span 36.2 m vs 30.7 m real). Cave at 0x5E2A00 (free padding in the installed exe).",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 74 24 08 FF 74 24 08 E8 B3 7D 02 00 83 C4 08 8B 44 24 04 0F B6 48 10 83 F9 09 77 12 D9 05 C0 DC BC 03 D8 0D 34 2A 5E 00 D9 1D C0 DC BC 03 C3 CC CC CC CC 9A 99 59 3F" },
+      { "address": "0x60D005", "original": "E8 B6 D7 FF FF", "patched": "E8 F6 59 FD FF" }
+    ]
+  },
+  "marking-narrow-x07": {
+    "about": "STRONGER VARIANT of marking-narrow (factor 0.7 instead of 0.85; 0.85 narrowed the 4-deep line by only 1.2 m, user confirmed in a match that the defence is too wide with gaps). TRIAL (2026-11-29), for the installed patcher build. The marking mode (0x27, mode27_marking 0x60CD50) builds its target with base_target_defending then calls 0x60A7C0 (protected jmp), which copies the marked opponent's z into the target; the central-wider factor cannot reach it. Hook at the call 0x60D005: the cave makes the call (2 cdecl args, the caller still cleans 0x10), then multiplies the target z (0x3BCDCC0) by 0.7 for roles 0 to 9 (defenders and fullbacks). Goal: narrow the defence (4 deepest span 36.2 m vs 30.7 m real). Cave at 0x5E2A00 (free padding in the installed exe).",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 74 24 08 FF 74 24 08 E8 B3 7D 02 00 83 C4 08 8B 44 24 04 0F B6 48 10 83 F9 09 77 12 D9 05 C0 DC BC 03 D8 0D 34 2A 5E 00 D9 1D C0 DC BC 03 C3 CC CC CC CC 33 33 33 3F" },
+      { "address": "0x60D005", "original": "E8 B6 D7 FF FF", "patched": "E8 F6 59 FD FF" }
+    ]
+  },
+  "fullback-narrow": {
+    "about": "TRIAL (2026-11-29), for the installed patcher build. Lever found by the defmodes.pl analysis: while the team defends, the fullbacks (roles 8-9) stand at |z| 17-25 m (targets), so the line of 4 deepest is mostly the two fullbacks apart. The defending hook of the installed build (0x642E67, cave 0x40A900) is redirected to a wrapper at 0x5E2A80 that calls that cave then multiplies the target z (0x3BCDCC0) by 0.85 for roles 8 and 9. Attacking hook untouched.",
+    "bytes": [
+      { "address": "0x5E2A80", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 74 24 04 E8 77 7E E2 FF 83 C4 04 8B 44 24 04 0F B6 48 10 83 E9 08 83 F9 01 77 12 D9 05 C0 DC BC 03 D8 0D B0 2A 5E 00 D9 1D C0 DC BC 03 C3 CC 9A 99 59 3F" },
+      { "address": "0x642E67", "original": "E8 94 7A DC FF", "patched": "E8 14 FC F9 FF" }
+    ]
   }
 }
