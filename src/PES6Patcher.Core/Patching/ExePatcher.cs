@@ -50,6 +50,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="LoftedHeight">With <paramref name="LoftedThrough"/>, its height, in % of the game's.</param>
 /// <param name="LoftedSpin">With <paramref name="LoftedThrough"/>, its backspin, in % of the ball's speed (the game gives about 17): it brakes the ball at the bounce, and also lifts it in flight.</param>
 /// <param name="OffBallPace">Off-ball pace: a player placing himself may run at most at 1.4 m/s plus this share of the distance to his place, in % (0 = unchanged; 100 = the Pro setting, tested in matches): he trots instead of sprinting to a near place, the runs (overlaps, runs behind the last line) stay free.</param>
+/// <param name="FullbackWidth">Tighter defence: the target z of the fullbacks (roles 8 and 9) while their team defends is multiplied by this share, in % (100 = unchanged): they stand closer to the pitch's axis.</param>
+/// <param name="MarkingWidth">Tighter defence: the target z of the defenders (roles up to 9) in the marking mode, copied from the marked opponent, is multiplied by this share, in % (100 = unchanged).</param>
 /// <param name="CentralWidth">Wider central players: the target z of the defenders, central midfielders and forwards (roles up to 7, 10 to 21, 0x21 and over) is multiplied by this share, in % (100 = unchanged): they stand further from the pitch's axis, with less crowding in the middle.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -61,7 +63,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -102,6 +104,9 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 
 	/// <summary>Wider central players: the factor of the target z, in % (100 = unchanged): default (judged in a match, A/B-measured against real matches) and limits.</summary>
 	public const int DefaultCentralWidth = 140, MinCentralWidth = 110, MaxCentralWidth = 150;
+
+	/// <summary>Tighter defence: the factors of the fullbacks' and the marking's target z, in % (100 = unchanged): defaults (judged in a match, 2026-11-29) and limits.</summary>
+	public const int DefaultFullbackWidth = 85, MinFullbackWidth = 60, DefaultMarkingWidth = 70, MinMarkingWidth = 50;
 
 	/// <summary>Cross gauge: time the circle must be held to fill the gauge, in milliseconds (tuned in game: 350 ms), and limits.</summary>
 	public const int DefaultCrossGaugeMs = 350, MinCrossGaugeMs = 150, MaxCrossGaugeMs = 1500;
@@ -232,9 +237,12 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The central players can be placed wider (the two base target routines and their role adjustment are found).</summary>
 	public bool CentralWidth { get; init; }
 
+	/// <summary>The defence can be tightened (the central width sites and the marking mode's call are found).</summary>
+	public bool DefenceWidth { get; init; }
+
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats;
+	public bool AnyFix => DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -290,6 +298,7 @@ public static class ExePatcher
 				CrossGauge = ExeLocator.LocateCrossGauge(exe) != null,
 				PassStats = ExeLocator.LocatePassStats(exe) != null,
 				CentralWidth = ExeLocator.LocateCentralWidth(exe) != null,
+				DefenceWidth = ExeLocator.LocateCentralWidth(exe) != null && ExeLocator.LocateDefenceWidth(exe) != null,
 				ShotGauge = ExeLocator.LocateShotGauge(exe) != null,
 			};
 		}
@@ -774,6 +783,16 @@ public static class ExePatcher
 			var sites = ExeLocator.LocateCentralWidth(original)
 				?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.CentralWidth"), 0)]);
 			CentralWidth.Plan(sites, options, plan, Cave);
+		}
+
+		// tighter defence (allocated last, chained after the wider central players' cave on the defending base target's call)
+		if (options.FullbackWidth < 100 || options.MarkingWidth < 100)
+		{
+			var width = ExeLocator.LocateCentralWidth(original)
+				?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.DefenceWidth"), 0)]);
+			var sites = ExeLocator.LocateDefenceWidth(original)
+				?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.DefenceWidth"), 0)]);
+			DefenceWidth.Plan(width, sites, options, plan, Cave);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

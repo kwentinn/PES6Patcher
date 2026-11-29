@@ -864,4 +864,22 @@
   <data name="Log.CentralWidth" xml:space="preserve">
     <value>Wider central players: the defenders, the central midfielders and the forwards place themselves at {0} % of their distance from the pitch's axis (the fullbacks and the wide midfielders stay the game's).</value>
   </data>
+  <data name="Info.DefenceWidth" xml:space="preserve">
+    <value>When their team defends, the fullbacks stand closer to the middle of the pitch, and so do the defenders who mark an opponent, so the defence leaves fewer gaps, as in real matches. The first setting is for the fullbacks, the second for the marking. Both teams.</value>
+  </data>
+  <data name="Log.DefenceWidth" xml:space="preserve">
+    <value>Tighter defence: the fullbacks stand at {0} % of their distance from the pitch's axis when their team defends, the marking defenders at {1} % (100 = the game's).</value>
+  </data>
+  <data name="Gameplay.DefenceWidth" xml:space="preserve">
+    <value>Tighter defence:</value>
+  </data>
+  <data name="Gameplay.MarkingWidthPercent" xml:space="preserve">
+    <value>% for the marking defenders</value>
+  </data>
+  <data name="Hook.DefenceWidth" xml:space="preserve">
+    <value>width of the defence</value>
+  </data>
+  <data name="Gameplay.FullbackWidthPercent" xml:space="preserve">
+    <value>% of the fullbacks' distance from the axis</value>
+  </data>
 </root>

@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -1544,6 +1544,66 @@ public class PatcherTests(ITestOutputHelper output)
         var all = options with { CentralWidth = 140, Spread = 20, DefenceLine = 50, OffBallPace = 100, PassAccuracy = true, LoftedThrough = true };
         var combined = new PeImage(ExePatcher.Build(original, all));
         Assert.Equal(Hex("FF 74 24 04 E8"), combined.Bytes.AsSpan(combined.Offset(combined.Rel32Target(sites.Defending)), 5).ToArray());
+    }
+
+    [Fact]
+    public void Tighter_defence_scales_the_fullbacks_and_the_marking_target_z()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).DefenceWidth);
+        var width = ExeLocator.LocateCentralWidth(original)!;
+        var sites = ExeLocator.LocateDefenceWidth(original)!;
+        // the call in the marking mode that copies the opponent's z, and its target (a protected jump)
+        Assert.Equal(0x60D005, sites.MarkingCall);
+        Assert.Equal(0x60A7C0, sites.MarkingTarget);
+
+        var options = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true);
+        static byte[] Hex(string text) => Convert.FromHexString(text.Replace(" ", ""));
+
+        // off, or at 100 %: the game's calls
+        foreach (var off in new[] { options, options with { FullbackWidth = 100, MarkingWidth = 100 } })
+        {
+            var plain = new PeImage(ExePatcher.Build(original, off));
+            Assert.Equal(0x47F8D0, plain.Rel32Target(width.Defending));
+            Assert.Equal(0x60A7C0, plain.Rel32Target(sites.MarkingCall));
+        }
+
+        // the caves validated in game on 2026-11-29 (research/patches.json: defence-narrow), but for their calls, the factor's address and the factor
+        var with = new PeImage(ExePatcher.Build(original, options with { FullbackWidth = 85, MarkingWidth = 70 }));
+        int fullback = with.Rel32Target(width.Defending);
+        Assert.Equal(0x47F8D0, with.Rel32Target(fullback + 4));                           // no wider central players: the role adjustment
+        var code = with.Bytes.AsSpan(with.Offset(fullback), 52).ToArray();
+        Assert.Equal(Hex("FF 74 24 04 E8"), code[..5]);
+        Assert.Equal(Hex("83 C4 04 8B 44 24 04 0F B6 48 10 83 E9 08 83 F9 01 77 12 D9 05 C0 DC BC 03 D8 0D"), code[9..36]);
+        Assert.Equal(fullback + 48, BitConverter.ToInt32(code, 36));                      // the factor, after the ret and one byte of padding
+        Assert.Equal(Hex("D9 1D C0 DC BC 03 C3 CC 9A 99 59 3F"), code[40..]);             // 85 % = 0.85f
+
+        int marking = with.Rel32Target(sites.MarkingCall);
+        var mcode = with.Bytes.AsSpan(with.Offset(marking), 56).ToArray();
+        Assert.Equal(Hex("FF 74 24 08 FF 74 24 08 E8"), mcode[..9]);
+        Assert.Equal(0x60A7C0, with.Rel32Target(marking + 8));
+        Assert.Equal(Hex("83 C4 08 8B 44 24 04 0F B6 48 10 83 F9 09 77 12 D9 05 C0 DC BC 03 D8 0D"), mcode[13..37]);
+        Assert.Equal(marking + 52, BitConverter.ToInt32(mcode, 37));
+        Assert.Equal(Hex("D9 1D C0 DC BC 03 C3 CC CC CC CC 33 33 33 3F"), mcode[41..]);   // 70 % = 0.7f
+
+        // chained after the wider central players' cave
+        var both = new PeImage(ExePatcher.Build(original, options with { CentralWidth = 140, FullbackWidth = 85 }));
+        int outer = both.Rel32Target(width.Defending);
+        int inner = both.Rel32Target(outer + 4);
+        Assert.Equal(width.Adjust, both.Rel32Target(inner + 4));
+        Assert.Equal(0xE8, both.Bytes[both.Offset(width.Attacking)]);
+        Assert.NotEqual(outer, both.Rel32Target(width.Attacking));                       // the attacking call keeps the central width's cave only
+
+        // one of the two alone
+        Assert.Equal(0x60A7C0, new PeImage(ExePatcher.Build(original, options with { FullbackWidth = 85 })).Rel32Target(sites.MarkingCall));
+        Assert.Equal(0x47F8D0, new PeImage(ExePatcher.Build(original, options with { MarkingWidth = 70 })).Rel32Target(width.Defending));
+
+        foreach (var wrong in new[] { PatchOptions.MinFullbackWidth - 1, 0 })
+            Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { FullbackWidth = wrong }));
+        foreach (var wrong in new[] { PatchOptions.MinMarkingWidth - 1, 0 })
+            Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { MarkingWidth = wrong }));
     }
 }
 

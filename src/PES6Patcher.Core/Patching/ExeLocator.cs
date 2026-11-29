@@ -172,6 +172,11 @@ internal sealed record PassStatsSites(int DirectionMain, int DirectionVariant, i
 /// </summary>
 internal sealed record CentralWidthSites(int Defending, int Attacking, int Adjust, int TargetZ);
 
+/// <summary>Where the marking mode copies the marked opponent's z into the target, and what that call goes to.</summary>
+/// <param name="MarkingCall">The call, in the marking mode's routine.</param>
+/// <param name="MarkingTarget">What it calls (a protected jump).</param>
+internal sealed record DefenceWidthSites(int MarkingCall, int MarkingTarget);
+
 /// <summary>
 /// Pass lead: where the pass point (passer +0x9C / +0xA0) is placed ahead of the receiver, the lead (passer +0xA8) is
 /// read twice: <see cref="First"/> = mov eax,[edi+0xA8] (6 bytes, for the cosine), <see cref="Second"/> = mov ecx,[edi+0xA8]
@@ -927,6 +932,17 @@ internal sealed class ExeLocator
 		int z = image.ReadInt32(defending + 19) + 4;
 		if (!image.Sections.Any(section => !section.IsCode && z >= section.Va && (long)z + 4 <= (long)section.Va + section.VirtualSize)) return null;
 		return new CentralWidthSites(defending + 12, attacking + 12, adjust, z);
+	}
+
+	/// <summary>The marking mode's call that copies the marked opponent's z: xor edx,edx ; mov dl,[edi+0x1e8] ; push edx ; push edi ; call (at +10) ; add esp,0x10 ; call.</summary>
+	private const string DefenceWidthMarking = "33 D2 8A 97 E8 01 00 00 52 57 E8 ?? ?? ?? ?? 83 C4 10 E8";
+
+	public static DefenceWidthSites? LocateDefenceWidth(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var signature = new Signature(DefenceWidthMarking);
+		var hits = image.Sections.Where(section => section.IsCode).SelectMany(section => signature.FindAll(image, section)).Take(2).ToArray();
+		return hits.Length == 1 ? new DefenceWidthSites(hits[0] + 10, image.Rel32Target(hits[0] + 10)) : null;
 	}
 
 	public static LoftedAimSites? LocateLoftedAim(byte[] exe)

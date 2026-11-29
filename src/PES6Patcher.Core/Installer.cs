@@ -60,6 +60,8 @@ namespace PES6Patcher.Core;
 /// <param name="SuperShotWeight">Extra ball weight while a star's super shot flies, in % of the game's (0 = none).</param>
 /// <param name="SuperShotStar">Shot technique stat from which a shooter gets that dipping ball.</param>
 /// <param name="CentralWidth">Wider central players: the target z of the defenders, central midfielders and forwards is multiplied by this share, in % (100 = unchanged).</param>
+/// <param name="FullbackWidth">Tighter defence: the target z of the fullbacks while their team defends is multiplied by this share, in % (100 = unchanged).</param>
+/// <param name="MarkingWidth">Tighter defence: the target z of the defenders in the marking mode is multiplied by this share, in % (100 = unchanged).</param>
 /// <param name="PhysicsMod">Load PityCharly's physics mod DLL (kload.cfg); null = leave as it is.</param>
 public sealed record InstallSettings(
     int Width,
@@ -120,7 +122,9 @@ public sealed record InstallSettings(
     int LoftedSpeed = PatchOptions.DefaultLoftedSpeed,
     int LoftedHeight = PatchOptions.DefaultLoftedHeight,
     int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-    int CentralWidth = 100
+    int CentralWidth = 100,
+    int FullbackWidth = 100,
+    int MarkingWidth = 100
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -172,6 +176,8 @@ public static class Installer
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
         int centralWidth = settings.Gameplay ? settings.CentralWidth : 100;
+        int fullbackWidth = settings.Gameplay ? settings.FullbackWidth : 100;
+        int markingWidth = settings.Gameplay ? settings.MarkingWidth : 100;
         // without any exe fix, the exe goes back to the original
         byte[] patched =
             passPowerGauges
@@ -201,6 +207,8 @@ public static class Installer
             || passAccuracy
             || loftedThrough
             || centralWidth > 100
+            || fullbackWidth < 100
+            || markingWidth < 100
             || settings.SkipIntro
                 ? ExePatcher.Build(
                     original,
@@ -258,7 +266,9 @@ public static class Installer
                         settings.LoftedSpeed,
                         settings.LoftedHeight,
                         settings.LoftedSpin,
-                        centralWidth
+                        centralWidth,
+                        fullbackWidth,
+                        markingWidth
                     )
                 )
                 : original;
@@ -318,6 +328,8 @@ public static class Installer
             log(Loc.T("Log.BallPush"));
         if (centralWidth > 100)
             log(Loc.T("Log.CentralWidth", centralWidth));
+        if (fullbackWidth < 100 || markingWidth < 100)
+            log(Loc.T("Log.DefenceWidth", fullbackWidth, markingWidth));
         if (shotGauge < 100)
             log(Loc.T("Log.ShotGauge", shotGauge));
         if (defenceLine > 0)

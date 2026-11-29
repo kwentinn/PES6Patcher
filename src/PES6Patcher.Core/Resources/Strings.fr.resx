@@ -864,4 +864,22 @@
   <data name="Log.CentralWidth" xml:space="preserve">
     <value>Joueurs centraux plus écartés : les défenseurs, les milieux axiaux et les attaquants se placent à {0} % de leur distance à l'axe du terrain (les latéraux et les milieux excentrés restent ceux du jeu).</value>
   </data>
+  <data name="Info.DefenceWidth" xml:space="preserve">
+    <value>Quand leur Ã©quipe dÃ©fend, les latÃ©raux se placent plus prÃ¨s du milieu du terrain, de mÃªme que les dÃ©fenseurs qui marquent un adversaire : la dÃ©fense laisse moins de trous, comme dans les vrais matchs. Le premier rÃ©glage concerne les latÃ©raux, le second le marquage. Les deux Ã©quipes.</value>
+  </data>
+  <data name="Log.DefenceWidth" xml:space="preserve">
+    <value>DÃ©fense plus resserrÃ©e : les latÃ©raux se placent Ã  {0} % de leur distance Ã  l'axe du terrain quand leur Ã©quipe dÃ©fend, les dÃ©fenseurs qui marquent Ã  {1} % (100 = celle du jeu).</value>
+  </data>
+  <data name="Gameplay.DefenceWidth" xml:space="preserve">
+    <value>DÃ©fense plus resserrÃ©e :</value>
+  </data>
+  <data name="Gameplay.MarkingWidthPercent" xml:space="preserve">
+    <value>% pour les dÃ©fenseurs qui marquent</value>
+  </data>
+  <data name="Hook.DefenceWidth" xml:space="preserve">
+    <value>largeur de la dÃ©fense</value>
+  </data>
+  <data name="Gameplay.FullbackWidthPercent" xml:space="preserve">
+    <value>% de la distance des latÃ©raux Ã  l'axe</value>
+  </data>
 </root>
