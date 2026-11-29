@@ -1605,6 +1605,67 @@ public class PatcherTests(ITestOutputHelper output)
         foreach (var wrong in new[] { PatchOptions.MinMarkingWidth - 1, 0 })
             Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { MarkingWidth = wrong }));
     }
+
+    /// <summary>
+    /// The options on the width of the placement (players spread wider, the central players, the fullbacks, the marking) all act on the same
+    /// target z: whatever the combination, each hook is where its own option puts it, and a site no option takes stays the game's.
+    /// </summary>
+    [Fact]
+    public void Every_combination_of_the_placement_width_options_builds_with_its_own_hooks()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        var width = ExeLocator.LocateCentralWidth(original)!;
+        var marking = ExeLocator.LocateDefenceWidth(original)!;
+        var options = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true);
+        var game = new PeImage(ExePatcher.Build(original, options));
+        byte[] Setter(PeImage image) => image.Bytes.AsSpan(image.Offset(0x4C9DC0), 5).ToArray();
+
+        var count = 0;
+        for (var mask = 0; mask < 16; mask++)
+        {
+            bool spread = (mask & 1) != 0, central = (mask & 2) != 0, fullback = (mask & 4) != 0, mark = (mask & 8) != 0;
+            var built = new PeImage(ExePatcher.Build(original, options with
+            {
+                Spread = spread ? 20 : 0,
+                CentralWidth = central ? PatchOptions.DefaultCentralWidth : 100,
+                FullbackWidth = fullback ? PatchOptions.DefaultFullbackWidth : 100,
+                MarkingWidth = mark ? PatchOptions.DefaultMarkingWidth : 100,
+            }));
+            var name = $"spread {spread}, central {central}, fullbacks {fullback}, marking {mark}";
+
+            // the attacking call: the central players' cave, or the game's role adjustment
+            if (central) Assert.NotEqual(width.Adjust, built.Rel32Target(width.Attacking));
+            else Assert.Equal(width.Adjust, built.Rel32Target(width.Attacking));
+
+            // the defending call: the fullbacks' cave (which calls the central players' cave or the adjustment), or the central cave, or the game's
+            int defending = built.Rel32Target(width.Defending);
+            if (fullback)
+            {
+                Assert.NotEqual(width.Adjust, defending);
+                var inner = built.Rel32Target(defending + 4);
+                Assert.Equal(central ? built.Rel32Target(width.Attacking) : width.Adjust, inner);
+            }
+            else if (central) Assert.Equal(built.Rel32Target(width.Attacking), defending);
+            else Assert.Equal(width.Adjust, defending);
+
+            // the marking call: its cave (which calls the game's protected jump), or the game's call
+            if (mark)
+            {
+                int cave = built.Rel32Target(marking.MarkingCall);
+                Assert.NotEqual(marking.MarkingTarget, cave);
+                Assert.Equal(marking.MarkingTarget, built.Rel32Target(cave + 8));
+            }
+            else Assert.Equal(marking.MarkingTarget, built.Rel32Target(marking.MarkingCall));
+
+            // the target setter: hooked by the spread alone
+            if (spread) Assert.Equal(0xE9, built.Bytes[built.Offset(0x4C9DC0)]);
+            else Assert.True(Setter(game).SequenceEqual(Setter(built)), $"setter, {name}");
+            count++;
+        }
+        Assert.Equal(16, count);
+    }
 }
 
 public class EveryPresetBuildsTests(ITestOutputHelper output)

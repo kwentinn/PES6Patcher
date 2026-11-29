@@ -849,37 +849,19 @@
   <data name="Info.SkipIntro" xml:space="preserve">
     <value>Le jeu démarre sans la vidéo d'ouverture ni les logos.</value>
   </data>
-  <data name="Info.CentralWidth" xml:space="preserve">
-    <value>Les joueurs axiaux (défenseurs centraux, milieux axiaux, attaquants) se placent plus loin du milieu du terrain : le centre est moins encombré, comme dans les vrais matchs. Les latéraux et les milieux excentrés restent comme dans le jeu. Les deux équipes.</value>
-  </data>
   <data name="Hook.CentralWidth" xml:space="preserve">
     <value>largeur des joueurs centraux</value>
-  </data>
-  <data name="Gameplay.CentralWidthPercent" xml:space="preserve">
-    <value>% de leur distance à l'axe (plus haut : plus écartés)</value>
-  </data>
-  <data name="Gameplay.CentralWidth" xml:space="preserve">
-    <value>Joueurs centraux plus écartés :</value>
-  </data>
-  <data name="Log.CentralWidth" xml:space="preserve">
-    <value>Joueurs centraux plus écartés : les défenseurs, les milieux axiaux et les attaquants se placent à {0} % de leur distance à l'axe du terrain (les latéraux et les milieux excentrés restent ceux du jeu).</value>
-  </data>
-  <data name="Info.DefenceWidth" xml:space="preserve">
-    <value>Quand leur équipe défend, les latéraux se placent plus près du milieu du terrain, de même que les défenseurs qui marquent un adversaire : la défense laisse moins de trous, comme dans les vrais matchs. Le premier réglage concerne les latéraux, le second le marquage. Les deux équipes.</value>
-  </data>
-  <data name="Log.DefenceWidth" xml:space="preserve">
-    <value>Défense plus resserrée : les latéraux se placent à {0} % de leur distance à l'axe du terrain quand leur équipe défend, les défenseurs qui marquent à {1} % (100 = celle du jeu).</value>
-  </data>
-  <data name="Gameplay.DefenceWidth" xml:space="preserve">
-    <value>Défense plus resserrée :</value>
-  </data>
-  <data name="Gameplay.MarkingWidthPercent" xml:space="preserve">
-    <value>% pour les défenseurs qui marquent</value>
   </data>
   <data name="Hook.DefenceWidth" xml:space="preserve">
     <value>largeur de la défense</value>
   </data>
-  <data name="Gameplay.FullbackWidthPercent" xml:space="preserve">
-    <value>% de la distance des latéraux à l'axe</value>
+  <data name="Gameplay.Spacing" xml:space="preserve">
+    <value>Espacement comme dans les vrais matchs :</value>
+  </data>
+  <data name="Info.Spacing" xml:space="preserve">
+    <value>Les joueurs se placent comme dans les vrais matchs. Les joueurs centraux (défenseurs centraux, milieux axiaux, attaquants) se tiennent plus loin du milieu du terrain, donc le centre est moins encombré ; quand leur équipe défend, les latéraux et les défenseurs qui marquent un adversaire se tiennent plus près du milieu, donc la défense laisse moins de trous. Les milieux excentrés et la longueur des lignes restent comme dans le jeu. Il s&apos;ajoute à « Joueurs plus écartés en largeur » (qui écarte tout le monde) : mets-en moins avec lui. Les deux équipes.</value>
+  </data>
+  <data name="Log.Spacing" xml:space="preserve">
+    <value>Espacement comme dans les vrais matchs : les joueurs centraux à {0} % de leur distance à l&apos;axe du terrain, les latéraux à {1} % quand leur équipe défend, les défenseurs qui marquent à {2} %.</value>
   </data>
 </root>
