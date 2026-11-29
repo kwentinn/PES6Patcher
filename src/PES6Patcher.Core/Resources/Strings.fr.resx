@@ -193,10 +193,10 @@
     <value>Test : F4 en match le change (+10 %)</value>
   </data>
   <data name="Gameplay.Spread" xml:space="preserve">
-    <value>Joueurs plus écartés en largeur</value>
+    <value>Espacement comme dans les vrais matchs</value>
   </data>
   <data name="Gameplay.SpreadPercent" xml:space="preserve">
-    <value>% plus large (en largeur seulement)</value>
+    <value>% plus large en général (en largeur)</value>
   </data>
   <data name="Gameplay.SpreadDebug" xml:space="preserve">
     <value>Test : F5 en match le change (+10 %)</value>
@@ -814,7 +814,7 @@
     <value>L1 + triangle : une passe en profondeur lobée, plus courte et un peu plus haute, qui reste en jeu. Tu règles la force, la hauteur et l'effet rétro.</value>
   </data>
   <data name="Info.Spread" xml:space="preserve">
-    <value>Les joueurs se replacent plus loin du centre de leur équipe, en largeur seulement. Les deux équipes, gardiens exceptés.</value>
+    <value>Les joueurs se placent comme dans les vrais matchs. Tout le monde se replace plus loin du centre de son équipe, en largeur seulement (le réglage). En plus, avec des valeurs fixes testées en match : les joueurs centraux (défenseurs centraux, milieux axiaux, attaquants) se tiennent plus loin du milieu du terrain, donc le centre est moins encombré ; quand leur équipe défend, les latéraux et les défenseurs qui marquent un adversaire se tiennent plus près du milieu, donc la défense laisse moins de trous. La longueur des lignes reste celle du jeu. Les deux équipes, gardiens exceptés.</value>
   </data>
   <data name="Info.Tackle" xml:space="preserve">
     <value>Au pressing, un joueur de tes équipes tente de prendre le ballon de plus loin (pourcentage de la distance du jeu). L'IA garde celle du jeu.</value>
@@ -855,13 +855,7 @@
   <data name="Hook.DefenceWidth" xml:space="preserve">
     <value>largeur de la défense</value>
   </data>
-  <data name="Gameplay.Spacing" xml:space="preserve">
-    <value>Espacement comme dans les vrais matchs :</value>
-  </data>
-  <data name="Info.Spacing" xml:space="preserve">
-    <value>Les joueurs se placent comme dans les vrais matchs. Les joueurs centraux (défenseurs centraux, milieux axiaux, attaquants) se tiennent plus loin du milieu du terrain, donc le centre est moins encombré ; quand leur équipe défend, les latéraux et les défenseurs qui marquent un adversaire se tiennent plus près du milieu, donc la défense laisse moins de trous. Les milieux excentrés et la longueur des lignes restent comme dans le jeu. Il s&apos;ajoute à « Joueurs plus écartés en largeur » (qui écarte tout le monde) : mets-en moins avec lui. Les deux équipes.</value>
-  </data>
   <data name="Log.Spacing" xml:space="preserve">
-    <value>Espacement comme dans les vrais matchs : les joueurs centraux à {0} % de leur distance à l&apos;axe du terrain, les latéraux à {1} % quand leur équipe défend, les défenseurs qui marquent à {2} %.</value>
+    <value>Espacement, forme : les joueurs centraux à {0} % de leur distance à l&apos;axe du terrain, les latéraux à {1} % quand leur équipe défend, les défenseurs qui marquent à {2} %.</value>
   </data>
 </root>

@@ -59,7 +59,6 @@ namespace PES6Patcher.Core;
 /// <param name="SuperShotSpeed">Speed of a super shot, in the kick function's units (the game's shots peak around 30 700).</param>
 /// <param name="SuperShotWeight">Extra ball weight while a star's super shot flies, in % of the game's (0 = none).</param>
 /// <param name="SuperShotStar">Shot technique stat from which a shooter gets that dipping ball.</param>
-/// <param name="Spacing">Spacing like real matches: the central players stand wider, and the fullbacks and the defenders who mark stand closer to the pitch's axis when their team defends (the three factors tested in matches: 140 %, 85 % and 70 %).</param>
 /// <param name="PhysicsMod">Load PityCharly's physics mod DLL (kload.cfg); null = leave as it is.</param>
 public sealed record InstallSettings(
     int Width,
@@ -119,8 +118,7 @@ public sealed record InstallSettings(
     int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral,
     int LoftedSpeed = PatchOptions.DefaultLoftedSpeed,
     int LoftedHeight = PatchOptions.DefaultLoftedHeight,
-    int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-    bool Spacing = false
+    int LoftedSpin = PatchOptions.DefaultLoftedSpin
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -171,7 +169,7 @@ public static class Installer
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
-        bool spacing = settings.Gameplay && settings.Spacing;
+        bool spacing = settings.Gameplay && settings.Spread > 0;   // the spread option also sets the shape factors
         int centralWidth = spacing ? PatchOptions.DefaultCentralWidth : 100;
         int fullbackWidth = spacing ? PatchOptions.DefaultFullbackWidth : 100;
         int markingWidth = spacing ? PatchOptions.DefaultMarkingWidth : 100;

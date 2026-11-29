@@ -193,10 +193,10 @@
     <value>Test: F4 in a match changes it (+10 %)</value>
   </data>
   <data name="Gameplay.Spread" xml:space="preserve">
-    <value>Players spread wider</value>
+    <value>Spacing like real matches</value>
   </data>
   <data name="Gameplay.SpreadPercent" xml:space="preserve">
-    <value>% wider (across the pitch only)</value>
+    <value>% wider in general (across the pitch)</value>
   </data>
   <data name="Gameplay.SpreadDebug" xml:space="preserve">
     <value>Test: F5 in a match changes it (+10 %)</value>
@@ -814,7 +814,7 @@
     <value>L1 + triangle: a lofted through pass, shorter and a little higher, that stays in play. You set the power, the height and the backspin.</value>
   </data>
   <data name="Info.Spread" xml:space="preserve">
-    <value>Players take their positions further from the centre of their team, in width only. Both teams, goalkeepers excepted.</value>
+    <value>The players place themselves as in real matches. Everyone takes position further from the centre of their team, across the pitch only (the setting). On top of that, with fixed values tested in matches: the central players (centre backs, central midfielders, forwards) stand further from the middle of the pitch, so the centre is less crowded; when their team defends, the fullbacks and the defenders who mark an opponent stand closer to the middle, so the defence leaves fewer gaps. The length of the lines stays as in the game. Both teams, goalkeepers excepted.</value>
   </data>
   <data name="Info.Tackle" xml:space="preserve">
     <value>When pressing, a player of your teams tries to take the ball from further away (a percentage of the game's distance). The AI keeps the game's.</value>
@@ -855,13 +855,7 @@
   <data name="Hook.DefenceWidth" xml:space="preserve">
     <value>width of the defence</value>
   </data>
-  <data name="Gameplay.Spacing" xml:space="preserve">
-    <value>Spacing like real matches:</value>
-  </data>
-  <data name="Info.Spacing" xml:space="preserve">
-    <value>The players place themselves as in real matches. The central players (centre backs, central midfielders, forwards) stand further from the middle of the pitch, so the centre is less crowded; when their team defends, the fullbacks and the defenders who mark an opponent stand closer to the middle, so the defence leaves fewer gaps. The wide midfielders and the length of the lines stay as in the game. It adds to "Players spread wider" (which widens everyone), so use less of that one with it. Both teams.</value>
-  </data>
   <data name="Log.Spacing" xml:space="preserve">
-    <value>Spacing like real matches: the central players at {0} % of their distance from the pitch&apos;s axis, the fullbacks at {1} % when their team defends, the defenders who mark at {2} %.</value>
+    <value>Spacing, shape: the central players at {0} % of their distance from the pitch&apos;s axis, the fullbacks at {1} % when their team defends, the defenders who mark at {2} %.</value>
   </data>
 </root>
