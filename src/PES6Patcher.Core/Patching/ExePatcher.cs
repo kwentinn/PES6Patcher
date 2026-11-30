@@ -15,7 +15,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="ShotPowerDebug">Test key: F3 in game changes <paramref name="ShotPower"/> by 10 % and shows it (through Kitserver).</param>
 /// <param name="ShotAccuracy">Human shots: share of the game's aim error (direction and height) kept, in % (100 = unchanged).</param>
 /// <param name="ShotAccuracyDebug">Test key: F4 in game changes <paramref name="ShotAccuracy"/> by 10 % and shows it (through Kitserver).</param>
-/// <param name="LobPower">With <paramref name="ShotAccuracy"/>, the speed of a lob (L1 held) in % of the game's; its height is kept (not taken for an error).</param>
+/// <param name="LobPower">With <paramref name="ShotAccuracy"/>, the speed of a lob (L1 held) in % of the game's; its height is lowered to 75 % (not taken for an error).</param>
 /// <param name="LoftedAim">Lofted passes follow the press and the stick more: the distance wanted grows with the square of the gauge (same maximum), and the receiver must be within 22.5 degrees of the stick (45 in the game).</param>
 /// <param name="PassLead">How far ahead of the receiver a pass is aimed, in % of the game's lead (100 = unchanged): through passes no longer run out of play.</param>
 /// <param name="PassLeadDebug">Test key: F9 in game changes <paramref name="PassLead"/> by 10 % and shows it (through Kitserver).</param>
@@ -125,7 +125,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	public const int DefaultShotAccuracy = 50, MinShotAccuracy = 0, MaxShotAccuracy = 100;
 
 	/// <summary>Lob speed with the shot accuracy, in % of the game's (100 = unchanged): default (tested in game) and limits.</summary>
-	public const int DefaultLobPower = 70, MinLobPower = 40, MaxLobPower = 100;
+	public const int DefaultLobPower = 100, MinLobPower = 40, MaxLobPower = 100;
 
 	/// <summary>Pass lead, in % of the game's (100 = unchanged): default (tested in game) and limits.</summary>
 	public const int DefaultPassLead = 60, MinPassLead = 30, MaxPassLead = 100;

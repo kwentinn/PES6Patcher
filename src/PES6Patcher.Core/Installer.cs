@@ -20,7 +20,7 @@ namespace PES6Patcher.Core;
 /// <param name="ShotPowerDebug">Test key: F3 in a match changes the shot power.</param>
 /// <param name="ShotAccuracy">Aim error of the human players' shots kept, in % of the game's (100 = unchanged).</param>
 /// <param name="ShotAccuracyDebug">Test key: F4 in a match changes the aim error kept.</param>
-/// <param name="LobPower">With the shot accuracy, the speed of a lob in % of the game's (its height is kept).</param>
+/// <param name="LobPower">With the shot accuracy, the speed of a lob in % of the game's (its height is lowered to 75 %).</param>
 /// <param name="LoftedAim">Lofted passes: the press sets the distance, the stick the direction.</param>
 /// <param name="PassLead">How far ahead of the receiver a pass is aimed, in % of the game's (100 = unchanged).</param>
 /// <param name="PassLeadDebug">Test key: F9 in a match changes the pass lead.</param>

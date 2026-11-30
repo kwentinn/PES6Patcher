@@ -433,10 +433,10 @@
     <value>Test: F8 in a match changes it (+20 %, 100 % = the game)</value>
   </data>
   <data name="Gameplay.LobPower" xml:space="preserve">
-    <value>% of the game's power for lobs (L1), which keep their height</value>
+    <value>% of the game's power for lobs (L1), which are also flatter (75 % of their height)</value>
   </data>
   <data name="Log.LobPower" xml:space="preserve">
-    <value>Lobs (L1 held when the ball leaves): {0} % of the game's power, height kept (not taken for an aim error).</value>
+    <value>Lobs (L1 held when the ball leaves): {0} % of the game's power, 75 % of its height (not taken for an aim error).</value>
   </data>
   <data name="Gameplay.LoftedAim" xml:space="preserve">
     <value>Lofted passes: the press sets the distance, the stick the direction</value>
@@ -787,7 +787,7 @@
     <value>Softens the power of your players' shots. The AI's shots do not change. The shot gauge fill speed can be set too.</value>
   </data>
   <data name="Info.ShotAccuracy" xml:space="preserve">
-    <value>Reduces the aiming error (direction and height) of your players' shots. The AI's shots do not change. Lobs (L1) keep their height, with the power percentage given.</value>
+    <value>Reduces the aiming error (direction and height) of your players' shots. The AI's shots do not change. Lobs (L1) are flatter (75 % of their height), with the power percentage given.</value>
   </data>
   <data name="Info.Headers" xml:space="preserve">
     <value>Your players' headers leave lower (the speed is kept), so they stop going over the bar.</value>

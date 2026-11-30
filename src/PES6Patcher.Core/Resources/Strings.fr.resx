@@ -433,10 +433,10 @@
     <value>Test : F8 en match le change (+20 %, 100 % = le jeu)</value>
   </data>
   <data name="Gameplay.LobPower" xml:space="preserve">
-    <value>% de la puissance du jeu pour les lobs (L1), qui gardent leur hauteur</value>
+    <value>% de la puissance du jeu pour les lobs (L1), qui sont aussi plus tendus (75 % de leur hauteur)</value>
   </data>
   <data name="Log.LobPower" xml:space="preserve">
-    <value>Lobs (L1 tenu au départ du ballon) : {0} % de la puissance du jeu, hauteur gardée (pas prise pour une erreur de visée).</value>
+    <value>Lobs (L1 tenu au départ du ballon) : {0} % de la puissance du jeu, 75 % de leur hauteur (pas prise pour une erreur de visée).</value>
   </data>
   <data name="Gameplay.LoftedAim" xml:space="preserve">
     <value>Passes en hauteur : l'appui règle la distance, le stick la direction</value>
@@ -787,7 +787,7 @@
     <value>Adoucit la puissance des tirs de tes joueurs. Ceux de l'IA ne changent pas. Tu peux aussi régler la vitesse de remplissage de la jauge de tir.</value>
   </data>
   <data name="Info.ShotAccuracy" xml:space="preserve">
-    <value>Réduit l'écart de visée (direction et hauteur) des tirs de tes joueurs. Ceux de l'IA ne changent pas. Les lobs (L1) gardent leur hauteur, avec le pourcentage de puissance indiqué.</value>
+    <value>Réduit l'écart de visée (direction et hauteur) des tirs de tes joueurs. Ceux de l'IA ne changent pas. Les lobs (L1) sont plus tendus (75 % de leur hauteur), avec le pourcentage de puissance indiqué.</value>
   </data>
   <data name="Info.Headers" xml:space="preserve">
     <value>Les têtes de tes joueurs partent moins haut (la vitesse est gardée), pour ne plus passer au-dessus de la barre.</value>

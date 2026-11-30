@@ -776,5 +776,20 @@
         "patched": "E9 62 B6 09 00 90"
       }
     ]
+  },
+  "lob-flatter": {
+    "about": "LIVE TEST (2026-11-30, user: the lob goes very high but too slowly; the curve should rise less and carry further). The ShotAccuracy cave of the installed exe (at 0x41388F) scales a lob (L1 held at the kick) to LobPower % of its speed (imm8 of the first imul, 70 installed) and 95 % of its height (second imul, LobHeight): with gravity only, a speed cut keeps the climb and shortens the range, so the lob is high, short and floaty. Here speed 100 % and height 75 %: the apex falls to about 56 % and the carry comes back. Only valid with the installed settings ShotAccuracy=50, LobPower=70 (checks the original bytes). Tune the two imm8 (speed 0x413895, height 0x4138A6).",
+    "bytes": [
+      {
+        "address": "0x413895",
+        "original": "46",
+        "patched": "64"
+      },
+      {
+        "address": "0x4138A6",
+        "original": "5F",
+        "patched": "4B"
+      }
+    ]
   }
 }

@@ -367,7 +367,7 @@ public class PatcherTests(ITestOutputHelper output)
         int accuracyCave = accuracy.Rel32Target(0x5BBC9A), flag = accuracy.ReadInt32(accuracy.Rel32Target(0x5B9130) + 12);
         Assert.Equal(flag, accuracy.ReadInt32(accuracyCave + 22));   // after the human team check: cmp byte [set piece],0
 
-        // a lob (L1 held, 0x400 in player+0xB0) keeps its height (95 %) and gets the lob power (70 %) on its speed
+        // a lob (L1 held, 0x400 in player+0xB0) is lowered to 75 % of its height and gets the lob power (70 % here) on its speed, as set in game on 2026-11-30 (research/patches.json: lob-flatter)
         var lob = ExePatcher.Build(original, options with { ShotAccuracy = 0, LobPower = 70 });
         var lobImage = new PeImage(lob);
         int lobCave = lobImage.Offset(lobImage.Rel32Target(0x5BBC9A));

@@ -1764,12 +1764,13 @@ internal static class CodeCaves
 	public const int ShotHeightPivot = 37;
 
 	/// <summary>
-	/// A lob is a shot whose shooter holds this button (L1) when the ball leaves (player+0xB0): its height is kept at
+	/// A lob is a shot whose shooter holds this button (L1) when the ball leaves (player+0xB0): its height is lowered to
 	/// <see cref="LobHeight"/> % instead of being taken for an error (tested in game: a lob leaves at a height of 45 to
-	/// 68, a shot at 13 to 35).
+	/// 68, a shot at 13 to 35). With the speed cut alone (70 %, height 95 %) the lob went very high and short; at full
+	/// speed and 75 % of the height it is flatter and carries (validated in game on 2026-11-30, research/patches.json: lob-flatter).
 	/// </summary>
 	public const int LobButton = 0x400;
-	public const byte LobHeight = 95;
+	public const byte LobHeight = 75;
 
 	/// <summary>
 	/// Shot accuracy stat (7 bits, byte at this offset of a player's stats), the "Précis." / shot accuracy shown in game.
