@@ -14,21 +14,26 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideAgility] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideAgility] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
+                                "                                                 -GuideShotTypes: one shot gesture per step (implies -Calls), same log as -GuidePassTypes plus one SHOT line per call of the shot function 0x5B9130 (return address = which shot type, phase +0x18);\n" +
+                                "                                                 -GuideFreeKicks / -GuidePenalties / -GuideCorners: -GuideShotTypes for the training mode's free kicks, penalties or corners (one at a time);\n" +
                                 "                                                 -GuideAgility: blind A/B by feel of the reaction and agility memory patches (react-window, agility-window, agility-stride), toggled by the guide;\n" +
                                 "                                                 -Calls attaches the debugger to the ball kick function 0x478020 and adds the Ctrl+K page: every call with its callers";
 
     const uint KickFunction = 0x478020;
+    const uint ShotFunction = 0x5B9130;
 
     public static int Run(Options o, string processName)
     {
         var text = o.Flag("Text");
         var seconds = o.Int("Seconds", 0);
         var every = o.Int("Every", 15);
-        var guidePassTypes = o.Flag("GuidePassTypes");
+        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : null;
+        var guideShotTypes = o.Flag("GuideShotTypes") || setPiece != null;
+        var guidePassTypes = o.Flag("GuidePassTypes") || guideShotTypes;
         var calls = o.Flag("Calls") || guidePassTypes;   // the kick's return address tells which code path the pass took
         var guideRun = o.Flag("GuideRun");
         var guideCross = o.Flag("GuideCross");
@@ -63,8 +68,11 @@ static class HudCommand
                 // #67: after the ground pass direction draw (0x5A4C44 in 0x5A2A50: EAX = the signed error, [esp] = its range, [esp+0x48] = the clean angle)
                 // and after the lofted pass one (0x56A303 in 0x5697B0). Never put a breakpoint next to the protected code (0x56A272, 0x587A97):
                 // the game froze twice with one there (2026-11-25).
-                try { HardwareBreakpoints.Run(game, game.Id, [KickFunction, 0x5A4C44, 0x56A303], HardwareBreakpoints.ExecuteDr7(3), execute: true, seconds > 0 ? seconds : 1e9,
-                          hit => { if (hit.Eip == KickFunction) tracker.AddCall(game, hit.Esp, clock.ElapsedMilliseconds);
+                // -GuideShotTypes adds the shot function 0x5B9130 (plain code, already used by `calls` for hours): [esp] = the return address inside the state code, which tells the shot type.
+                uint[] watched = guideShotTypes ? [KickFunction, 0x5A4C44, 0x56A303, ShotFunction] : [KickFunction, 0x5A4C44, 0x56A303];
+                try { HardwareBreakpoints.Run(game, game.Id, watched, HardwareBreakpoints.ExecuteDr7(watched.Length), execute: true, seconds > 0 ? seconds : 1e9,
+                          hit => { if (hit.Eip == ShotFunction) tracker.AddShot(game, hit.Esp, clock.ElapsedMilliseconds);
+                                   else if (hit.Eip == KickFunction) tracker.AddCall(game, hit.Esp, clock.ElapsedMilliseconds);
                                    else if (hit.Eip == 0x5A4C44) tracker.PassDraw = $"tirage=M propre={hit.Stack(0x48) & 0xFFFF} erreur={(int)hit.Eax} marge={hit.Stack(0)}";
                                    else tracker.PassDraw = $"tirage=H propre={hit.Stack(0x38) & 0xFFFF} erreur={(int)hit.Eax} marge={hit.Stack(0)}"; },
                           () => stop.IsCancellationRequested); }
@@ -85,7 +93,7 @@ static class HudCommand
             }
             Application.EnableVisualStyles();
             Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass, guideLofted, guidePassTypes,
-                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record) : null));
+                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record) : null, guideShotTypes, setPiece));
             return 0;
         }
         finally { stop.Cancel(); debugger?.Join(); }   // the debugger must detach cleanly, or the game crashes on the leftover breakpoint
@@ -259,6 +267,30 @@ sealed class HudTracker
         var line = $"{TimeSpan.FromMilliseconds(ms):mm\\:ss\\.f} ==== {label} ====";
         lock (Calls) { Calls.Add(line); if (Calls.Count > 14) Calls.RemoveAt(0); }
         CallLogged?.Invoke(line);
+    }
+
+    /// <summary>One call of the shot function 0x5B9130, seen at its entry (-GuideShotTypes): <paramref name="esp"/> points at the return address (the call site = the shot type),
+    /// then the shooter and the power argument. Logged with the shooter's state, phase +0x18, gauge +0x4D, buttons and right stick.</summary>
+    public void AddShot(IGameMemory game, uint esp, long ms)
+    {
+        var st = game.ReadOrZero(esp, 16);
+        uint ret = BitConverter.ToUInt32(st, 0), p = BitConverter.ToUInt32(st, 4);
+        var pl = game.ReadOrZero(p, 0x120);
+        var line = $"{TimeSpan.FromMilliseconds(ms):mm\\:ss\\.f} SHOT P{((long)p - 0x3BDC980) / PlayerSize} etat={pl[State]} ret={ret:X} phase={BitConverter.ToUInt16(pl, 0x18):X} +1A={BitConverter.ToUInt16(pl, 0x1A):X} " +
+                   $"anim={AnimText(game, pl)} puiss={BitConverter.ToInt32(st, 8)} jauge={pl[0x4D]} boutons={BitConverter.ToUInt32(pl, 0xB0):X8} droit={BitConverter.ToUInt16(pl, 0xFC):X4}/{pl[0x100]}";
+        lock (Calls) { Calls.Add(line); if (Calls.Count > 14) Calls.RemoveAt(0); }
+        CallLogged?.Invoke(line);
+        // the shot's own animation may start just after the call: read it again 120 ms and 400 ms later
+        var id = ((long)p - 0x3BDC980) / PlayerSize;
+        Task.Run(async () => { foreach (var d in new[] { 120, 280 }) { await Task.Delay(d); CallLogged?.Invoke($"SHOT+ P{id} ret={ret:X} anim={AnimText(game, game.ReadOrZero(p, 0x20))}"); } });
+    }
+
+    /// <summary>The player's current animation id and frame ([[player+4]+0x30] and +0x34), as "id:frame".</summary>
+    static string AnimText(IGameMemory game, byte[] player)
+    {
+        var reader = BitConverter.ToUInt32(player, 4);
+        var a = game.ReadOrZero(reader + 0x30, 8);
+        return $"{BitConverter.ToInt32(a, 0) & 0xFFFF}:{BitConverter.ToInt32(a, 4)}";
     }
 
     /// <summary>One call of the kick function, seen at its entry: <paramref name="esp"/> points at the return address, then the player and the arguments.</summary>
@@ -602,12 +634,77 @@ sealed class HudForm : Form
         ("Ballon en l'AIR qui arrive : CROIX (passe de la tete), si tu y arrives", 20),
         ("FINI, merci", 5),
     ];
+    // -GuideShotTypes: every shot gesture of the official guide (vault note Commandes du jeu, "Tirs" and "Mouvements secrets"), to see which call site of the shot function
+    // 0x5B9130 (= which shot type) and which state/phase each one gives. Set pieces (free kicks, penalties) are left for a later guide.
+    static readonly (string Label, int Seconds)[] ShotTypeSteps =
+    [
+        ("PREPARE-TOI : entrainement, balle au pied, a 20 m du but adverse, des coequipiers autour", 12),
+        ("CARRE : appui BREF, A L'ARRET, 20 m du but, 2 fois", 15),
+        ("CARRE : appui LONG (jauge pleine), A L'ARRET, 20 m du but, 2 fois", 15),
+        ("CARRE en COURSE, 2 fois", 15),
+        ("CARRE en SPRINT (R1 tenu), 2 fois", 15),
+        ("CARRE dans la SURFACE (10 m du but), 2 fois", 15),
+        ("CARRE de LOIN (30 m et plus), 2 fois", 15),
+        ("TIR ENVELOPPE : CARRE + stick, puis R2 PENDANT la jauge, 2 fois", 15),
+        ("LOBE 1 : L1 + CARRE, 2 fois", 15),
+        ("LOBE 2 : CARRE + stick, puis R1 PENDANT la jauge, 2 fois", 15),
+        ("LOB ENVELOPPE : cours PARALLELEMENT au but, L1 tenu + CARRE, 2 fois", 20),
+        ("TIR SECRET : un coequipier te passe le ballon, tu es IMMOBILE, CARRE + stick juste avant de le recevoir, 2 fois", 25),
+        ("LOB SECRET : a 25-30 m, oriente a 45 degres du but, L1 + CARRE + stick vers le but, jauge pleine, 2 fois", 25),
+        ("REPRISE : stick + CARRE juste avant l'arrivee d'un ballon en l'AIR (centre), 2 fois si tu peux", 25),
+        ("TETE : CARRE sur un ballon en l'air dans la surface, si tu y arrives", 25),
+        ("REPRISE AU SOL : stick + CARRE juste avant l'arrivee d'une passe au sol, sans controle, 2 fois", 25),
+        ("FINI, merci", 5),
+    ];
+    // -GuideFreeKicks / -GuidePenalties / -GuideCorners: the dead-ball shots and kicks of the official guide (vault note Commandes du jeu), one set piece at a time, in the training
+    // mode (Entrainement: coups francs, penalties, corners). Same log as -GuideShotTypes (SHOT line per call of 0x5B9130, kick calls with their return address).
+    static readonly (string Label, int Seconds)[] FreeKickSteps =
+    [
+        ("PREPARE-TOI : entrainement, COUPS FRANCS, a 20 m du but", 12),
+        ("COUP FRANC : CARRE seul (tir classique), 2 fois", 20),
+        ("COUP FRANC : CARRE + stick HAUT (tres puissant), 2 fois", 20),
+        ("COUP FRANC : CARRE + stick BAS (tres faible), 2 fois", 20),
+        ("COUP FRANC : CARRE puis TRIANGLE pendant la jauge (puissant), 2 fois", 20),
+        ("COUP FRANC : CARRE puis CROIX pendant la jauge (faible), 2 fois", 20),
+        ("COUP FRANC : CARRE, stick GAUCHE ou DROITE pendant la jauge (brosse), 2 fois", 20),
+        ("COUP FRANC : ROND (passe longue, centre), 2 fois", 20),
+        ("COUP FRANC : CROIX (passe courte) puis TRIANGLE (balle en profondeur), 1 fois chacun", 20),
+        ("COUP FRANC de LOIN (30 m et plus) : CARRE, 2 fois", 20),
+        ("FINI, merci", 5),
+    ];
+    static readonly (string Label, int Seconds)[] PenaltySteps =
+    [
+        ("PREPARE-TOI : entrainement, PENALTYS", 12),
+        ("PENALTY : stick vers le COIN BAS GAUCHE + CARRE, 3 fois", 25),
+        ("PENALTY : stick vers le COIN HAUT DROIT + CARRE, 3 fois", 25),
+        ("PENALTY : stick vers le CENTRE ou sans stick + CARRE, 3 fois", 25),
+        ("PENALTY : CARRE BREF (tir faible), 3 fois", 25),
+        ("PENALTY : CARRE LONG (tir fort), 3 fois", 25),
+        ("FINI, merci", 5),
+    ];
+    static readonly (string Label, int Seconds)[] CornerSteps =
+    [
+        ("PREPARE-TOI : entrainement, CORNERS", 12),
+        ("CORNER : ROND (classique), 2 fois", 20),
+        ("CORNER : R2 tenu + ROND (flottant), 2 fois", 20),
+        ("CORNER : ROND + stick HAUT (mi-hauteur), 2 fois", 20),
+        ("CORNER : ROND + stick BAS (ras de terre), 2 fois", 20),
+        ("CORNER : ROND, stick GAUCHE ou DROITE pendant la jauge (brosse), 2 fois", 20),
+        ("CORNER : CROIX (court), 2 fois", 20),
+        ("FINI, merci", 5),
+    ];
     readonly bool passTypeProbe;
     int lastPassKey;
 
     /// <summary>-GuidePassTypes: for the human carrier (pad below 8) and while he keeps state 4, 5, 6, 8, 9 or 27 after the ball left, one line at each change of
     /// state +0x16, phase +0x18, requested action +0x1A, genre +0x4C, receiver +0x48, gauge +0x4D and held buttons +0xB0, with the right stick's state (+0xFC/+0x100).</summary>
     int passTypePlayer;
+    string AnimOf(int p)
+    {
+        var reader = BitConverter.ToUInt32(game.ReadOrZero(GameLayout.Player(p) + 4, 4));
+        var a = game.ReadOrZero(reader + 0x30, 8);
+        return $"{BitConverter.ToInt32(a, 0) & 0xFFFF}:{BitConverter.ToInt32(a, 4)}";
+    }
     void SamplePassTypes()
     {
         var c = tracker.Carrier is >= 1 and <= 22 && tracker.Byte(tracker.Carrier, 0x47) < 8 ? tracker.Carrier : 0;
@@ -615,13 +712,13 @@ sealed class HudForm : Form
         var p = passTypePlayer;
         if (p == 0) return;
         int st = tracker.Byte(p, 0x16);
-        if (c == 0 && st is not (4 or 5 or 6 or 8 or 9 or 27)) { passTypePlayer = 0; lastPassKey = 0; return; }
+        if (c == 0 && st is not (4 or 5 or 6 or 8 or 9 or 27 or 30 or 34)) { passTypePlayer = 0; lastPassKey = 0; return; }
         int ph = tracker.Int(p, 0x18) & 0xFFFF, act = tracker.Int(p, 0x1A) & 0xFFFF, genre = tracker.Byte(p, 0x4C), rec = tracker.Byte(p, 0x48), gauge = tracker.Byte(p, 0x4D);
         int held = tracker.Int(p, 0xB0), stick = tracker.Int(p, 0xFC) & 0xFFFF, stickOn = tracker.Byte(p, 0x100);
         var key = HashCode.Combine(st, ph, act, genre, rec, gauge, held, stickOn);
         if (key == lastPassKey) return;
         lastPassKey = key;
-        tracker.Mark($"PT P{p} etat={st} phase={ph:X} +1A={act:X} genre={genre} rec={rec:X} jauge={gauge} boutons={held:X8} droit={stick:X4}/{stickOn} +221={tracker.Byte(p, 0x221)}", clock.ElapsedMilliseconds);
+        tracker.Mark($"PT P{p} etat={st} phase={ph:X} +1A={act:X} genre={genre} rec={rec:X} jauge={gauge} boutons={held:X8} droit={stick:X4}/{stickOn} anim={AnimOf(p)} +221={tracker.Byte(p, 0x221)}", clock.ElapsedMilliseconds);
     }
 
     // -GuideCross (issue #56): crosses from the wings at set distances, to read the cross probe's log (ring at 0x3D59E00, count at 0x3D59F08).
@@ -789,11 +886,11 @@ sealed class HudForm : Form
         catch (Exception) { }
     }
 
-    public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false, bool loftedSteps = false, bool passTypeSteps = false, AgilityTrial? agility = null)
+    public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false, bool loftedSteps = false, bool passTypeSteps = false, AgilityTrial? agility = null, bool shotTypeSteps = false, string? setPiece = null)
     {
         this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;

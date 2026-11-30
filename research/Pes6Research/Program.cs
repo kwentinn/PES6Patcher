@@ -31,6 +31,9 @@ var commands = new Dictionary<string, (Func<Options, string, int> Run, string[] 
     // unattended runs in a CPU-vs-CPU match
     ["startmatch"] = (StartMatchCommand.Run, ["Fast"], StartMatchCommand.Usage),
     ["menus"] = (MenusCommand.Run, [], MenusCommand.Usage),
+    ["force"] = (ForceCommand.Run, [], ForceCommand.Usage),
+    ["foul"] = (FoulCommand.Run, [], FoulCommand.Usage),
+    ["park"] = (ParkCommand.Run, [], ParkCommand.Usage),
     ["pace"] = (PaceCommand.Run, PaceCommand.Switches, PaceCommand.Usage),
     ["ab"] = (AbCommand.Run, [], AbCommand.Usage),
     ["scoreprobe"] = (ScoreProbeCommand.Run, [], ScoreProbeCommand.Usage),
