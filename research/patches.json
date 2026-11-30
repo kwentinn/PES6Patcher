@@ -576,5 +576,80 @@
       { "address": "0x5E2A80", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 74 24 04 E8 77 7E E2 FF 83 C4 04 8B 44 24 04 0F B6 48 10 83 E9 08 83 F9 01 77 12 D9 05 C0 DC BC 03 D8 0D B0 2A 5E 00 D9 1D C0 DC BC 03 C3 CC 9A 99 59 3F" },
       { "address": "0x642E67", "original": "E8 94 7A DC FF", "patched": "E8 14 FC F9 FF" }
     ]
+  },
+  "super-shot-type10": {
+    "about": "PROTOTYPE (2026-11-30, user: the super shot (L1 + R1) must use shot type 0x10, the big run-up kick, whatever the situation; see vault Types de tir). The shot state dispatcher 0x5BBF90 switches on the player's +0x18 (the type, 17 values). Hook at 0x5BBFCC (movzx eax,[edi+0x18] ; shl bl,1: 6 bytes) jumps to a cave at 0x5E2940 (96 bytes): when the shooter holds L1 + R1 (+0xB0 & 0x01000C00 == 0x01000C00) and +0x18 is one of the 16 other shot types (0x11..0x27 bit mask 0x5F3CAF), it writes +0x18 = 0x10, restarts the animation 0xEF (239, the run-up kick: anim_start 0x65D7D0 then 0x65E860(reader,6) as the choosers do) and runs the dispatch with eax = 0x10. The 0x10 case then reads the power the chooser left in +0x98. Untested in game.",
+    "bytes": [
+      {
+        "address": "0x5E2940",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "0F B7 47 18 83 F8 11 72 50 83 F8 27 77 4B 8B 8F B0 00 00 00 81 E1 00 0C 00 01 81 F9 00 0C 00 01 75 37 8D 48 EF BA AF 3C 5F 00 0F A3 CA 73 2A 66 C7 47 18 10 00 6A 00 68 EF 00 00 00 FF 77 04 E8 4C AE 07 00 83 C4 0C 6A 06 FF 77 04 E8 CF BE 07 00 83 C4 08 B8 10 00 00 00 D0 E3 E9 32 96 FD FF"
+      },
+      {
+        "address": "0x5BBFCC",
+        "original": "0F B7 47 18 D0 E3",
+        "patched": "E9 6F 69 02 00 90"
+      }
+    ]
+  },
+  "super-shot-no-lob-decision": {
+    "about": "PROTOTYPE 2 (2026-11-30, user: the super shot (L1 + R1) should use shot type 0x10 'when possible' and leave the real lobs alone; see vault Types de tir). Measured without any patch: of 38 L1 + R1 shots only 5 were type 0x10 and 17 were lobs (0x1D / 0x1E): the shot decision 0x547AB0 (called from the run state's action-4 case at 0x4E3B94, one argument: the player) sees L1 held and picks a lob animation. The hook at 0x4E3B93 (push esi ; call 0x547AB0: 6 bytes) jumps to a cave at 0x5E2940 (60 bytes): when the player holds L1 + R1 (+0xB0 & 0x01000C00 == 0x01000C00) it clears L1 in +0xB0 for the duration of the decision (so the game's own order applies: type 0x10 first if animation 0xEF can touch the ball, else the non-lob types), then puts L1 back (the patcher's super shot still sees L1 + R1 at the kick). A shot with L1 alone (real lob) is untouched. Replaces super-shot-type10 (forced the type and missed the ball).",
+    "bytes": [
+      {
+        "address": "0x5E2940",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 86 B0 00 00 00 25 00 0C 00 01 3D 00 0C 00 01 75 1F 81 A6 B0 00 00 00 FF FB FF FF 56 E8 4E 51 F6 FF 81 8E B0 00 00 00 00 04 00 00 E9 28 12 F0 FF 56 E8 39 51 F6 FF E9 1D 12 F0 FF"
+      },
+      {
+        "address": "0x4E3B93",
+        "original": "56 E8 17 3F 06 00",
+        "patched": "E9 A8 ED 0F 00 90"
+      }
+    ]
+  },
+  "super-shot-no-lob-wrapper": {
+    "about": "PROTOTYPE 3 (2026-11-30): like super-shot-no-lob-decision but for EVERY call of the shot decision 0x547AB0. Test of prototype 2 (clearing L1 only at the first call, 0x4E3B94): 6 of 23 L1 + R1 shots were type 0x10 (5 of 38 without patch), lobs 0x1D / 0x1E still 7 of 23, probably because the shot cases re-run the decision (calls at 0x5BC10D and 0x5BC213, L1 restored by then). Here the three call sites (rel32 of the E8 at 0x4E3B94, 0x5BC10D, 0x5BC213) call a cdecl wrapper at 0x5E2940 (63 bytes): when the player (arg 1) holds L1 + R1 (+0xB0 & 0x01000C00) it clears L1 for the duration of the decision and puts it back; otherwise it jumps straight to 0x547AB0. A real lob (L1 alone) is untouched. V1 of this wrapper crashed the game at the first L1 + R1 shot (access violation in the cave, 2026-11-30 15:31): it popped its own argument slot back into edx and the callee had overwritten it; V2 keeps the player in ebx (callee-saved).",
+    "bytes": [
+      {
+        "address": "0x5E2940",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 8B 88 B0 00 00 00 81 E1 00 0C 00 01 81 F9 00 0C 00 01 75 22 53 89 C3 81 A3 B0 00 00 00 FF FB FF FF 53 E8 45 51 F6 FF 83 C4 04 81 8B B0 00 00 00 00 04 00 00 5B C3 E9 31 51 F6 FF"
+      },
+      {
+        "address": "0x4E3B95",
+        "original": "17 3F 06 00",
+        "patched": "A7 ED 0F 00"
+      },
+      {
+        "address": "0x5BC10E",
+        "original": "9E B9 F8 FF",
+        "patched": "2E 68 02 00"
+      },
+      {
+        "address": "0x5BC214",
+        "original": "98 B8 F8 FF",
+        "patched": "28 67 02 00"
+      }
+    ]
+  },
+  "super-shot-no-lob-recheck": {
+    "about": "PROTOTYPE 4 (2026-11-30), on top of super-shot-no-lob-wrapper: 10 of 29 L1 + R1 shots were still lobs (0x1D / 0x1E). The two protected stubs 0x545710 and 0x5457C0 (jmp [0x4468678] / jmp [0x446D240]) are called with (player, 1) in every shot case and in the run state's action-4 case, and the third one, 0x5498F0, was read: it does not look at L1. These two (unreadable, virtualised) are the suspects for a lob re-imposed after the decision. Each stub is replaced by a jmp to a cdecl wrapper (cave at 0x5E2990, 2 x 69 bytes) that, for a player holding L1 + R1 (+0xB0 & 0x01000C00), clears L1 for the duration of the call (the player stays in ebx, callee-saved) and puts it back; otherwise it jumps to the original pointer. Apply after super-shot-no-lob-wrapper.",
+    "bytes": [
+      {
+        "address": "0x5E2990",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 8B 88 B0 00 00 00 81 E1 00 0C 00 01 81 F9 00 0C 00 01 75 27 53 89 C3 81 A3 B0 00 00 00 FF FB FF FF FF 74 24 0C 53 FF 15 78 86 46 04 83 C4 08 81 8B B0 00 00 00 00 04 00 00 5B C3 FF 25 78 86 46 04 CC CC CC CC CC CC CC CC CC CC CC 8B 44 24 04 8B 88 B0 00 00 00 81 E1 00 0C 00 01 81 F9 00 0C 00 01 75 27 53 89 C3 81 A3 B0 00 00 00 FF FB FF FF FF 74 24 0C 53 FF 15 40 D2 46 04 83 C4 08 81 8B B0 00 00 00 00 04 00 00 5B C3 FF 25 40 D2 46 04"
+      },
+      {
+        "address": "0x545710",
+        "original": "FF 25 78 86 46 04",
+        "patched": "E9 7B D2 09 00 90"
+      },
+      {
+        "address": "0x5457C0",
+        "original": "FF 25 40 D2 46 04",
+        "patched": "E9 1B D2 09 00 90"
+      }
+    ]
   }
 }

@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideAgility] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAgility] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
@@ -31,7 +31,7 @@ static class HudCommand
         var text = o.Flag("Text");
         var seconds = o.Int("Seconds", 0);
         var every = o.Int("Every", 15);
-        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : null;
+        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : o.Flag("GuideSuper") ? "super" : null;
         var guideShotTypes = o.Flag("GuideShotTypes") || setPiece != null;
         var guidePassTypes = o.Flag("GuidePassTypes") || guideShotTypes;
         var calls = o.Flag("Calls") || guidePassTypes;   // the kick's return address tells which code path the pass took
@@ -697,6 +697,19 @@ sealed class HudForm : Form
         ("UNE-DEUX : L1 + CROIX, puis CARRE a la remise, 3 fois", 30),
         ("FINI, merci", 5),
     ];
+    // -GuideSuper: super shots (L1 + R1 + shot) in many situations, to see the type and animation each one gets (prototype super-shot-type10 forces type 0x10 / animation 239).
+    static readonly (string Label, int Seconds)[] SuperSteps =
+    [
+        ("PREPARE-TOI : entrainement, balle au pied a 25 m du but", 10),
+        ("SUPER FRAPPE (L1 + R1 + CARRE) a l'ARRET, 3 fois", 25),
+        ("SUPER FRAPPE en COURSE (sans R1 d'abord, puis L1 + R1 + CARRE), 3 fois", 25),
+        ("SUPER FRAPPE en SPRINT, 3 fois", 25),
+        ("SUPER FRAPPE de COTE, dans la SURFACE (10 m), 3 fois", 25),
+        ("SUPER FRAPPE de LOIN (30 m et plus), 3 fois", 25),
+        ("SUPER FRAPPE avec une JAUGE TRES COURTE (appui bref), 3 fois", 25),
+        ("SUPER FRAPPE sur une passe, SANS CONTROLE (L1 + R1 + CARRE juste avant de recevoir), 3 fois", 30),
+        ("FINI, merci", 5),
+    ];
     static readonly (string Label, int Seconds)[] CornerSteps =
     [
         ("PREPARE-TOI : entrainement, CORNERS", 12),
@@ -905,7 +918,7 @@ sealed class HudForm : Form
     {
         this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
