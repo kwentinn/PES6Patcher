@@ -1761,7 +1761,7 @@ internal static class CodeCaves
 	/// those keep their height; what is above is a miss drawn by the game (a shot under pressure leaves at 63). The pivot was 20
 	/// until 1.36: it flattened every shot above it, the power and height players noticed the option took away.
 	/// </summary>
-	public const int ShotHeightPivot = 36;
+	public const int ShotHeightPivot = 37;
 
 	/// <summary>
 	/// A lob is a shot whose shooter holds this button (L1) when the ball leaves (player+0xB0): its height is kept at
