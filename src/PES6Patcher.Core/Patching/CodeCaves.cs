@@ -1756,8 +1756,12 @@ internal static class CodeCaves
 	/// <summary>"add word [position],0x40" (8 bytes) → "sub word [position],di ; nop": the same step as the minus moves.</summary>
 	public static byte[] BallPlacementPlus(int position) => [0x66, 0x29, 0x3D, .. BitConverter.GetBytes(position), 0x90];
 
-	/// <summary>Shot height above which the excess is scaled by <see cref="ShotAccuracy"/>.</summary>
-	public const int ShotHeightPivot = 20;
+	/// <summary>
+	/// Shot height above which the excess is scaled by <see cref="ShotAccuracy"/>. Plain shots leave at 13 to 35 (measured), so
+	/// those keep their height; what is above is a miss drawn by the game (a shot under pressure leaves at 63). The pivot was 20
+	/// until 1.36: it flattened every shot above it, the power and height players noticed the option took away.
+	/// </summary>
+	public const int ShotHeightPivot = 36;
 
 	/// <summary>
 	/// A lob is a shot whose shooter holds this button (L1) when the ball leaves (player+0xB0): its height is kept at
@@ -1857,6 +1861,11 @@ internal static class CodeCaves
 			.Bytes(0x99, 0x6A, 0x64, 0xF7, 0x3C, 0x24, 0x5A)        // cdq ; push 100 ; idiv dword [esp] ; pop edx
 			.Bytes(0x03, 0xC1, 0x0F, 0xB7, 0xC0)                    // add eax,ecx ; movzx eax,ax
 			.Bytes(0x89, 0x44, 0x24, 0x0C)                          // mov [esp+0xC],eax
+																	// a super shot (see LobFlagAddress: the flag holds the shooter): its speed and height are wanted, not
+																	// errors, and L1 is still held on it (the lob test below would take it for a lob)
+			.Bytes(0x8B, 0x44, 0x24, 0x08)                          // mov eax,[esp+8]      ; player
+			.Bytes([0x3B, 0x05], LobFlagAddress(sites))             // cmp eax,[super shot flag]
+			.Jump(0x74, "done")                                     // je done
 																	// a lob (L1 held when the ball leaves): its height is wanted, not an error; it keeps LobHeight % of it,
 																	// and its speed is scaled to lobPower %
 			.Bytes(0x8B, 0x44, 0x24, 0x08)                          // mov eax,[esp+8]      ; player
