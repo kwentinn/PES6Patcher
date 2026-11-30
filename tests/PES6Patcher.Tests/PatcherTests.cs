@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -625,9 +625,11 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { SuperShot = 14, SuperShotSpeed = 9000 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { SuperShot = 14, SuperShotSpeed = 70000 }));
         Assert.True(body.IndexOf(new byte[] { 0x89, 0x4C, 0x24, 0x30 }) > 0);           // mov [esp+0x30],ecx
-        // the bytes tried live in the game: the gauge read and capped, then the height curve with its jumps
-        Assert.True(body.IndexOf(new byte[] { 0x0F, 0xB6, 0x56, CodeCaves.ShotGaugeField, 0x81, 0xFA, 0x80, 0, 0, 0, 0x76, 0x05, 0xBA, 0x80, 0, 0, 0, 0x81, 0xFA, 0x6C, 0, 0, 0, 0x77, 0x0E }) > 0);
-        Assert.True(body.IndexOf(new byte[] { 0xBB, 0x00, 0x01, 0, 0, 0x29, 0xFB, 0x0F, 0xAF, 0xDF, 0xC1, 0xEB, 0x07, 0x81, 0xFA, 0x6C, 0, 0, 0, 0x76, 0x08, 0x89, 0xD7, 0x83, 0xEF, 0x6C, 0x8D, 0x1C, 0x7B, 0x83, 0xF9, 0x09, 0x76, 0x16 }) > 0);
+        // the gauge read and capped, then the speed factor that stops rising at half the bar (218 + 38 x min(g, 64) / 64, in 256ths)
+        Assert.True(body.IndexOf(new byte[] { 0x0F, 0xB6, 0x56, CodeCaves.ShotGaugeField, 0x81, 0xFA, 0x80, 0, 0, 0, 0x76, 0x05, 0xBA, 0x80, 0, 0, 0, 0x89, 0xD3, 0x83, 0xFB, 0x40, 0x76, 0x05, 0xBB, 0x40, 0, 0, 0, 0x6B, 0xDB, 0x26, 0xC1, 0xEB, 0x06, 0x81, 0xC3, 218, 0, 0, 0 }) > 0);
+        // the height: x 168 / 128, capped at the option's maximum, then 9 + (top - 9) x g / 128 in a straight line
+        byte max = (byte)PatchOptions.MaxSuperShot;
+        Assert.True(body.IndexOf(new byte[] { 0x69, 0xC9, 168, 0, 0, 0, 0xC1, 0xE9, 0x07, 0x83, 0xF9, max, 0x76, 0x05, 0xB9, max, 0, 0, 0, 0x83, 0xF9, 0x09, 0x76, 0x0C, 0x83, 0xE9, 0x09, 0x0F, 0xAF, 0xCA, 0xC1, 0xE9, 0x07, 0x83, 0xC1, 0x09 }) > 0);
         Assert.Equal(0xE9, built[new PeImage(built).Offset(0x478020)]);
 
         var debug = ExePatcher.Build(original, options with { SuperShot = 14, SuperShotDebug = true });
@@ -686,6 +688,76 @@ public class PatcherTests(ITestOutputHelper output)
         int cave = built.AsSpan().IndexOf(hide);
         Assert.True(cave > 0);
         Assert.True(built.AsSpan(cave, 24).IndexOf(new byte[] { 0x25, 0xFF, 0xFB, 0xFF, 0xFF }) > 0);
+
+        // the shot's animation is chosen while L1 is held too: the shot decision 0x547AB0 (called at 0x4E3B94, 0x549B9A, 0x5BC10D and 0x5BC213) and the
+        // two protected stubs 0x545710 and 0x5457C0 (called with (player, 1) in every shot case) go through cdecl wrappers that hide L1
+        // for a player holding L1 and a right shoulder (validated in game on 2026-11-30, research/patches.json: super-shot-no-lob-wrapper
+        // and super-shot-no-lob-recheck)
+        var decision = ExeLocator.LocateLobDecision(original);
+        Assert.NotNull(decision);
+        Assert.Equal(0x547AB0, decision!.Decision);
+        Assert.Equal([0x4E3B94, 0x549B9A, 0x5BC10D, 0x5BC213], decision.Calls.OrderBy(call => call).ToArray());   // 0x549B9A is the one-two / pass check's: wrapped too, it was not in the prototype
+        Assert.Equal(0x545710, decision.RecheckFirst);
+        Assert.Equal(0x5457C0, decision.RecheckSecond);
+        var plain = new PeImage(ExePatcher.Build(original, options));
+        foreach (int call in decision.Calls) Assert.Equal(decision.Decision, plain.Rel32Target(call));
+        foreach (int call in decision.Calls) Assert.NotEqual(decision.Decision, image.Rel32Target(call));
+        Assert.Equal(0xE9, built[image.Offset(decision.RecheckFirst)]);
+        Assert.Equal(0xE9, built[image.Offset(decision.RecheckSecond)]);
+        // the wrapper: mov eax,[esp+4] ; mov ecx,[eax+0xB0] ; and ecx,L1|R1 ; cmp ecx,L1|R1 ; jne ; push ebx ; mov ebx,eax ; and dword [ebx+0xB0],~L1
+        byte[] wrapper = [0x8B, 0x44, 0x24, 0x04, 0x8B, 0x88, 0xB0, 0, 0, 0, 0x81, 0xE1, 0x00, 0x0C, 0x00, 0x01, 0x81, 0xF9, 0x00, 0x0C, 0x00, 0x01, 0x75];
+        Assert.True(built.AsSpan().IndexOf(wrapper) > 0);
+        byte[] clear = [0x53, 0x89, 0xC3, 0x81, 0xA3, 0xB0, 0, 0, 0, 0xFF, 0xFB, 0xFF, 0xFF];
+        Assert.True(built.AsSpan().IndexOf(clear) > 0);
+    }
+
+    [Fact]
+    public void Manual_shots_hook_the_aim_function_and_take_the_sticks_angle()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).ManualShots);
+        var sites = ExeLocator.LocateManualShot(original);
+        Assert.NotNull(sites);
+        // the last step of FUN_00546E20 (the shot's direction), the game's angle from a player to a point, the stick table
+        Assert.Equal(0x5473D9, sites!.Hook);
+        Assert.Equal(0x5473DF, sites.Continuation);
+        Assert.Equal(0x496FD0, sites.AnglePoint);
+        Assert.Equal(0x1016680, sites.StickTable);
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false);
+        byte[] replaced = [0x33, 0xC9, 0x66, 0x8B, 0x4E, 0x28];                          // xor ecx,ecx ; mov cx,[esi+0x28]
+        var plain = ExePatcher.Build(original, options);
+        Assert.True(new PeImage(plain).Offset(sites.Hook) > 0);
+        Assert.True(plain.AsSpan(new PeImage(plain).Offset(sites.Hook), 6).SequenceEqual(replaced));
+
+        var built = ExePatcher.Build(original, options with { ManualShots = PatchOptions.DefaultManualShots });
+        var image = new PeImage(built);
+        Assert.Equal(0xE9, built[image.Offset(sites.Hook)]);
+        Assert.Equal(0x90, built[image.Offset(sites.Hook) + 5]);
+        int cave = image.Rel32Target(sites.Hook);
+        var body = built.AsSpan(image.Offset(cave), 160);
+        // cmp byte [esi+0x47],8 (a human on a pad) ; jae ; push eax,ecx,edx,ebx ; movzx eax,[esi+0x47] ; mov ecx,[eax*4+stick table]
+        Assert.True(body.IndexOf(new byte[] { 0x80, 0x7E, 0x47, 0x08, 0x0F, 0x83 }) == 0);
+        byte[] stick = [0x8B, 0x0C, 0x85, .. BitConverter.GetBytes(sites.StickTable)];
+        Assert.True(body.IndexOf(stick) > 0);
+        // the goal axis: angle_to_point(player, +-13440, 0)
+        Assert.True(body.IndexOf(BitConverter.GetBytes(13440f)) > 0);
+        Assert.True(body.IndexOf(BitConverter.GetBytes(-13440f)) > 0);
+        // imul ebx,ebx,gain ; ... the gain is the setting
+        Assert.True(body.IndexOf(new byte[] { 0x69, 0xDB, (byte)PatchOptions.DefaultManualShots, 0, 0, 0 }) > 0);
+        var other = ExePatcher.Build(original, options with { ManualShots = 60 });
+        Assert.True(new PeImage(other).Offset(cave) > 0);
+        Assert.True(other.AsSpan(new PeImage(other).Offset(new PeImage(other).Rel32Target(sites.Hook)), 160).IndexOf(new byte[] { 0x69, 0xDB, 60, 0, 0, 0 }) > 0);
+        // the cave ends with the replaced bytes and the jump back
+        int end = body.IndexOf(replaced);
+        Assert.True(end > 0);
+        Assert.Equal(0xE9, body[end + 6]);
+        Assert.Equal(sites.Continuation, cave + end + 6 + 5 + BitConverter.ToInt32(body.Slice(end + 7, 4)));
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { ManualShots = PatchOptions.MinManualShots - 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { ManualShots = PatchOptions.MaxManualShots + 1 }));
     }
 
     [Fact]

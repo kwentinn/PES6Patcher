@@ -44,6 +44,7 @@ namespace PES6Patcher.Core;
 /// <param name="DefenceLine">Higher defensive line: share of the game's fixed drop taken off, in % (0 = unchanged).</param>
 /// <param name="ForwardRuns">The forwards can be picked as the runner of the run beyond the last line (the game only picked defenders and midfielders): more runs into the box.</param>
 /// <param name="ShotGaugeSpeed">Speed at which the shot gauge fills, in % of the game's (100 = unchanged).</param>
+/// <param name="ManualShots">Manual shots: a human's shot goes where the left stick points, the stick's angle from the goal axis times this gain in % (0 = off).</param>
 /// <param name="BallPush">R1 pressed three times, or the right stick pushed to the edge while a human player runs, sends his next touch further ahead (right stick: toward the stick, 20 degrees at most from his running direction).</param>
 /// <param name="CrossGauge">The cross (circle from a wing) is held while the circle stays down and its power follows how long it was held; it starts when the circle is let go, or at once when the gauge is full. The left stick aims it; with no direction held it goes where the player faces.</param>
 /// <param name="CrossGaugeMs">Time the circle must be held to fill the cross gauge, in milliseconds.</param>
@@ -118,7 +119,8 @@ public sealed record InstallSettings(
     int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral,
     int LoftedSpeed = PatchOptions.DefaultLoftedSpeed,
     int LoftedHeight = PatchOptions.DefaultLoftedHeight,
-    int LoftedSpin = PatchOptions.DefaultLoftedSpin
+    int LoftedSpin = PatchOptions.DefaultLoftedSpin,
+    int ManualShots = 0
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -166,6 +168,7 @@ public static class Installer
         bool forwardRuns = settings.Gameplay && settings.ForwardRuns;
         int shotGauge = settings.Gameplay ? settings.ShotGaugeSpeed : 100;
         bool ballPush = settings.Gameplay && settings.BallPush;
+        int manualShots = settings.Gameplay ? settings.ManualShots : 0;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -198,6 +201,7 @@ public static class Installer
             || forwardRuns
             || shotGauge < 100
             || ballPush
+            || manualShots > 0
             || crossGauge
             || passAccuracy
             || loftedThrough
@@ -261,7 +265,8 @@ public static class Installer
                         settings.LoftedSpin,
                         centralWidth,
                         fullbackWidth,
-                        markingWidth
+                        markingWidth,
+                        manualShots
                     )
                 )
                 : original;
@@ -319,6 +324,8 @@ public static class Installer
             log(Loc.T("Log.LoftedThrough", settings.LoftedSpeed, settings.LoftedHeight, settings.LoftedSpin));
         if (ballPush)
             log(Loc.T("Log.BallPush"));
+        if (manualShots > 0)
+            log(Loc.T("Log.ManualShots", manualShots));
         if (spacing)
             log(Loc.T("Log.Spacing", centralWidth, fullbackWidth, markingWidth));
         if (shotGauge < 100)

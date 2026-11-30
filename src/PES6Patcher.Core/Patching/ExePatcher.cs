@@ -42,6 +42,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="DefenceLine">Higher defensive line: share of the fixed drop the game adds to every team's line (2560 units, about 11 m) taken off, in % (0 = unchanged).</param>
 /// <param name="ForwardRuns">The forwards (roles 24 and over) can be picked as the runner of the run beyond the last line (mode 0x0F, one runner a side), which the game never gave them: more runs into the box for crosses.</param>
 /// <param name="BallPush">R1 pressed three times, or the right stick pushed to the edge while a human team's player runs, sends his next touch further ahead (right stick: toward the stick, 20 degrees at most from his running direction).</param>
+/// <param name="ManualShots">Manual shots: a human's shot goes where the left stick points, the angle of the stick from the goal axis times this gain in % (0 = off, the game's own aim).</param>
 /// <param name="ShotGaugeSpeed">Speed at which the shot gauge (the game's own, 0 to 0x80 in about 0.25 s) fills, in % of the game's (100 = unchanged): a slower gauge leaves more time to dose a shot.</param>
 /// <param name="PassAccuracy">The direction error of a ground pass follows the passer's short pass accuracy (long pass for L1 + triangle): neutral at 80, much smaller above, much larger below; L1 + triangle also gets a distance error from the long pass accuracy.</param>
 /// <param name="LoftedThrough">L1 + triangle: its point stays before the goal area and inside the touchline, it leaves slower and a little higher, with a little more backspin.</param>
@@ -63,7 +64,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -93,6 +94,9 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 
 	/// <summary>Shot gauge fill speed, in % of the game's (100 = unchanged): default when the option is on (tuned in game: 75 % fills in about 0.33 s instead of 0.25 s) and limits.</summary>
 	public const int DefaultShotGaugeSpeed = 75, MinShotGaugeSpeed = 40, MaxShotGaugeSpeed = 100;
+
+	/// <summary>Manual shots: the gain on the stick's angle from the goal axis, in % (tuned in game: 100 sent 23 of 25 shots wide of the goal, 35 kept 39 of 55 between the posts).</summary>
+	public const int DefaultManualShots = 35, MinManualShots = 10, MaxManualShots = 100;
 
 	/// <summary>Passes by the stats: the accuracy at which a pass misses as in the game (tuned in game and matches: 80), and limits.</summary>
 	public const int DefaultPassAccuracyNeutral = 80, MinPassAccuracyNeutral = 60, MaxPassAccuracyNeutral = 95;
@@ -228,6 +232,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The ball push (R1 three times, right stick) can be added (the pad reader, the stick tables and the dribble relay are found).</summary>
 	public bool BallPush { get; init; }
 
+	/// <summary>The manual shots can be added (the aim function's last step, the angle-to-point function and the stick table are found).</summary>
+	public bool ManualShots { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -242,7 +249,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats;
+	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -300,6 +307,7 @@ public static class ExePatcher
 				CentralWidth = ExeLocator.LocateCentralWidth(exe) != null,
 				DefenceWidth = ExeLocator.LocateCentralWidth(exe) != null && ExeLocator.LocateDefenceWidth(exe) != null,
 				ShotGauge = ExeLocator.LocateShotGauge(exe) != null,
+				ManualShots = ExeLocator.LocateManualShot(exe) != null,
 			};
 		}
 		catch (InvalidDataException ex)
@@ -536,6 +544,14 @@ public static class ExePatcher
 			var (cave, entries) = CodeCaves.LobSuppression(at, sites, flag);
 			plan.Add((at, cave));
 			plan.AddRange(entries);
+
+			// and the shot's animation, chosen while L1 is held (a lob's), is chosen without it
+			var decision = ExeLocator.LocateLobDecision(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.SuperShot"), 0)]);
+			int wrapperSize = CodeCaves.LobDecisionWrappers(0, decision).Cave.Length;
+			int wrapperAt = Cave(wrapperSize);
+			var (wrappers, wrapperEntries) = CodeCaves.LobDecisionWrappers(wrapperAt, decision);
+			plan.Add((wrapperAt, wrappers));
+			plan.AddRange(wrapperEntries);
 		}
 
 		// shot power: scaled at the shot function's entry, free kicks excepted (the entry also keeps the direction
@@ -794,6 +810,15 @@ public static class ExePatcher
 				?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.DefenceWidth"), 0)]);
 			DefenceWidth.Plan(width, sites, options, plan, Cave);
 		}
+
+		// manual shots (allocated last): a human's shot takes the left stick's direction, in proportion, with no random error
+		if (options.ManualShots > 0)
+		{
+			var sites = ExeLocator.LocateManualShot(original)
+				?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.ManualShots"), 0)]);
+			ManualShots.Plan(image, sites, options, plan, Cave);
+		}
+		else if (options.ManualShots < 0 || options.ManualShots > PatchOptions.MaxManualShots) throw new ArgumentOutOfRangeException(nameof(options), options.ManualShots, null);
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);
 		if (options.PassPowerGauges)

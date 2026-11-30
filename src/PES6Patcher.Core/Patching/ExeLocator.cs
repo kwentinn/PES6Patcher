@@ -198,6 +198,21 @@ internal sealed record PassLeadSites(int First, int Second);
 internal sealed record LobSites(int[] ButtonReads, int ButtonRebuild);
 
 /// <summary>
+/// Where the shot's animation is chosen while L1 is held. <see cref="Decision"/>: the shot decision (player; its first instructions jump
+/// into the protection), called from <see cref="Calls"/> (the run state's shot action, the one-two check and two waits of the shot state, which choose
+/// again while the shot is charged). <see cref="RecheckFirst"/> and <see cref="RecheckSecond"/>: two protected stubs ("jmp [pointer]",
+/// <see cref="FirstPointer"/> and <see cref="SecondPointer"/>) called with (player, 1) at the start of every shot case; L1 is read behind them.
+/// </summary>
+internal sealed record LobDecisionSites(int Decision, int[] Calls, int RecheckFirst, int FirstPointer, int RecheckSecond, int SecondPointer);
+
+/// <summary>
+/// The shot's direction (<see cref="Hook"/>, the last step of the aim function: ebp = the aimed angle, edi = the error's amplitude;
+/// <see cref="Continuation"/> follows the 6 replaced bytes), <see cref="AnglePoint"/> the game's angle from a player to a point
+/// (player, x, z) and <see cref="StickTable"/> the analog stick table (angle word, amplitude byte, 4 bytes per pad).
+/// </summary>
+internal sealed record ManualShotSites(int Hook, int Continuation, int AnglePoint, int StickTable);
+
+/// <summary>
 /// Analog stick dead zone, in the pad reader: each of the 4 axis bytes (0-255, centre 128) is zeroed when its distance from the
 /// centre is at most 0x25; <see cref="Limits"/> = the imm8 of those 4 "cmp eax,25h". A stick held within about 16 degrees of
 /// an axis therefore reads as exactly on it.
@@ -484,6 +499,53 @@ internal sealed class ExeLocator
 		reads.AddRange(All(LobButtonsPushEdi));
 		var rebuild = All(ButtonRebuild);
 		return reads.Count == LobButtonReadCount && rebuild.Count == 1 ? new LobSites([.. reads], rebuild[0] + ButtonRebuildAnd) : null;
+	}
+
+	/// <summary>The shot decision: sub esp,0x34 ; push esi ; mov esi,[esp+0x3C] ; jmp [protected].</summary>
+	private const string LobDecisionEntry = "83 EC 34 56 8B 74 24 3C FF 25 ?? ?? ?? ??";
+
+	/// <summary>
+	/// Rechecks at the start of a shot case: push 1 ; push edi ; call first ; add esp,8 ; test eax,eax ; jne ... then the same for a second
+	/// function and, after a third, the one whose target is the second stub (the calls are at +3, +22 and +41).
+	/// </summary>
+	private const string LobRechecks = "6A 01 57 E8 ?? ?? ?? ?? 83 C4 08 85 C0 0F 85 ?? ?? ?? ?? 6A 01 57 E8 ?? ?? ?? ?? 83 C4 08 85 C0 0F 85 ?? ?? ?? ?? 6A 01 57 E8 ?? ?? ?? ?? 83 C4 08 85 C0 0F 85";
+
+	public static LobDecisionSites? LocateLobDecision(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		// the game's own code only: the sections added by the protection hold bytes that look like anything
+		List<int> All(string pattern) => new Signature(pattern).FindAll(image, image.Code);
+		var entries = All(LobDecisionEntry);
+		if (entries.Count != 1) return null;
+		var calls = All("E8 ?? ?? ?? ??").Where(at => image.Rel32Target(at) == entries[0]).ToArray();
+		var checks = All(LobRechecks);
+		if (calls.Length != 4 || checks.Count == 0) return null;   // 0x4E3B94, 0x549B9A (in the one-two / pass check), 0x5BC10D and 0x5BC213
+		int first = image.Rel32Target(checks[0] + 3), second = image.Rel32Target(checks[0] + 41);
+		if (checks.Any(at => image.Rel32Target(at + 3) != first || image.Rel32Target(at + 41) != second) || first == second) return null;
+		// both are "jmp dword [pointer]" stubs
+		if (!image.Matches(first, [0xFF, 0x25]) || !image.Matches(second, [0xFF, 0x25])) return null;
+		return new LobDecisionSites(entries[0], calls, first, image.ReadInt32(first + 2), second, image.ReadInt32(second + 2));
+	}
+
+	/// <summary>The last step of the shot's direction: xor ecx,ecx ; mov cx,[esi+0x28] ; push ecx ; push ebp ; call angle_difference ; add esp,8 ; mov ebx,eax ; cmp bx,0x58.</summary>
+	private const string ManualShotHook = "33 C9 66 8B 4E 28 51 55 E8 ?? ?? ?? ?? 83 C4 08 8B D8 66 83 FB 58";
+
+	/// <summary>
+	/// The angle from a player to the ball's predicted places, in the shot decision: push 0xA ; mov [esp+0x38],ebp ; call ; mov ecx,[ball] ;
+	/// mov edx,[ecx+eax*4+0xB7C] ; mov eax,[ecx+eax*4+0x47C] ; push edx ; push eax ; push esi ; call angle_to_point (at +34).
+	/// </summary>
+	private const string AnglePointCall = "6A 0A 89 6C 24 38 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 8B 94 81 7C 0B 00 00 8B 84 81 7C 04 00 00 52 50 56 E8 ?? ?? ?? ??";
+
+	public static ManualShotSites? LocateManualShot(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		List<int> All(string pattern) => new Signature(pattern).FindAll(image, image.Code);
+		var hook = All(ManualShotHook);
+		var angle = All(AnglePointCall);
+		var stick = All(StickTableReader);
+		if (hook.Count != 1 || angle.Count != 1 || stick.Count != 1) return null;
+		int anglePoint = image.Rel32Target(angle[0] + 34);
+		return new ManualShotSites(hook[0], hook[0] + 6, anglePoint, image.ReadInt32(stick[0] + 1) - 2);
 	}
 
 	public static SpeedSites? LocateSpeed(byte[] exe)

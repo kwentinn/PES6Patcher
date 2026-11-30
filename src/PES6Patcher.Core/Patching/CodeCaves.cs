@@ -450,6 +450,64 @@ internal static class CodeCaves
 		ShotAccuracyState = 20, SpreadState = 22, SpeedGapState = 24, SprintTurnState = 26, TackleState = 28, CloseDribbleStrengthState = 44,
 		HeadersState = 6;
 
+	/// <summary>
+	/// Super shot: the shot's animation is chosen while L1 is held, which gives a lob's. L1 is read by the shot decision
+	/// (<see cref="LobDecisionSites.Decision"/>, called from <see cref="LobDecisionSites.Calls"/>) and by two protected stubs called at
+	/// the start of every shot case. Each becomes a cdecl wrapper: for a player (the first argument) holding L1 and a right shoulder
+	/// (<see cref="SuperShotButtons"/>), L1 is cleared in his buttons for the length of the call and put back (the player is kept in ebx,
+	/// which the callee keeps: the argument's own stack slot is overwritten by the decision); any other player goes straight to the
+	/// function. Validated in game on 2026-11-30 (research/patches.json: super-shot-no-lob-wrapper, super-shot-no-lob-recheck): none of 26
+	/// L1 + R1 shots was a lob (17 of 38 were without), and the plain shot's best animation (type 0x10) came up 15 times instead of 5.
+	/// </summary>
+	public static (byte[] Cave, (int Va, byte[] Bytes)[] Entries) LobDecisionWrappers(int cave, LobDecisionSites sites)
+	{
+		var code = new CodeBuilder(cave);
+		// the call site's wrapper: one argument, the player
+		code.Mark("decision")
+			.Bytes(0x8B, 0x44, 0x24, 0x04)                          // mov eax,[esp+4]      ; player
+			.Bytes(0x8B, 0x88, 0xB0, 0x00, 0x00, 0x00)              // mov ecx,[eax+0xB0]   ; buttons held
+			.Bytes([0x81, 0xE1], SuperShotButtons)                  // and ecx,L1|R1
+			.Bytes([0x81, 0xF9], SuperShotButtons)                  // cmp ecx,L1|R1
+			.Jump(0x75, "decisionPlain")                            // jne decisionPlain
+			.Bytes(0x53, 0x89, 0xC3)                                // push ebx ; mov ebx,eax
+			.Bytes([0x81, 0xA3, 0xB0, 0x00, 0x00, 0x00], ~0x400)    // and dword [ebx+0xB0],~L1
+			.Bytes(0x53)                                            // push ebx             ; the argument again
+			.CallTo(sites.Decision)                                 // call the decision
+			.Bytes(0x83, 0xC4, 0x04)                                // add esp,4
+			.Bytes([0x81, 0x8B, 0xB0, 0x00, 0x00, 0x00], 0x400)     // or dword [ebx+0xB0],L1
+			.Bytes(0x5B, 0xC3)                                      // pop ebx ; ret
+			.Mark("decisionPlain")
+			.JumpTo(sites.Decision);                                // jmp the decision
+		// the stubs' wrappers: (player, 1), through the pointer the stub jumps by
+		void Stub(string name, int pointer) =>
+			code.Mark(name)
+				.Bytes(0x8B, 0x44, 0x24, 0x04)                      // mov eax,[esp+4]      ; player
+				.Bytes(0x8B, 0x88, 0xB0, 0x00, 0x00, 0x00)          // mov ecx,[eax+0xB0]
+				.Bytes([0x81, 0xE1], SuperShotButtons)              // and ecx,L1|R1
+				.Bytes([0x81, 0xF9], SuperShotButtons)              // cmp ecx,L1|R1
+				.Jump(0x75, name + "Plain")                         // jne plain
+				.Bytes(0x53, 0x89, 0xC3)                            // push ebx ; mov ebx,eax
+				.Bytes([0x81, 0xA3, 0xB0, 0x00, 0x00, 0x00], ~0x400)   // and dword [ebx+0xB0],~L1
+				.Bytes(0xFF, 0x74, 0x24, 0x0C)                      // push dword [esp+0xC] ; the second argument
+				.Bytes(0x53)                                        // push ebx             ; the player
+				.Bytes([0xFF, 0x15], pointer)                       // call dword [pointer]
+				.Bytes(0x83, 0xC4, 0x08)                            // add esp,8
+				.Bytes([0x81, 0x8B, 0xB0, 0x00, 0x00, 0x00], 0x400) // or dword [ebx+0xB0],L1
+				.Bytes(0x5B, 0xC3)                                  // pop ebx ; ret
+				.Mark(name + "Plain")
+				.Bytes([0xFF, 0x25], pointer);                      // jmp dword [pointer]
+		Stub("first", sites.FirstPointer);
+		Stub("second", sites.SecondPointer);
+
+		var bytes = code.Build();
+		var entries = new List<(int, byte[])>();
+		// each call of the decision: the rel32 of the call now goes to the wrapper
+		entries.AddRange(sites.Calls.Select(call => (call + 1, BitConverter.GetBytes(code.AddressOfLabel("decision") - (call + 5)))));
+		entries.Add((sites.RecheckFirst, CodeBuilder.JumpPatch(sites.RecheckFirst, code.AddressOfLabel("first"), 6)));
+		entries.Add((sites.RecheckSecond, CodeBuilder.JumpPatch(sites.RecheckSecond, code.AddressOfLabel("second"), 6)));
+		return (bytes, [.. entries]);
+	}
+
 	/// <summary>Headers percent read at run time (F11), in the test keys state.</summary>
 
 	/// <summary>Test key of the super shot: F12 (VK_F12).</summary>
@@ -615,19 +673,19 @@ internal static class CodeCaves
 	/// 0.25 s, and keeps the value after the release); the kick function still sees it. Measured in game with and without L1 + R1.</summary>
 	public const int ShotGaugeField = 0x4D;
 
-	/// <summary>The gauge value at which the super shot is at its best: 108 of 128, about 85 %.</summary>
-	private const int SuperGaugeIdeal = 108;
-
 	/// <summary>The height of a barely charged super shot: a flat drive, never a lob.</summary>
 	private const int SuperLowHeight = 9;
 
+	/// <summary>The gauge value from which the super shot has all its speed: half the bar.</summary>
+	private const int SuperGaugeFullSpeed = 64;
+
 	/// <summary>
 	/// Speed, height and star weight follow the shot gauge (esi = the shooter, eax = the speed and ecx = the height chosen so far;
-	/// edx, ebx and edi are free). With g the gauge capped at 128 and 108 the ideal charge:
-	/// speed x (0.6 at 0 up to 1 at 108, then down to 0.92 at 128); height from <see cref="SuperLowHeight"/> up to the chosen
-	/// height at 108 along a curve that rises fast (1 - (1 - x)^2), then up to 1.31 times it at 128, never above the option's maximum;
-	/// the star's weight share x (g / 128)^2, so a soft shot is not weighed down. Whatever the gauge, the speed stays at least
-	/// 1.125 times the speed the game gave the same shot without L1 + R1.
+	/// edx, ebx and edi are free). With g the gauge capped at 128: speed x (0.85 at 0 up to 1 at half the bar, then 1: a half
+	/// charge is enough, and the power is nearly the same whatever the press); height from <see cref="SuperLowHeight"/> at 0 up to
+	/// 1.31 times the chosen height at 128 (never above the option's maximum), in a straight line: the longer the press, the
+	/// higher the ball goes, which suits shots from afar; the star's weight share x (g / 128)^2, so a soft shot is not weighed
+	/// down. Whatever the gauge, the speed stays at least 1.125 times the speed the game gave the same shot without L1 + R1.
 	/// </summary>
 	private static void EmitSuperShotGauge(CodeBuilder code, SuperShotFix fix)
 	{
@@ -636,16 +694,14 @@ internal static class CodeCaves
 			.Jump(0x76, "gaugeCapped")                              // jbe gaugeCapped
 			.Bytes([0xBA], 128)                                     // mov edx,128
 			.Mark("gaugeCapped")
-			.Bytes([0x81, 0xFA], SuperGaugeIdeal)                   // cmp edx,ideal
-			.Jump(0x77, "gaugeOver")                                // ja gaugeOver
-			.Bytes(0x6B, 0xDA, 121)                                 // imul ebx,edx,121      ; x 121 / 128 = about 102 / 108
-			.Bytes(0xC1, 0xEB, 0x07)                                // shr ebx,7
-			.Bytes([0x81, 0xC3], 154)                               // add ebx,154           ; 154 + 102 = 256 at the ideal
-			.Jump(0xEB, "gaugeSpeed")                               // jmp gaugeSpeed
-			.Mark("gaugeOver")
-			.Bytes([0xBB], 256 + SuperGaugeIdeal)                   // mov ebx,256 + ideal
-			.Bytes(0x29, 0xD3)                                      // sub ebx,edx           ; 256 - (g - ideal)
-			.Mark("gaugeSpeed")
+			.Bytes(0x89, 0xD3)                                      // mov ebx,edx
+			.Bytes(0x83, 0xFB, SuperGaugeFullSpeed)                 // cmp ebx,full speed
+			.Jump(0x76, "gaugeHalf")                                // jbe gaugeHalf
+			.Bytes(0xBB, SuperGaugeFullSpeed, 0, 0, 0)              // mov ebx,full speed    ; the speed stops rising at half the bar
+			.Mark("gaugeHalf")
+			.Bytes(0x6B, 0xDB, 38)                                  // imul ebx,ebx,38
+			.Bytes(0xC1, 0xEB, 0x06)                                // shr ebx,6             ; x 38 / 64: 0 to 38
+			.Bytes([0x81, 0xC3], 218)                               // add ebx,218           ; 218 + 38 = 256 at half the bar
 			.Bytes(0x0F, 0xAF, 0xC3)                                // imul eax,ebx
 			.Bytes(0xC1, 0xE8, 0x08)                                // shr eax,8             ; speed x factor / 256
 			// a super shot is always stronger than the shot the game had worked out (still the argument on the stack): at least 1.125 times it
@@ -660,31 +716,19 @@ internal static class CodeCaves
 				.Bytes(0x0F, 0xAF, 0xDA, 0xC1, 0xEB, 0x07)          // imul ebx,edx ; shr ebx,7
 				.Bytes(0x0F, 0xAF, 0xDA, 0xC1, 0xEB, 0x07)          // imul ebx,edx ; shr ebx,7   ; x (g / 128)^2
 				.Bytes([0x88, 0x1D], fix.HeavyState);               // mov [heavy],bl
-		code.Bytes([0x69, 0xFA], 151)                               // imul edi,edx,151      ; x = g x 151 / 128 = g / 108 on 0..128
-			.Bytes(0xC1, 0xEF, 0x07)                                // shr edi,7
-			.Bytes([0x81, 0xFF], 128)                               // cmp edi,128
-			.Jump(0x76, "gaugeRise")                                // jbe gaugeRise
-			.Bytes([0xBF], 128)                                     // mov edi,128
-			.Mark("gaugeRise")
-			.Bytes([0xBB], 256)                                     // mov ebx,256
-			.Bytes(0x29, 0xFB)                                      // sub ebx,edi
-			.Bytes(0x0F, 0xAF, 0xDF)                                // imul ebx,edi
-			.Bytes(0xC1, 0xEB, 0x07)                                // shr ebx,7             ; x (256 - x) / 128 = 1 - (1 - x)^2 in 128ths
-			.Bytes([0x81, 0xFA], SuperGaugeIdeal)                   // cmp edx,ideal
-			.Jump(0x76, "gaugeHeight")                              // jbe gaugeHeight
-			.Bytes(0x89, 0xD7)                                      // mov edi,edx
-			.Bytes(0x83, 0xEF, SuperGaugeIdeal)                     // sub edi,ideal
-			.Bytes(0x8D, 0x1C, 0x7B)                                // lea ebx,[ebx+edi*2]   ; over the ideal: up to 168 / 128
-			.Mark("gaugeHeight")
+		// the height: SuperLowHeight + (top - SuperLowHeight) x g / 128, with top = 1.31 x the chosen height (168 / 128), at most the option's maximum
+		code.Bytes([0x69, 0xC9], 168)                               // imul ecx,ecx,168
+			.Bytes(0xC1, 0xE9, 0x07)                                // shr ecx,7             ; x 1.31
+			.Bytes(0x83, 0xF9, (byte)PatchOptions.MaxSuperShot)     // cmp ecx,max
+			.Jump(0x76, "gaugeTop")                                 // jbe gaugeTop
+			.Bytes([0xB9], PatchOptions.MaxSuperShot)               // mov ecx,max
+			.Mark("gaugeTop")
 			.Bytes(0x83, 0xF9, SuperLowHeight)                      // cmp ecx,low
 			.Jump(0x76, "gaugeLow")                                 // jbe gaugeLow
 			.Bytes(0x83, 0xE9, SuperLowHeight)                      // sub ecx,low
-			.Bytes(0x0F, 0xAF, 0xCB)                                // imul ecx,ebx
-			.Bytes(0xC1, 0xE9, 0x07)                                // shr ecx,7
+			.Bytes(0x0F, 0xAF, 0xCA)                                // imul ecx,edx
+			.Bytes(0xC1, 0xE9, 0x07)                                // shr ecx,7             ; x g / 128
 			.Bytes(0x83, 0xC1, SuperLowHeight)                      // add ecx,low
-			.Bytes(0x83, 0xF9, (byte)PatchOptions.MaxSuperShot)     // cmp ecx,max
-			.Jump(0x76, "gaugeLow")                                 // jbe gaugeLow
-			.Bytes([0xB9], PatchOptions.MaxSuperShot)               // mov ecx,max
 			.Mark("gaugeLow");
 	}
 

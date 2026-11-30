@@ -514,7 +514,7 @@
     <value>HAUTEUR SUPER FRAPPE : {0} (F12)</value>
   </data>
   <data name="Log.SuperShot" xml:space="preserve">
-    <value>Super frappe (expérimental) : un tir des équipes des joueurs pris en maintenant L1 et R1 n&apos;est plus un lob et part à la vitesse {0} (les frappes les plus fortes du jeu : environ 30700) et à la hauteur {1}.</value>
+    <value>Super frappe (expérimental) : un tir des équipes des joueurs pris en maintenant L1 et R1 n'est plus un lob et part à la vitesse {0} (les frappes les plus fortes du jeu : environ 30700) et à la hauteur {1}.</value>
   </data>
   <data name="Gameplay.StickDeadZone" xml:space="preserve">
     <value>Zone morte du stick analogique réduite :</value>
@@ -856,6 +856,21 @@
     <value>largeur de la défense</value>
   </data>
   <data name="Log.Spacing" xml:space="preserve">
-    <value>Espacement, forme : les joueurs centraux à {0} % de leur distance à l&apos;axe du terrain, les latéraux à {1} % quand leur équipe défend, les défenseurs qui marquent à {2} %.</value>
+    <value>Espacement, forme : les joueurs centraux à {0} % de leur distance à l'axe du terrain, les latéraux à {1} % quand leur équipe défend, les défenseurs qui marquent à {2} %.</value>
+  </data>
+  <data name="Info.ManualShots" xml:space="preserve">
+    <value>Le tir part là où pointe le stick gauche, mesuré depuis la direction du but et multiplié par un gain : 100 % est l'angle brut du stick (trop sensible : un but ne fait que 9 à 11 degrés de large à 25 m), 35 % est la valeur par défaut. L'erreur aléatoire du jeu est supprimée. Équipes humaines, stick poussé ; stick relâché, la visée du jeu.</value>
+  </data>
+  <data name="Gameplay.ManualShotsGain" xml:space="preserve">
+    <value>Gain du stick (% de son angle par rapport à l'axe du but) :</value>
+  </data>
+  <data name="Gameplay.ManualShots" xml:space="preserve">
+    <value>Tirs manuels (le stick gauche règle la direction du tir)</value>
+  </data>
+  <data name="Log.ManualShots" xml:space="preserve">
+    <value>Tirs manuels : le tir d'un joueur humain part là où pointe le stick gauche (l'angle du stick par rapport à l'axe du but x {0} %), sans erreur aléatoire. Stick relâché : la visée du jeu.</value>
+  </data>
+  <data name="Hook.ManualShots" xml:space="preserve">
+    <value>tirs manuels</value>
   </data>
 </root>
