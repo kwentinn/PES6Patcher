@@ -14,13 +14,14 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAgility] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideAgility] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
                                 "                                                 -GuideShotTypes: one shot gesture per step (implies -Calls), same log as -GuidePassTypes plus one SHOT line per call of the shot function 0x5B9130 (return address = which shot type, phase +0x18);\n" +
                                 "                                                 -GuideFreeKicks / -GuidePenalties / -GuideCorners: -GuideShotTypes for the training mode's free kicks, penalties or corners (one at a time); -GuideFirstTime: first-time shots on a received pass (types 0x18 / 0x1B);\n" +
                                 "                                                 -GuideAgility: blind A/B by feel of the reaction and agility memory patches (react-window, agility-window, agility-stride), toggled by the guide;\n" +
+                                "                                                 -At X,Y puts the overlay at those screen coordinates (a second screen, say), -Beside just to the right of the game window, -Size W,H sets its size (640,560 by default);\n" +
                                 "                                                 -Calls attaches the debugger to the ball kick function 0x478020 and adds the Ctrl+K page: every call with its callers";
 
     const uint KickFunction = 0x478020;
@@ -30,8 +31,12 @@ static class HudCommand
     {
         var text = o.Flag("Text");
         var seconds = o.Int("Seconds", 0);
+        var at = o.String("At"); var size = o.String("Size");
+        HudForm.Beside = o.Flag("Beside");
+        if (at != null) { var a = at.Split(','); HudForm.At = new Point(int.Parse(a[0]), int.Parse(a[1])); }
+        if (size != null) { var z = size.Split(','); HudForm.OverlaySize = new Size(int.Parse(z[0]), int.Parse(z[1])); }
         var every = o.Int("Every", 15);
-        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : o.Flag("GuideSuper") ? "super" : null;
+        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : o.Flag("GuideSuper") ? "super" : o.Flag("GuideAim") ? "aim" : null;
         var guideShotTypes = o.Flag("GuideShotTypes") || setPiece != null;
         var guidePassTypes = o.Flag("GuidePassTypes") || guideShotTypes;
         var calls = o.Flag("Calls") || guidePassTypes;   // the kick's return address tells which code path the pass took
@@ -273,11 +278,22 @@ sealed class HudTracker
     /// then the shooter and the power argument. Logged with the shooter's state, phase +0x18, gauge +0x4D, buttons and right stick.</summary>
     public void AddShot(IGameMemory game, uint esp, long ms)
     {
-        var st = game.ReadOrZero(esp, 16);
+        var st = game.ReadOrZero(esp, 24);
         uint ret = BitConverter.ToUInt32(st, 0), p = BitConverter.ToUInt32(st, 4);
         var pl = game.ReadOrZero(p, 0x120);
+        // #82: the shooter's and the opposing keeper's places and the left stick of the shooter's pad (angle, amplitude), to compare with the direction the ball leaves in
+        var sx = BitConverter.ToSingle(pl, 0xE0); var sz = BitConverter.ToSingle(pl, 0xE8);
+        string keeper = "gk=-";
+        for (var gid = 1; gid <= 22; gid++)
+        {
+            var k = game.ReadOrZero(0x3BDC980 + (uint)(gid * PlayerSize), 0x100);
+            if (k[0x11] != 0) continue;
+            keeper = (keeper == "gk=-" ? "gk=" : keeper + ";") + $"({BitConverter.ToSingle(k, 0xE0):F0},{BitConverter.ToSingle(k, 0xE8):F0})";
+        }
+        int pad = pl[0x47] < 8 ? pl[0x47] : 0;
+        var stick = game.ReadOrZero(0x1016680 + (uint)(pad * 4), 4);
         var line = $"{TimeSpan.FromMilliseconds(ms):mm\\:ss\\.f} SHOT P{((long)p - 0x3BDC980) / PlayerSize} etat={pl[State]} ret={ret:X} phase={BitConverter.ToUInt16(pl, 0x18):X} +1A={BitConverter.ToUInt16(pl, 0x1A):X} " +
-                   $"anim={AnimText(game, pl)} puiss={BitConverter.ToInt32(st, 8)} jauge={pl[0x4D]} boutons={BitConverter.ToUInt32(pl, 0xB0):X8} droit={BitConverter.ToUInt16(pl, 0xFC):X4}/{pl[0x100]}";
+                   $"anim={AnimText(game, pl)} puiss={BitConverter.ToInt32(st, 8)} jauge={pl[0x4D]} boutons={BitConverter.ToUInt32(pl, 0xB0):X8} droit={BitConverter.ToUInt16(pl, 0xFC):X4}/{pl[0x100]} pos=({sx:F0},{sz:F0}) {keeper} gauche={BitConverter.ToUInt16(stick, 0):X4}/{stick[2]} pad={pad} a3={BitConverter.ToUInt32(st, 12):X} a4={BitConverter.ToInt32(st, 16)} face={BitConverter.ToUInt16(pl, 0x26):X4} cap={BitConverter.ToUInt16(pl, 0x28):X4} vise={BitConverter.ToUInt16(pl, 0x2C):X4} p94={BitConverter.ToInt32(pl, 0x94)} s14={BitConverter.ToInt16(pl, 0x14)} p9C={BitConverter.ToInt32(pl, 0x9C):X} pA0={BitConverter.ToInt32(pl, 0xA0):X} p10C={BitConverter.ToUInt16(pl, 0x10C):X4}";
         lock (Calls) { Calls.Add(line); if (Calls.Count > 14) Calls.RemoveAt(0); }
         CallLogged?.Invoke(line);
         // the shot's own animation may start just after the call: read it again 120 ms and 400 ms later
@@ -560,6 +576,8 @@ enum HudPage { All, Shots, Passes, Lines, Ball, Calls }
 /// <summary>The overlay window: a transparent-to-clicks topmost panel placed over the game window.</summary>
 sealed class HudForm : Form
 {
+    /// <summary>Where the overlay goes instead of over the game window: screen coordinates (-At), or just right of the game window (-Beside); size (-Size).</summary>
+    public static Point? At; public static bool Beside; public static Size? OverlaySize;
     const int WsExLayered = 0x80000, WsExTransparent = 0x20, WsExNoActivate = 0x08000000, WsExToolWindow = 0x80;
     const int VkInsert = 0x2D, VkDelete = 0x2E;
     readonly GameProcess game;
@@ -708,6 +726,19 @@ sealed class HudForm : Form
         ("SUPER FRAPPE de LOIN (30 m et plus), 3 fois", 25),
         ("SUPER FRAPPE avec une JAUGE TRES COURTE (appui bref), 3 fois", 25),
         ("SUPER FRAPPE sur une passe, SANS CONTROLE (L1 + R1 + CARRE juste avant de recevoir), 3 fois", 30),
+        ("FINI, merci", 5),
+    ];
+    // -GuideAim (issue #82): shots aimed with the left stick at a corner of the goal, from several places, to compare the stick's direction with the direction the ball leaves in
+    // and with where the keeper stands. Each SHOT line then carries the shooter, the keeper and the left stick.
+    static readonly (string Label, int Seconds)[] AimSteps =
+    [
+        ("PREPARE-TOI : entrainement, balle au pied a 20 m du but, un GARDIEN dans le but", 10),
+        ("TIR avec le STICK vers le POTEAU GAUCHE du but, stick tenu jusqu'au tir, 4 fois", 30),
+        ("TIR avec le STICK vers le POTEAU DROIT, 4 fois", 30),
+        ("TIR avec le STICK au CENTRE du but (droit devant), 4 fois", 30),
+        ("TIR de PLUS LOIN (30 m), stick vers un POTEAU, 4 fois", 30),
+        ("TIR de PRES (10 m, dans la surface), stick vers un POTEAU, 4 fois", 30),
+        ("TIR avec le stick vers le POTEAU le plus ELOIGNE du gardien, 4 fois", 30),
         ("FINI, merci", 5),
     ];
     static readonly (string Label, int Seconds)[] CornerSteps =
@@ -899,30 +930,18 @@ sealed class HudForm : Form
         if (agility != null) agilityNote = agility.Step(game, steps[step].Label, step == steps.Length - 1) is { } told ? $"   ({told})" : "";
         tracker.Label = steps[step].Label;
         tracker.Mark(steps[step].Label, clock.ElapsedMilliseconds);
-        Speak(steps[step].Label);
         Task.Run(() => { try { if (step == steps.Length - 1) { Console.Beep(660, 150); Console.Beep(880, 150); Console.Beep(1100, 300); } else Console.Beep(880 + 120 * step, 250); } catch (Exception) { } });
-    }
-
-    /// <summary>Says the step aloud (Windows SAPI through a hidden PowerShell), for when the overlay is not visible.</summary>
-    static void Speak(string text)
-    {
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell", $"-NoProfile -WindowStyle Hidden -Command \"(New-Object -ComObject SAPI.SpVoice).Speak('{text.Replace("'", " ")}') | Out-Null\"")
-                { CreateNoWindow = true, UseShellExecute = false });
-        }
-        catch (Exception) { }
     }
 
     public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false, bool loftedSteps = false, bool passTypeSteps = false, AgilityTrial? agility = null, bool shotTypeSteps = false, string? setPiece = null)
     {
         this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
-        Size = new Size(640, 560);
+        Size = OverlaySize ?? new Size(640, 560);
         timer.Interval = Math.Max(5, every);
         timer.Tick += (_, _) => Tick();
         FormClosed += (_, _) => { if (!game.HasExited) agility?.Off(game); };
@@ -966,7 +985,8 @@ sealed class HudForm : Form
         if (passTypeProbe) SamplePassTypes();
         Guide();
         if (!shown) return;
-        if (game.MainWindow != IntPtr.Zero && GetWindowRect(game.MainWindow, out var r) && r.Left > -10000) Location = new Point(r.Left + 8, r.Top + 70);
+        if (At is { } fixedAt) Location = fixedAt;
+        else if (game.MainWindow != IntPtr.Zero && GetWindowRect(game.MainWindow, out var r) && r.Left > -10000) Location = Beside ? new Point(r.Right + 8, r.Top) : new Point(r.Left + 8, r.Top + 70);
         else Location = new Point(20, 70);   // game minimised or without a window
         Invalidate();
     }

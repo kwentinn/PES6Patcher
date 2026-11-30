@@ -651,5 +651,130 @@
         "patched": "E9 1B D2 09 00 90"
       }
     ]
+  },
+  "super-shot-gauge-half": {
+    "about": "LIVE TEST of the new super shot gauge (2026-11-30, user: the 3/4 charge behaviour goes; half the bar is enough, the power stays about the same, the height follows the gauge). Replaces, in the installed exe's .pch cave (0x55138B1, 172 bytes, the block between 'movzx edx,[esi+0x4D]' and 'mov [esp+0x2C],eax'), the old gauge code by the new one of CodeCaves.EmitSuperShotGauge (speed x (218 + 38 x min(g,64) / 64) / 256, height 9 + (1.31 x h - 9) x g / 128 with h = 32 for the default option, max 60), padded with NOPs. Only valid for an exe built by the patcher with the old gauge block and the default weight (heavy byte at 0xBC3FD6).",
+    "bytes": [
+      {
+        "address": "0x55138B1",
+        "original": "0F B6 56 4D 81 FA 80 00 00 00 76 05 BA 80 00 00 00 81 FA 6C 00 00 00 77 0E 6B DA 79 C1 EB 07 81 C3 9A 00 00 00 EB 07 BB 6C 01 00 00 29 D3 0F AF C3 C1 E8 08 8B 5C 24 2C 89 DF C1 EF 03 01 FB 39 D8 73 02 89 D8 0F B6 1D D6 3F BC 00 0F AF DA C1 EB 07 0F AF DA C1 EB 07 88 1D D6 3F BC 00 69 FA 97 00 00 00 C1 EF 07 81 FF 80 00 00 00 76 05 BF 80 00 00 00 BB 00 01 00 00 29 FB 0F AF DF C1 EB 07 81 FA 6C 00 00 00 76 08 89 D7 83 EF 6C 8D 1C 7B 83 F9 09 76 16 83 E9 09 0F AF CB C1 E9 07 83 C1 09 83 F9 3C 76 05 B9 3C 00 00 00",
+        "patched": "0F B6 56 4D 81 FA 80 00 00 00 76 05 BA 80 00 00 00 89 D3 83 FB 40 76 05 BB 40 00 00 00 6B DB 26 C1 EB 06 81 C3 DA 00 00 00 0F AF C3 C1 E8 08 8B 5C 24 2C 89 DF C1 EF 03 01 FB 39 D8 73 02 89 D8 0F B6 1D D6 3F BC 00 0F AF DA C1 EB 07 0F AF DA C1 EB 07 88 1D D6 3F BC 00 69 C9 A8 00 00 00 C1 E9 07 83 F9 3C 76 05 B9 3C 00 00 00 83 F9 09 76 0C 83 E9 09 0F AF CA C1 E9 07 83 C1 09 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90"
+      }
+    ]
+  },
+  "aim-clamp-wide": {
+    "about": "LIVE TEST for issue #82 (2026-11-30): the aimed direction of a shot is a turn from a base direction (the goal, 0x4C8FD0) towards the stick/facing, by at most a clamp (FUN_004970F0(from, to, max), 16-bit angle: 0x800 = 11.25 deg). Measured with the aim guide (aim.log, 37 normal shots): the ball left within about +-14 deg of the goal whatever the stick, i.e. the 0xC00 clamp (16.9 deg) of the type 0x11 branch and the 0x800 clamp of type 0x10. This widens those three clamps (0x548B32 type 0x10: 0x800, 0x548AB1 and 0x548CEC: 0xC00) to 0x1800 (33.75 deg, the clamp the type 0x18 branch already uses at 0x547C95): the stick then has more say, if the idea is right.",
+    "bytes": [
+      {
+        "address": "0x548B33",
+        "original": "00 08 00 00",
+        "patched": "00 18 00 00"
+      },
+      {
+        "address": "0x548AB2",
+        "original": "00 0C 00 00",
+        "patched": "00 18 00 00"
+      },
+      {
+        "address": "0x548CED",
+        "original": "00 0C 00 00",
+        "patched": "00 18 00 00"
+      }
+    ]
+  },
+  "aim-unclamp-final": {
+    "about": "LIVE TEST #2 for issue #82 (2026-11-30): FUN_004B6570(player, requested direction) is the last limit on a shot's direction: by the kick animation (+0x30 of the animation) it turns the requested direction towards the player's facing (+0x26) +/- a fixed offset by at most a per-animation clamp (0x800 to 0x2800; the default animations 0xEE/0xEB/0xE4/0xF0... use an obfuscated constant, about 0xC00 from the measures). The previous test (aim-clamp-wide, three clamps of the chooser) changed nothing. This returns the requested direction unchanged: movzx eax,word [esp+8] ; ret. The shot then leaves exactly in the direction the game asked for.",
+    "bytes": [
+      {
+        "address": "0x4B6570",
+        "original": "56 8B 74 24 08 8B",
+        "patched": "0F B7 44 24 08 C3"
+      }
+    ]
+  },
+  "aim-stick-to-post": {
+    "about": "LIVE PROTOTYPE for issue #82 (2026-11-30): the stick as the shot's aim. The shot function 0x5B9130 gets its final direction from FUN_004B6570(player, direction) at 0x5B92F4 (the same function is also called from the passes: only that call is changed). The call goes to a cave (0x5E2A40): it calls the game's function (the game's direction stays in edi), and for a player on a pad (+0x47 < 8) whose left stick is pushed (table 0x1016680 + pad x 4: angle word, amplitude byte >= 4) replaces the direction by: the angle to the middle of the goal he is near (angle_to_point 0x496FD0 with x = +-13440, z = 0, the sign of his x) plus the stick's angle relative to that axis (clamped to +-0x2000 = 45 deg) x (post angle at that distance = 9770000 / distance, 937 x 65536 / 2pi) / 0x2000: a stick at 45 deg or more aims at the post, a smaller deflection somewhere between. With the stick released the game's own direction is kept. Random error and the kick animation are unchanged.",
+    "bytes": [
+      {
+        "address": "0x5E2A40",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "53 56 57 8B 74 24 10 FF 74 24 14 56 E8 1F 3B ED FF 83 C4 08 89 C7 0F B6 46 47 83 F8 08 0F 83 B2 00 00 00 8B 0C 85 80 66 01 01 89 CA C1 EA 10 80 FA 04 0F 82 9D 00 00 00 0F B7 D9 8B 86 E0 00 00 00 85 C0 0F 88 0C 00 00 00 6A 00 68 00 00 52 46 E9 07 00 00 00 6A 00 68 00 00 52 C6 56 E8 2E 45 EB FF 83 C4 0C 50 29 C3 0F BF DB 81 FB 00 20 00 00 0F 8E 05 00 00 00 BB 00 20 00 00 81 FB 00 E0 FF FF 0F 8D 05 00 00 00 BB 00 E0 FF FF D9 86 E0 00 00 00 D9 E1 D8 25 1B 2B 5E 00 D8 C8 D9 86 E8 00 00 00 D8 C8 DE C1 D9 FA 83 EC 04 DB 1C 24 59 81 F9 DC 05 00 00 0F 8D 05 00 00 00 B9 DC 05 00 00 B8 B0 D5 94 00 31 D2 F7 F1 0F AF C3 C1 F8 0D 5A 01 D0 89 C7 89 F8 5F 5E 5B C3 00 00 52 46"
+      },
+      {
+        "address": "0x5B92F5",
+        "original": "77 D2 EF FF",
+        "patched": "47 97 02 00"
+      }
+    ]
+  },
+  "shot-accuracy-perfect": {
+    "about": "TRIAL (2026-11-30, user: make the shot accuracy 'perfect'): the F4 test key's word of the installed exe (State 0xBC3FD0 + 20, ShotAccuracyState) holds the share of the game's aim error kept, in %; 0 = not set, the option's own 50 applies. Writing 1 keeps 1 % of the error (the test key itself cannot go under 10): the shots go where aimed, direction and height. Only valid for an exe built by the patcher with the test keys on (ShotAccuracyDebug).",
+    "bytes": [
+      {
+        "address": "0xBC3FE4",
+        "original": "00 00",
+        "patched": "01 00"
+      }
+    ]
+  },
+  "aim-stick-to-target": {
+    "about": "LIVE PROTOTYPE 2 for issue #82 (2026-11-30). The first one (aim-stick-to-post, a hook on FUN_004B6570 at 0x5B92F4) changed nothing: the kick's direction equals the shot function's argument 3 exactly (36 of 36 shots), so 0x4B6570's result is not the ball's direction. That argument is FUN_00546E20(player, spread base, power) = angle_between_points(ball, (goal line x, [player+0x94])) + error terms: the player's +0x94 is the lateral point of the goal the shot aims at. This hook on 0x546E20's entry (push ecx ; push esi ; mov esi,[esp+0xC], 6 bytes) writes [player+0x94] from the left stick for a player on a pad (+0x47 < 8) with the stick pushed (table 0x1016680 + pad x 4: angle word, amplitude byte >= 4): z = (stick angle relative to the angle to the middle of the goal (angle_to_point 0x496FD0, x = +-13440), clamped to +-45 deg) x 850 / 0x2000, negated for the goal at +x (the aim point z runs opposite to the angle: first try, negated at -x, sent every shot to the wrong side, aim7.log). Cave at 0x5E2A40.",
+    "bytes": [
+      {
+        "address": "0x5E2A40",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 8B 74 24 24 0F B6 46 47 83 F8 08 0F 83 88 00 00 00 8B 0C 85 80 66 01 01 89 CA C1 EA 10 80 FA 04 0F 82 73 00 00 00 0F B7 D9 8B 86 E0 00 00 00 85 C0 0F 88 0C 00 00 00 6A 00 68 00 00 52 46 E9 07 00 00 00 6A 00 68 00 00 52 C6 56 E8 3F 45 EB FF 83 C4 0C 29 C3 0F BF DB 81 FB 00 20 00 00 0F 8E 05 00 00 00 BB 00 20 00 00 81 FB 00 E0 FF FF 0F 8D 05 00 00 00 BB 00 E0 FF FF 69 DB 52 03 00 00 C1 FB 0D 8B 86 E0 00 00 00 85 C0 0F 88 02 00 00 00 F7 DB 89 9E 94 00 00 00 61 51 56 8B 74 24 0C E9 40 43 F6 FF"
+      },
+      {
+        "address": "0x546E20",
+        "original": "51 56 8B 74 24 0C",
+        "patched": "E9 1B BC 09 00 90"
+      }
+    ]
+  },
+  "shot-error-scaled": {
+    "about": "LIVE TEST (2026-11-30, user: 'make the shot accuracy perfect'). The aim returned by FUN_00546E20 (the shot function's direction) is angle_between_points(ball, (goal x, [player+0x94])) +- an error of amplitude sVar3, kept in EDI until 0x5473D9 where the last step draws random_below(sVar3) / FUN_00483F90(sVar3): the accumulated terms are the stat term (99 - shot accuracy) x 16, the per-type spread base (param 2: 0x300 to 0xA00, 4 to 14 degrees), the power, the weak foot, the pressure, the speed of the ball... shot-accuracy-perfect (the patcher's own ShotAccuracy word) left the scatter at 5-8 degrees, this multiplies the amplitude by 0 % for a player on a pad (+0x47 < 8): the shot goes exactly to the aimed point. The multiplier is the imm32 of the imul in the cave (0 = none, 100 = the game's). Replaces 0x5473D9 xor ecx,ecx ; mov cx,[esi+0x28] (6 bytes).",
+    "bytes": [
+      {
+        "address": "0x5E2B00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "80 7E 47 08 73 18 50 51 52 69 FF 00 00 00 00 89 F8 99 B9 64 00 00 00 F7 F9 89 C7 5A 59 58 33 C9 66 8B 4E 28 E9 B6 48 F6 FF"
+      },
+      {
+        "address": "0x5473D9",
+        "original": "33 C9 66 8B 4E 28",
+        "patched": "E9 22 B7 09 00 90"
+      }
+    ]
+  },
+  "aim-manual": {
+    "about": "LIVE TEST: MANUAL AIM (2026-11-30, user: 'if the stick is at 40 degrees the ball MUST go in that direction'). Measured with aim9.log: the game's aim (a point in the goal width, +-850 at most) turns a stick at 45 deg into a ball at about 8 deg (mean gap to the stick 30 deg), by design. At 0x5473D9 (the last step of FUN_00546E20, the shot's direction: EBP = the aimed angle, EDI = the error's amplitude) a human (pad +0x47 < 8) with the stick pushed (table 0x1016680 + pad x 4, amplitude byte >= 4) gets EBP = the stick's angle (the world angle, 0 = +x) and EDI = 1: the shot leaves exactly where the stick points, with no error. Stick released: the game's own aim and error. Replaces xor ecx,ecx ; mov cx,[esi+0x28] (6 bytes).",
+    "bytes": [
+      {
+        "address": "0x5E2B00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "80 7E 47 08 73 23 50 51 52 0F B6 46 47 8B 0C 85 80 66 01 01 89 CA C1 EA 10 80 FA 04 72 08 0F B7 E9 BF 01 00 00 00 5A 59 58 33 C9 66 8B 4E 28 E9 AB 48 F6 FF"
+      },
+      {
+        "address": "0x5473D9",
+        "original": "33 C9 66 8B 4E 28",
+        "patched": "E9 22 B7 09 00 90"
+      }
+    ]
+  },
+  "aim-manual-gain": {
+    "about": "LIVE TEST: MANUAL AIM WITH A GAIN (2026-11-30). aim-manual (the ball exactly in the stick's direction) was 'too sensitive' (user): aim10.log, 25 shots, the ball left at the stick's angle to the 0.0 deg, but a goal 25 m away is only +-9 to 11 deg wide: 2 of 25 reached the goal line inside the posts. Here the stick's angle RELATIVE TO THE GOAL AXIS (angle_to_point 0x496FD0, x = +-13440, z = 0) is multiplied by GAIN % (the imm32 of the imul, at 0x5E2A9E: 35 by default, 40 deg of stick = 14 deg) and added to the axis: EBP = axis + rel x GAIN / 100, EDI = 1 (no error), at 0x5473D9, for a human on a pad (+0x47 < 8) with the stick pushed. 100 = aim-manual, about 20 = the game's own feel. Replaces xor ecx,ecx ; mov cx,[esi+0x28]. Cave 0x5E2A40.",
+    "bytes": [
+      {
+        "address": "0x5E2A40",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "80 7E 47 08 0F 83 70 00 00 00 50 51 52 53 0F B6 46 47 8B 0C 85 80 66 01 01 89 CA C1 EA 10 80 FA 04 0F 82 4F 00 00 00 0F B7 D9 8B 86 E0 00 00 00 85 C0 0F 88 0C 00 00 00 6A 00 68 00 00 52 46 E9 07 00 00 00 6A 00 68 00 00 52 C6 56 E8 3F 45 EB FF 83 C4 0C 0F B7 C8 29 CB 0F BF DB 69 DB 23 00 00 00 BF 64 00 00 00 89 D8 99 F7 FF 01 C8 0F B7 E8 BF 01 00 00 00 5B 5A 59 58 33 C9 66 8B 4E 28 E9 1A 49 F6 FF"
+      },
+      {
+        "address": "0x5473D9",
+        "original": "33 C9 66 8B 4E 28",
+        "patched": "E9 62 B6 09 00 90"
+      }
+    ]
   }
 }
