@@ -873,4 +873,39 @@
   <data name="Hook.ManualShots" xml:space="preserve">
     <value>manual shots</value>
   </data>
+  <data name="Preset.Export" xml:space="preserve">
+    <value>Export settings…</value>
+  </data>
+  <data name="Preset.Import" xml:space="preserve">
+    <value>Import settings…</value>
+  </data>
+  <data name="Preset.ShareHint" xml:space="preserve">
+    <value>Share your gameplay options as a file, or load the file of someone else. The display, the intro, the physics mod and the game speed are not part of it.</value>
+  </data>
+  <data name="Dialog.SettingsFilter" xml:space="preserve">
+    <value>Settings (*.ini)|*.ini|All files (*.*)|*.*</value>
+  </data>
+  <data name="Dialog.ExportTitle" xml:space="preserve">
+    <value>Export the gameplay settings</value>
+  </data>
+  <data name="Dialog.ImportTitle" xml:space="preserve">
+    <value>Import gameplay settings</value>
+  </data>
+  <data name="Log.SettingsExported" xml:space="preserve">
+    <value>Settings saved to {0}.</value>
+  </data>
+  <data name="Log.SettingsImported" xml:space="preserve">
+    <value>Settings read from {0} ({1} options). They are only loaded in the window: click Apply to write them to the game.</value>
+  </data>
+  <data name="Log.SettingsImportSkipped" xml:space="preserve">
+    <value>{0} lines of the file had a bad value and took their default.</value>
+  </data>
+  <data name="Msg.SettingsImported" xml:space="preserve">
+    <value>The settings are loaded in the window.
+
+Nothing is written to the game yet: check them in the pages on the left, then click Apply.</value>
+  </data>
+  <data name="Msg.SettingsBadFile" xml:space="preserve">
+    <value>{0} is not a PES6 Patcher settings file.</value>
+  </data>
 </root>

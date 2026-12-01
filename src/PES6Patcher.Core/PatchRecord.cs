@@ -36,13 +36,7 @@ public static class PatchRecord
 		try
 		{
 			if (!File.Exists(game.PatchRecordFile) || !File.Exists(game.Exe)) return null;
-			var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-			foreach (string line in File.ReadAllLines(game.PatchRecordFile, TextFiles.Ascii))
-			{
-				int equals = line.IndexOf('=');
-				if (line.TrimStart().StartsWith(';') || equals <= 0) continue;
-				values[line[..equals].Trim()] = line[(equals + 1)..].Trim();
-			}
+			var values = ReadValues(game.PatchRecordFile);
 			if (!values.TryGetValue(HashKey, out var hash) || !hash.Equals(Sha256(File.ReadAllBytes(game.Exe)), StringComparison.OrdinalIgnoreCase))
 				return null;
 			var arguments = new object?[Parameters.Length];
@@ -59,6 +53,67 @@ public static class PatchRecord
 		{
 			return null;
 		}
+	}
+
+	/// <summary>The settings that belong to the user's own machine or files (screen, game speed, physics mod, intro): not shared.</summary>
+	private static readonly HashSet<string> Personal = new(StringComparer.OrdinalIgnoreCase)
+	{
+		nameof(InstallSettings.Width), nameof(InstallSettings.Height), nameof(InstallSettings.BorderlessWindow), nameof(InstallSettings.Display),
+		nameof(InstallSettings.Speed), nameof(InstallSettings.PhysicsMod), nameof(InstallSettings.SkipIntro),
+	};
+
+	/// <summary>Saves the gameplay settings to a file to share (the same "Name=value" lines, without the exe hash and the personal settings).</summary>
+	public static void Export(string path, InstallSettings settings)
+	{
+		var text = new StringBuilder();
+		text.AppendLine("; PES6 Patcher: shared gameplay settings (load them with Import settings)");
+		foreach (var p in Parameters.Where(p => !Personal.Contains(p.Name!)))
+		{
+			object? value = typeof(InstallSettings).GetProperty(p.Name!)!.GetValue(settings);
+			text.AppendLine($"{p.Name}={(value is IFormattable f ? f.ToString(null, CultureInfo.InvariantCulture) : value)}");
+		}
+		File.WriteAllText(path, text.ToString(), TextFiles.Ascii);
+	}
+
+	/// <summary>
+	/// <paramref name="current"/> with the gameplay settings of a shared file: the personal settings stay as they are, an option the file
+	/// does not give (a file from an older version) or gives a bad value for takes its default. <c>Read</c> counts the options read,
+	/// <c>Skipped</c> the lines with a bad value. A file with no known option is not a settings file: <see cref="InvalidDataException"/>.
+	/// </summary>
+	public static (InstallSettings Settings, int Read, int Skipped) Import(string path, InstallSettings current)
+	{
+		var values = ReadValues(path);
+		var arguments = new object?[Parameters.Length];
+		int read = 0, skipped = 0;
+		for (int i = 0; i < Parameters.Length; i++)
+		{
+			var p = Parameters[i];
+			if (Personal.Contains(p.Name!)) arguments[i] = typeof(InstallSettings).GetProperty(p.Name!)!.GetValue(current);
+			else
+			{
+				bool given = values.TryGetValue(p.Name!, out var text);
+				if (given && Parse(text!, p.ParameterType) is (true, var value)) { arguments[i] = value; read++; }
+				else
+				{
+					if (given) skipped++;
+					arguments[i] = p.DefaultValue;
+				}
+			}
+		}
+		if (read == 0) throw new InvalidDataException(path);
+		return ((InstallSettings)Activator.CreateInstance(typeof(InstallSettings), arguments)!, read, skipped);
+	}
+
+	private static Dictionary<string, string> ReadValues(string path)
+	{
+		var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		foreach (string line in File.ReadAllLines(path, TextFiles.Ascii))
+		{
+			int equals = line.IndexOf('=');
+			if (line.TrimStart().StartsWith(';') || equals <= 0) continue;
+			values[line[..equals].Trim()] = line[(equals + 1)..].Trim();
+		}
+		return values;
 	}
 
 	public static void Delete(GameInstall game)

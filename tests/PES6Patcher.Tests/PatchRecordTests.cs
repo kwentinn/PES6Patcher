@@ -1,3 +1,4 @@
+using PES6Patcher.Core.Patching;
 using PES6Patcher.Core;
 
 namespace PES6Patcher.Tests;
@@ -44,4 +45,45 @@ public class PatchRecordTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+	[Fact]
+	public void Shared_settings_carry_the_gameplay_options_and_leave_the_personal_ones()
+	{
+		string folder = Directory.CreateTempSubdirectory("pes6patcher-").FullName;
+		try
+		{
+			string file = Path.Combine(folder, "shared.ini");
+			var shared = new InstallSettings(1920, 1080, true, true, 0.8, CloseDribble: true, FreeKick: true, FreeKickWeight: 70, ShotAccuracy: 40,
+				StickDeadZone: 8, PassLead: 60, SkipIntro: true, PhysicsMod: true);
+			PatchRecord.Export(file, shared);
+			string text = File.ReadAllText(file);
+			Assert.Contains("FreeKickWeight=70", text);
+			Assert.DoesNotContain("Width", text);
+			Assert.DoesNotContain("\nSpeed=", text);
+			Assert.DoesNotContain("ExeSha256", text);
+
+			var mine = new InstallSettings(2560, 1440, false, false, 1.2, SkipIntro: false, PhysicsMod: false, Headers: 60);
+			var (loaded, read, skipped) = PatchRecord.Import(file, mine);
+			Assert.Equal(mine.Width, loaded.Width);                          // personal settings stay
+			Assert.Equal(mine.Speed, loaded.Speed);
+			Assert.Equal(mine.PhysicsMod, loaded.PhysicsMod);
+			Assert.Equal(mine.SkipIntro, loaded.SkipIntro);
+			Assert.Equal(shared with { Width = 2560, Height = 1440, BorderlessWindow = false, Speed = 1.2, SkipIntro = false, PhysicsMod = false }, loaded);
+			Assert.Equal(100, loaded.Headers);                               // not in the file (or at its default): the default, not my 60
+			Assert.True(read > 0);
+			Assert.Equal(0, skipped);
+
+			File.WriteAllText(file, text.Replace("FreeKickWeight=70", "FreeKickWeight=x"));   // a bad value takes its default and is counted
+			var (bad, _, badCount) = PatchRecord.Import(file, mine);
+			Assert.Equal(PatchOptions.DefaultFreeKickWeight, bad.FreeKickWeight);
+			Assert.Equal(1, badCount);
+
+			File.WriteAllText(file, "hello");                                // not a settings file
+			Assert.Throws<InvalidDataException>(() => PatchRecord.Import(file, mine));
+		}
+		finally
+		{
+			Directory.Delete(folder, recursive: true);
+		}
+	}
 }

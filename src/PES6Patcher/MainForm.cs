@@ -212,6 +212,8 @@ private readonly CheckBox _offBallPace = new() { Text = Loc.T("Gameplay.OffBallP
     private readonly NumericUpDown _speed = new() { Minimum = 0.5m, Maximum = 1.5m, Increment = 0.05m, DecimalPlaces = 2, Value = 1.0m, Width = 70 };
     private readonly Button _apply = new() { Text = Loc.T("Action.Apply"), AutoSize = true };
     private readonly Button _restore = new() { Text = Loc.T("Action.Restore"), AutoSize = true };
+    private readonly Button _exportSettings = new() { Text = Loc.T("Preset.Export"), AutoSize = true };
+    private readonly Button _importSettings = new() { Text = Loc.T("Preset.Import"), AutoSize = true };
     private readonly TextBox _log = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill };
     private bool _exeReady;
 
@@ -296,6 +298,8 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         _physicsCredit.LinkClicked += (_, _) => Process.Start(new ProcessStartInfo(PhysicsMod.Url) { UseShellExecute = true });
         _apply.Click += (_, _) => Run(game => Installer.Apply(game, CurrentSettings(), Log));
         _restore.Click += (_, _) => Run(game => Installer.Restore(game, Log));
+        _exportSettings.Click += (_, _) => ExportSettings();
+        _importSettings.Click += (_, _) => ImportSettings();
 
         var header = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 4, Margin = new Padding(0) };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -329,7 +333,9 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         }))]);
         var profile = Page("Section.Profile",
             new Label { Text = Loc.T("Preset.Hint"), AutoSize = true, MaximumSize = new Size(620, 0), ForeColor = Mut, Margin = new Padding(3, 0, 3, 8) },
-            presetCards, _presetInfo, _showDetails, _checkAll);
+            presetCards, _presetInfo, _showDetails, _checkAll,
+            new Label { Text = Loc.T("Preset.ShareHint"), AutoSize = true, MaximumSize = new Size(620, 0), ForeColor = Mut, Margin = new Padding(3, 12, 3, 4) },
+            Flow(_exportSettings, _importSettings));
         var dribble = Page("Gameplay.Theme.Dribble",
             Flow(_freeDirection, Info("FreeDirection")),
             Flow(_stickDeadZone, Info("StickDeadZone"), _stickDeadZonePercent, LabelText(Loc.T("Gameplay.StickDeadZonePercent"))),
@@ -655,6 +661,53 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         try { ShowSettings(GameplayPresets.Apply(CurrentSettings(), preset)); }
         finally { _applyingPreset = false; }
         UpdatePreset(preset);
+    }
+
+    /// <summary>Saves the gameplay options to a file the user chooses, to share them.</summary>
+    private void ExportSettings()
+    {
+        using var dialog = new SaveFileDialog { Title = Loc.T("Dialog.ExportTitle"), Filter = Loc.T("Dialog.SettingsFilter"), FileName = "PES6Patcher-settings.ini", DefaultExt = "ini" };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            PatchRecord.Export(dialog.FileName, CurrentSettings());
+            Log(Loc.T("Log.SettingsExported", dialog.FileName));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log(Loc.T("Log.Error", ex.Message));
+            MessageBox.Show(this, ex.Message, "PES6 Patcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    /// <summary>Loads the gameplay options of a shared file into the window. Nothing is written to the game until Apply.</summary>
+    private void ImportSettings()
+    {
+        using var dialog = new OpenFileDialog { Title = Loc.T("Dialog.ImportTitle"), Filter = Loc.T("Dialog.SettingsFilter") };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        try
+        {
+            var (settings, read, skipped) = PatchRecord.Import(dialog.FileName, CurrentSettings());
+            _applyingPreset = true;
+            try { ShowSettings(settings); }
+            finally { _applyingPreset = false; }
+            UpdatePreset();
+            Log(Loc.T("Log.SettingsImported", dialog.FileName, read));
+            if (skipped > 0) Log(Loc.T("Log.SettingsImportSkipped", skipped));
+            ShowLog(true);
+            MessageBox.Show(this, Loc.T("Msg.SettingsImported"), "PES6 Patcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (InvalidDataException)
+        {
+            string message = Loc.T("Msg.SettingsBadFile", Path.GetFileName(dialog.FileName));
+            Log(message);
+            MessageBox.Show(this, message, "PES6 Patcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log(Loc.T("Log.Error", ex.Message));
+            MessageBox.Show(this, ex.Message, "PES6 Patcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     /// <summary>Selects the preset the options match (<paramref name="applied"/>: the one just applied), or none for custom options.</summary>
