@@ -95,3 +95,5 @@ f,648200,formation_base_target,"base target of a player from his formation cell 
 f,657C50,role_adjust_defenders,"base target adjustment for roles 1-3, 6, 7: z * 0.8 (0xB8AE88) then by zone +0x20D 0-3 pulled towards 0 and towards the ball z (10 to 20 percent), x towards the offside line"
 f,657F50,role_adjust_fullbacks,"base target adjustment for roles 8, 9, 0xF, 0x10: z pulled towards 0 by zone +0x20D (10 percent zones 0-2, 20 percent zone 3, 40 percent zones 4 and 5) then towards the ball z (10 to 20 percent); x towards the offside line"
 d,3BCDCD0,team_ball_z,"two floats per camp: ball z (or carrier z plus offset) as seen by the formation code; 0x3BCDCC8 holds the matching x"
+f,488D50,direction_8_way,"player direction rounded to 45 degrees: (angle + 0x1000) & 0xE000; while running (+0x16 = 2) takes +0x2C / +0x2E / +0x30 by phase +0x18; 40 callers"
+f,4B3010,touch_direction,"thunk to protected 0x44AA4D; readable side: while running (+0x16 = 2) returns +0x2C unrounded, else (+0x26 + 0x1000) & 0xE000; 37 callers incl. the dribble touch 0x5ADA90"

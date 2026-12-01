@@ -509,6 +509,27 @@
       { "address": "0x4E30E5", "original": "A0", "patched": "82" }
     ]
   },
+  "agility-stride2": {
+    "about": "2026-12-01, #74, ON TOP of agility-stride (apply it first). The user asked for a faster dribble after trying agility-stride with the pad. Region 2 of the stride playback speed (s > 80 up to 130) is (s + 800) x 0.00125; the 800 becomes 900 in both stride functions (0x4DD5A9 in 0x4DCBB0, 0x4E30F2 in 0x4E3040): +0.125 on the speed, dribble 75 / agility 60 (s = 118) goes 1.15 -> 1.27. Not continuous above 130 (region 3 unchanged: 1.29 at 130, 1.26 at 131). Unknown: whether the faster animation also changes the running speed.",
+    "bytes": [
+      { "address": "0x4DD5A9", "original": "20 03 00 00", "patched": "84 03 00 00" },
+      { "address": "0x4E30F2", "original": "20 03 00 00", "patched": "84 03 00 00" }
+    ]
+  },
+  "agility-stride3": {
+    "about": "2026-12-01, #74, ON TOP of agility-stride2 (apply agility-stride then agility-stride2 first). The user asked for a faster dribble again. The 900 of (s + 900) x 0.00125 becomes 1000 (0x4DD5A9, 0x4E30F2): dribble 75 / agility 60 (s = 118) goes 1.27 -> 1.40; 1.25 at s = 0. Above s = 130 the formula is unchanged (1.26 at 131), so the best players are now slower than the average ones. Unknown: whether the faster animation also changes the running speed.",
+    "bytes": [
+      { "address": "0x4DD5A9", "original": "84 03 00 00", "patched": "E8 03 00 00" },
+      { "address": "0x4E30F2", "original": "84 03 00 00", "patched": "E8 03 00 00" }
+    ]
+  },
+  "carrier-turn-game": {
+    "about": "2026-12-01, #58. Puts the carrier turn step back to the game's 1.4 degrees (0x100 per frame) in the running game when the installed exe has the patcher's CarrierTurn at 22 degrees (0xFA5): push 100h at 0x4C2088 and add ecx,100h at 0x4C25C9. To tell whether the player steps on the ball (Messi turning on the spot with close dribbling at 125 %) because the carrier follows the ball too fast, or because of the shortened touches alone. Original bytes here are the installed exe's, not the game's.",
+    "bytes": [
+      { "address": "0x4C2089", "original": "A5 0F 00 00", "patched": "00 01 00 00" },
+      { "address": "0x4C25CB", "original": "A5 0F 00 00", "patched": "00 01 00 00" }
+    ]
+  },
   "central-wider": {
     "about": "NO MEASURABLE EFFECT ON THE CROWD (A/B 2026-11-28, one match, 6 x 90 s per arm, hook covers only modes 8 and 36: central box 6.15 -> 6.31 players, width ranks unchanged; targets widened +13 to +18 percent on the covered modes only, the marking mode 39 = 36 percent of the defenders time and the cover mode 53 are not covered). Prototype 2026-11-28 (vault: Ligne dÃ©fensive, section Qui centre les cibles). Measured: the 10 outfield players ranked by width are 1 to 2.5 m too close to the axis from rank 3 on (ranks 1-2 right), central box 35 % too full. After the role routine of base_target_defending (0x642E67) and base_target_attacking (0x64261C), the base target z (0x3BCDCC0) of roles <= 7, 10-21 and >= 0x21 (not the fullbacks 8-9 nor the wide midfielders 22-28) is multiplied by K = 1.2 (float at 0x5E2A3C). Cave 0x5E2A00 (64 bytes, free in the installed exe of 2026-11-26): re-calls 0x47F8D0 with the player, then scales. Calls on the stack: [esp+4] = player.",
     "bytes": [
@@ -789,6 +810,31 @@
         "address": "0x4138A6",
         "original": "5F",
         "patched": "4B"
+      }
+    ]
+  },
+  "curl-bounce-weaker": {
+    "about": "LIVE PROTOTYPE (2026-12-01, user: more curl on free kicks and wrapped shots, Roberto Carlos / Henry, issues #90 and #13). The ball's curl (+0x6A, copied to the flight block +0x144C) is the radius of an arc (the heading turns by speed*dt*2048 / (curl*0x7000) per frame, 0x475944), so a smaller value is a tighter curve. Each frame the ball is in contact with the ground in the flight code (0x475D80: add word [ebx],0x40) adds 0x40 to it, and a kick starts with 1 to 4 such frames (measured: flight curl 263-302 for a brushed free kick whose curl was 46-71): the curve is about 2.5 times weaker than the value the game wrote. The increment goes from 0x40 to 0x0C (0x10 first, then a bit more curve asked by the user): the brushed free kicks end at about 95 (about 6 m of curve at 29 m instead of 1.5-2 m, estimated), the speed is untouched. It also weakens less at every real bounce.",
+    "bytes": [
+      {
+        "address": "0x475D83",
+        "original": "40",
+        "patched": "0C"
+      }
+    ]
+  },
+  "free-kick-power": {
+    "about": "LIVE PROTOTYPE (2026-12-01, user: Roberto Carlos has 98 shot power, his free kick must leave very hard; issue #90). Redirects the kick call of the shot function (0x5BBC9A, which goes to the installed ShotAccuracy cave at 0x4137A0) to a cave at 0x5E2A00: when the set piece flag (0xBC3FC4, raised by the shot power hook for free kicks and the like) is up, the speed argument [esp+0xC] is multiplied by max(100, shot power stat + 22) / 100 (shot power +0x11 of the shooter's stats, 98 gives 120 %: a free kick measured at 31 000 leaves at about 37 000, the super shot's speed), then jumps to the original target. Depends on the installed settings (ShotAccuracy hook at 0x5BBC9A going to 0x4137A0).",
+    "bytes": [
+      {
+        "address": "0x5E2A00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "80 3D C4 3F BC 00 00 74 3B 8B 54 24 04 0F B6 42 12 C1 E0 05 0F B6 52 11 03 C2 69 C0 48 03 00 00 0F B6 80 B9 F5 BC 03 83 E0 7F 83 C0 16 83 F8 64 7D 03 6A 64 58 0F AF 44 24 0C 99 6A 64 59 F7 F9 89 44 24 0C E9 57 0D E3 FF"
+      },
+      {
+        "address": "0x5BBC9A",
+        "original": "E8 01 7B E5 FF",
+        "patched": "E8 61 6D 02 00"
       }
     ]
   }

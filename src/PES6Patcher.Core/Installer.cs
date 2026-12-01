@@ -34,6 +34,9 @@ namespace PES6Patcher.Core;
 /// <param name="SprintTurnDebug">Test key: F7 in a match changes the sprint turn maximum.</param>
 /// <param name="Tackle">Pressing challenge reach, in % of the game's (100 = unchanged).</param>
 /// <param name="TackleAi">With <paramref name="Tackle"/>, the pressing challenge reach of the AI's teams, in % of the game's (100 = the game's).</param>
+/// <param name="StrongerCurve">Stronger curl: a curled ball (brushed free kick, wrapped shot) keeps more of its curve on the ground, so it bends about 2.5 times more.</param>
+/// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
+/// <param name="StrideWindow">Quicker strides with the ball: the stick is read again sooner after a touch (the ball carrier touches the ball and changes direction more often).</param>
 /// <param name="TackleDebug">Test key: F8 in a match changes the challenge reach.</param>
 /// <param name="CloseDribbleStrength">With close dribbling, how much the touches are shortened, in % of the first version's reduction.</param>
 /// <param name="CloseDribbleStrengthDebug">Test key: F10 in a match changes the close dribbling strength.</param>
@@ -122,7 +125,10 @@ public sealed record InstallSettings(
     int LoftedHeight = PatchOptions.DefaultLoftedHeight,
     int LoftedSpin = PatchOptions.DefaultLoftedSpin,
     int ManualShots = 0,
-    int TackleAi = 100
+    int TackleAi = 100,
+    bool StrideWindow = false,
+    bool StrongerCurve = false,
+    bool FreeKickPower = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -172,6 +178,9 @@ public static class Installer
         bool ballPush = settings.Gameplay && settings.BallPush;
         int manualShots = settings.Gameplay ? settings.ManualShots : 0;
         int tackleAi = tackle != 100 ? settings.TackleAi : 100;
+        bool strideWindow = settings.Gameplay && settings.StrideWindow;
+        bool strongerCurve = settings.Gameplay && settings.StrongerCurve;
+        bool freeKickPower = settings.Gameplay && settings.FreeKickPower;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -208,6 +217,9 @@ public static class Installer
             || crossGauge
             || passAccuracy
             || loftedThrough
+            || strideWindow
+            || strongerCurve
+            || freeKickPower
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -270,7 +282,10 @@ public static class Installer
                         fullbackWidth,
                         markingWidth,
                         manualShots,
-                        tackleAi
+                        tackleAi,
+                        strideWindow,
+                        strongerCurve,
+                        freeKickPower
                     )
                 )
                 : original;
@@ -340,6 +355,12 @@ public static class Installer
             log(Loc.T("Log.Tackle", tackle));
         if (tackleAi != 100)
             log(Loc.T("Log.TackleAi", tackleAi));
+        if (strideWindow)
+            log(Loc.T("Log.StrideWindow"));
+        if (strongerCurve)
+            log(Loc.T("Log.StrongerCurve"));
+        if (freeKickPower)
+            log(Loc.T("Log.FreeKickPower"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

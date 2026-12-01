@@ -914,4 +914,40 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Log.TackleAi" xml:space="preserve">
     <value>Tacle au pressing : un joueur des équipes de l'IA qui presse tente de prendre le ballon à {0} % de la distance du jeu.</value>
   </data>
+  <data name="Gameplay.StrideWindow" xml:space="preserve">
+    <value>Changements de direction plus rapides avec le ballon (le stick est relu plus tôt après une touche)</value>
+  </data>
+  <data name="Hook.StrideWindow" xml:space="preserve">
+    <value>foulées plus rapides avec le ballon</value>
+  </data>
+  <data name="Log.StrideWindow" xml:space="preserve">
+    <value>Foulées plus rapides avec le ballon : le stick est relu plus tôt après chaque touche (23 − stat / 5 images au lieu de 17 − stat / 10).</value>
+  </data>
+  <data name="Info.StrideWindow" xml:space="preserve">
+    <value>Le jeu ne relit le stick qu'après un certain nombre d'images depuis la dernière touche, puis une foulée doit finir avant que le joueur suive une nouvelle direction. Cette option raccourcit l'attente, davantage pour les joueurs peu agiles : le porteur touche le ballon et change de direction plus souvent. Tous les joueurs, humains et ordinateur.</value>
+  </data>
+  <data name="Hook.StrongerCurve" xml:space="preserve">
+    <value>effet plus marqué</value>
+  </data>
+  <data name="Gameplay.StrongerCurve" xml:space="preserve">
+    <value>Effet plus marqué sur les coups francs et les frappes enroulées</value>
+  </data>
+  <data name="Log.FreeKickPower" xml:space="preserve">
+    <value>Puissance des coups francs : un coup franc part à max(100, puissance de frappe + 22) % de la vitesse du jeu (120 % à 98 de puissance de frappe, celle du jeu à 78 et en dessous).</value>
+  </data>
+  <data name="Log.StrongerCurve" xml:space="preserve">
+    <value>Effet plus marqué : un ballon enroulé perd sa courbe à 19 % du rythme du jeu à chaque image de contact avec le sol, donc il courbe environ 2,5 fois plus (un coup franc brossé : environ 6 m à 29 m au lieu de 1,5 à 2).</value>
+  </data>
+  <data name="Info.FreeKickPower" xml:space="preserve">
+    <value>La vitesse d'un coup franc est multipliée par max(100, puissance de frappe + 22) / 100 : 120 % pour un tireur à 98 de puissance de frappe (un coup franc parti à 31 000 part alors vers 37 000, la vitesse de la super frappe), rien à 78 et en dessous. La jauge et la visée ne changent pas. Les crochets de tir sont ajoutés avec elle. Coups francs des humains et de l'ordinateur.</value>
+  </data>
+  <data name="Gameplay.FreeKickPower" xml:space="preserve">
+    <value>Coups francs plus puissants pour les bons tireurs (120 % à 98 de puissance de frappe)</value>
+  </data>
+  <data name="Info.StrongerCurve" xml:space="preserve">
+    <value>Le jeu courbe un ballon enroulé le long d'un arc, mais affaiblit cet arc à chaque image où le ballon touche le sol, et une frappe en compte une à quatre au départ : un coup franc brossé finit avec une courbe environ 2,5 fois plus faible que celle calculée par le jeu. Cette option ramène cette perte à 19 % de celle du jeu. La vitesse ne change pas ; le côté de la courbe suit toujours le stick et le pied. Tous les ballons enroulés, humains et ordinateur.</value>
+  </data>
+  <data name="Hook.FreeKickPower" xml:space="preserve">
+    <value>puissance des coups francs</value>
+  </data>
 </root>

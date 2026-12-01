@@ -36,6 +36,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="SprintTurnDebug">Test key: F7 in game changes <paramref name="SprintTurn"/> by 15 degrees and shows it (through Kitserver).</param>
 /// <param name="Tackle">Pressing challenge reach: how far from the ball a pressing player tries to win it, in % of the game's (100 = unchanged).</param>
 /// <param name="TackleAi">With <paramref name="Tackle"/>, the pressing challenge reach of the AI's teams, in % of the game's (100 = the game's, the default): the players' teams keep <paramref name="Tackle"/>.</param>
+/// <param name="StrideWindow">Quicker strides with the ball: the wait since the last touch before the carrier's next dribbling stride (which reads the stick) goes from 17 - stat / 10 to 23 - stat / 5 frames.</param>
 /// <param name="TackleDebug">Test key: F8 in game changes <paramref name="Tackle"/> by 20 % (back to 100 % after the maximum) and shows it (through Kitserver).</param>
 /// <param name="AccelerationGap">Acceleration gap between players: the acceleration stat weighs twice as much on the time to reach a speed.</param>
 /// <param name="CloseDribbleStrength">With <paramref name="CloseDribble"/>, how much the touches are shortened, in % of the first version's reduction.</param>
@@ -44,6 +45,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="ForwardRuns">The forwards (roles 24 and over) can be picked as the runner of the run beyond the last line (mode 0x0F, one runner a side), which the game never gave them: more runs into the box for crosses.</param>
 /// <param name="BallPush">R1 pressed three times, or the right stick pushed to the edge while a human team's player runs, sends his next touch further ahead (right stick: toward the stick, 20 degrees at most from his running direction).</param>
 /// <param name="ManualShots">Manual shots: a human's shot goes where the left stick points, the angle of the stick from the goal axis times this gain in % (0 = off, the game's own aim).</param>
+/// <param name="StrongerCurve">Stronger curl: a curled ball (a brushed free kick, a wrapped shot) loses its curve at each frame of ground contact at 19 % of the game's rate, so it bends about 2.5 times more.</param>
+/// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98 shot power); it needs the shot hooks, which tell set pieces from other shots.</param>
 /// <param name="ShotGaugeSpeed">Speed at which the shot gauge (the game's own, 0 to 0x80 in about 0.25 s) fills, in % of the game's (100 = unchanged): a slower gauge leaves more time to dose a shot.</param>
 /// <param name="PassAccuracy">The direction error of a ground pass follows the passer's short pass accuracy (long pass for L1 + triangle): neutral at 80, much smaller above, much larger below; L1 + triangle also gets a distance error from the long pass accuracy.</param>
 /// <param name="LoftedThrough">L1 + triangle: its point stays before the goal area and inside the touchline, it leaves slower and a little higher, with a little more backspin.</param>
@@ -65,13 +68,13 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
 	/// accuracy) applies, in % (100 = the first version's touches for the best dribblers): default (tested in game) and limits.
 	/// </summary>
-	public const int DefaultCloseDribbleStrength = 125, MinCloseDribbleStrength = 50, MaxCloseDribbleStrength = 200;   // above 200 %, the touches are too short: the player treads on the ball
+	public const int DefaultCloseDribbleStrength = 110, MinCloseDribbleStrength = 50, MaxCloseDribbleStrength = 200;   // tuned in game (#58): at 125 % the player treads on the ball when turning on the spot, 100 % felt less good; above 200 % the touches are too short
 
 	/// <summary>
 	/// Carrier turn rate, in degrees per frame (the game's: 1.4): default (22, about 16 times the game's: tested in game) and limits.
@@ -236,6 +239,15 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The manual shots can be added (the aim function's last step, the angle-to-point function and the stick table are found).</summary>
 	public bool ManualShots { get; init; }
 
+	/// <summary>The delay before the ball carrier's next dribbling stride can be shortened (the stride gate's two immediates are found).</summary>
+	public bool StrideWindow { get; init; }
+
+	/// <summary>The curl step of the ball's flight can be lowered (its signature is found).</summary>
+	public bool StrongerCurve { get; init; }
+
+	/// <summary>The free kick power can be raised (the shot sites are found).</summary>
+	public bool FreeKickPower { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -250,7 +262,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats;
+	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -297,6 +309,9 @@ public static class ExePatcher
 				PassLead = ExeLocator.LocatePassLead(exe) != null,
 				StickDeadZone = ExeLocator.LocateStickDeadZone(exe) != null,
 				CarrierTurn = ExeLocator.LocateCarrierTurn(exe) != null,
+				StrideWindow = ExeLocator.LocateStrideWindow(exe) != null,
+				StrongerCurve = ExeLocator.LocateCurve(exe) != null,
+				FreeKickPower = shot != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -484,7 +499,7 @@ public static class ExePatcher
 		}
 
 		// free kicks: heavier ball after a free kick shot; its state lives in the end of .rdata
-		bool shots = options.ShotPower < 100 || options.ShotAccuracy < 100;
+		bool shots = options.ShotPower < 100 || options.ShotAccuracy < 100 || options.FreeKickPower;   // the free kick power needs the set piece flag these hooks write
 		bool headers = options.Headers < 100;
 		bool superShot = options.SuperShot > 0;
 		bool tackle = options.Tackle != 100;
@@ -567,6 +582,7 @@ public static class ExePatcher
 			image.MakeWritable(image.SectionOf(shot!.HumanScores)!);
 		}
 		// shot accuracy: the random gap in direction and height reduced, for human teams, set pieces excepted
+		int kickTarget = shot?.KickEntry ?? 0;   // where the shot function's kick call goes, for the hooks chained on it
 		if (options.ShotAccuracy < 100)
 		{
 			var testKeys = accuracyKey ? freeKick : null;
@@ -575,6 +591,17 @@ public static class ExePatcher
 			accuracy = CodeCaves.ShotAccuracy(Cave(accuracy.CaveBytes.Length), shot!, options.ShotAccuracy, testKeys, options.LobPower);
 			plan.Add((accuracy.Cave, accuracy.CaveBytes));
 			plan.Add((accuracy.Entry, accuracy.EntryBytes));
+			kickTarget = accuracy.Cave;
+		}
+
+		// free kick power: set piece shots leave faster for a strong shooter; chained on the kick call, before the accuracy cave
+		if (options.FreeKickPower)
+		{
+			if (shot == null) throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.FreeKickPower"), 0)]);
+			var power = CodeCaves.FreeKickPower(0, shot, kickTarget);
+			power = CodeCaves.FreeKickPower(Cave(power.CaveBytes.Length), shot, kickTarget);
+			plan.Add((power.Cave, power.CaveBytes));
+			plan.Add((power.Entry, power.EntryBytes));
 		}
 
 		// team spread: targets of the players placing themselves moved away from their team's centre, across the pitch
@@ -665,6 +692,21 @@ public static class ExePatcher
 			byte[] step = BitConverter.GetBytes(CodeCaves.CarrierTurnStep(options.CarrierTurn));
 			plan.Add((sites.First, step));
 			plan.Add((sites.Second, step));
+		}
+
+		// quicker strides with the ball: the wait before the next dribbling stride (the one that reads the stick) is shortened
+		if (options.StrideWindow)
+		{
+			var sites = ExeLocator.LocateStrideWindow(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.StrideWindow"), 0)]);
+			plan.Add((sites.Shift, [CodeCaves.StrideWindowShift]));
+			plan.Add((sites.Base, [CodeCaves.StrideWindowBase]));
+		}
+
+		// stronger curl: a curled ball keeps more of its curve at its first frames on the ground (see CodeCaves.CurveStep)
+		if (options.StrongerCurve)
+		{
+			var step = ExeLocator.LocateCurve(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.StrongerCurve"), 0)]);
+			plan.Add((step, [CodeCaves.CurveStep]));
 		}
 
 		// acceleration gap: the acceleration stat's part of every acceleration time is divided by 5 instead of 10 (x 2; x 4

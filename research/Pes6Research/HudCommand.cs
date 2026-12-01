@@ -14,12 +14,13 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideAgility] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideAgility] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
                                 "                                                 -GuideShotTypes: one shot gesture per step (implies -Calls), same log as -GuidePassTypes plus one SHOT line per call of the shot function 0x5B9130 (return address = which shot type, phase +0x18);\n" +
                                 "                                                 -GuideFreeKicks / -GuidePenalties / -GuideCorners: -GuideShotTypes for the training mode's free kicks, penalties or corners (one at a time); -GuideFirstTime: first-time shots on a received pass (types 0x18 / 0x1B);\n" +
+                                "                                                 -GuideCurl: two free kicks and two wrapped shots (short), each kick logs the ball's curl +0x6A, side +0x6C and spin +0x74 and, 100 ms later, the flight copy (+0x144C, +0x144E, +0x1440);\n" +
                                 "                                                 -GuideAgility: blind A/B by feel of the reaction and agility memory patches (react-window, agility-window, agility-stride), toggled by the guide;\n" +
                                 "                                                 -At X,Y puts the overlay at those screen coordinates (a second screen, say), -Beside just to the right of the game window, -Size W,H sets its size (640,560 by default);\n" +
                                 "                                                 -Calls attaches the debugger to the ball kick function 0x478020 and adds the Ctrl+K page: every call with its callers";
@@ -36,7 +37,8 @@ static class HudCommand
         if (at != null) { var a = at.Split(','); HudForm.At = new Point(int.Parse(a[0]), int.Parse(a[1])); }
         if (size != null) { var z = size.Split(','); HudForm.OverlaySize = new Size(int.Parse(z[0]), int.Parse(z[1])); }
         var every = o.Int("Every", 15);
-        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : o.Flag("GuideSuper") ? "super" : o.Flag("GuideAim") ? "aim" : null;
+        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : o.Flag("GuideSuper") ? "super" : o.Flag("GuideAim") ? "aim" : o.Flag("GuideCurl") ? "curl" : null;
+        HudTracker.LogBallEffect = setPiece == "curl";
         var guideShotTypes = o.Flag("GuideShotTypes") || setPiece != null;
         var guidePassTypes = o.Flag("GuidePassTypes") || guideShotTypes;
         var calls = o.Flag("Calls") || guidePassTypes;   // the kick's return address tells which code path the pass took
@@ -309,9 +311,31 @@ sealed class HudTracker
         return $"{BitConverter.ToInt32(a, 0) & 0xFFFF}:{BitConverter.ToInt32(a, 4)}";
     }
 
+    /// <summary>-GuideCurl: the ball's effect fields (curl +0x6A, side +0x6C, spin +0x74), read at a kick and again 100 ms later together with the copy the flight code
+    /// uses (+0x144C, +0x144E, +0x1440), with the speed (+0x50) and the player's foot byte ([[player+4]+0x2D]).</summary>
+    public static bool LogBallEffect;
+    void LogEffect(IGameMemory game, uint esp, long ms)
+    {
+        var st = game.ReadOrZero(esp, 8);
+        uint ret = BitConverter.ToUInt32(st, 0), p = BitConverter.ToUInt32(st, 4);
+        var foot = game.ReadOrZero(BitConverter.ToUInt32(game.ReadOrZero(p + 4, 4)) + 0x2D, 1)[0];
+        string Read()
+        {
+            var ball = BitConverter.ToUInt32(game.ReadOrZero(0xBCCE94, 4));
+            var b = game.ReadOrZero(ball, 0x1460);
+            return $"curl={BitConverter.ToUInt16(b, 0x6A)} cote={b[0x6C]} rot={BitConverter.ToInt32(b, 0x74)} vit={BitConverter.ToInt32(b, 0x50)} | vol: curl={BitConverter.ToUInt16(b, 0x144C)} cote={b[0x144E]} rot={BitConverter.ToInt32(b, 0x1440)} vit={BitConverter.ToInt32(b, 0x1444)}";
+        }
+        var id = ((long)p - 0x3BDC980) / PlayerSize;
+        var line = $"{TimeSpan.FromMilliseconds(ms):mm\\:ss\\.f} FX P{id} ret={ret:X} pied={foot} {Read()}";
+        lock (Calls) { Calls.Add(line); if (Calls.Count > 14) Calls.RemoveAt(0); }
+        CallLogged?.Invoke(line);
+        Task.Run(async () => { await Task.Delay(100); CallLogged?.Invoke($"FX+ P{id} ret={ret:X} pied={foot} {Read()}"); });
+    }
+
     /// <summary>One call of the kick function, seen at its entry: <paramref name="esp"/> points at the return address, then the player and the arguments.</summary>
     public void AddCall(IGameMemory game, uint esp, long ms)
     {
+        if (LogBallEffect) LogEffect(game, esp, ms);
         var st = game.ReadOrZero(esp, 64);
         uint ret = BitConverter.ToUInt32(st, 0), p = BitConverter.ToUInt32(st, 4);
         var pl = game.ReadOrZero(p, 0x20);
@@ -728,6 +752,15 @@ sealed class HudForm : Form
         ("SUPER FRAPPE sur une passe, SANS CONTROLE (L1 + R1 + CARRE juste avant de recevoir), 3 fois", 30),
         ("FINI, merci", 5),
     ];
+    // -GuideCurl (issue #90): the curl of two free kicks and two wrapped shots, to read the ball's effect fields at the kick (FX lines)
+    static readonly (string Label, int Seconds)[] CurlSteps =
+    [
+        ("PREPARE-TOI : entrainement, balle au pied a 22 m du but, face au but", 10),
+        ("COUP FRANC : CARRE + stick vers la GAUCHE pendant la jauge, 3 fois", 30),
+        ("COUP FRANC : CARRE + stick vers la DROITE pendant la jauge, 3 fois", 30),
+        ("COUP FRANC : CARRE + stick vers le HAUT ou le BAS pendant la jauge, 2 fois", 25),
+        ("FINI, merci", 5),
+    ];
     // -GuideAim (issue #82): shots aimed with the left stick at a corner of the goal, from several places, to compare the stick's direction with the direction the ball leaves in
     // and with where the keeper stands. Each SHOT line then carries the shooter, the keeper and the left stick.
     static readonly (string Label, int Seconds)[] AimSteps =
@@ -937,7 +970,7 @@ sealed class HudForm : Form
     {
         this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "curl" ? CurlSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
@@ -998,8 +1031,9 @@ sealed class HudForm : Form
         var y = 4f;
         if (guide)
         {
-            using var big = new Font("Consolas", 14f, FontStyle.Bold); using var lime = new SolidBrush(Color.LimeGreen);
-            g.DrawString(guideText, big, lime, 4, y); y += 26;
+            // big, wrapped text: the step must be readable from the sofa (14 pt was too small on a large screen)
+            using var big = new Font("Consolas", 28f, FontStyle.Bold); using var lime = new SolidBrush(Color.LimeGreen);
+            g.DrawString(guideText, big, lime, new RectangleF(4, y, ClientSize.Width - 8, 150)); y += 154;
             if (steerProbe)
                 foreach (var l in steerLines) { g.DrawString(l.Length > 95 ? l[..95] : l, font, Brushes.Gold, 4, y); y += 15; }
             else if (crossProbe)

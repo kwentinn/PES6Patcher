@@ -238,6 +238,13 @@ internal sealed record StickDeadZoneSites(int[] Limits, int[] Aims, int[] GoalKi
 internal sealed record CarrierTurnSites(int First, int Second);
 
 /// <summary>
+/// The delay before the ball carrier's next dribbling stride (the one that reads the stick), in <c>back_to_dribble_stride</c>
+/// (0x4E38B0 in the reference build): <c>Shift</c> is the shift count of the sar that divides the stat by 10, <c>Base</c> the
+/// 17 of "17 - stat / 10" (frames since the last touch).
+/// </summary>
+internal sealed record StrideWindowSites(int Shift, int Base);
+
+/// <summary>
 /// Defensive line: the function computing each side's line from the ball's x (stored as a word per side, read by the
 /// positioning routines) starts from half the ball's distance to the centre and drops it by a fixed 0xA00 (2560), on top of
 /// the team's own settings. <see cref="OwnHalf"/> = the imm32 of mov edx,-0xA00 (ball in the side's own half);
@@ -705,6 +712,33 @@ internal sealed class ExeLocator
 		var first = Find(CarrierTurnFirst);
 		var second = Find(CarrierTurnSecond);
 		return first.Count == 1 && second.Count == 1 ? new CarrierTurnSites(first[0] + 7, second[0] + 22) : null;
+	}
+
+	/// <summary>
+	/// mov ecx,[edx+stat] ; shr ecx,8 ; and ecx,7Fh ; mov eax,66666667h ; imul ecx ; sar edx,2 ; mov ecx,edx ; shr ecx,1Fh ; add ecx,edx ;
+	/// mov edx,11h ; sub edx,ecx ; push edx ; call: the frames to wait, 17 - stat / 10 (unique; 0x4E3990 in the reference build).
+	/// </summary>
+	private const string StrideWindowCode = "8B 8A ?? ?? ?? ?? C1 E9 08 83 E1 7F B8 67 66 66 66 F7 E9 C1 FA 02 8B CA C1 E9 1F 03 CA BA 11 00 00 00 2B D1 52 E8";
+
+	/// <summary>
+	/// Ball flight, ground contact: sub word [ecx],ax ; add word [ebx],0x40 ; mov ebx,[esi] ; mov eax,ebx:
+	/// the step added to the ball's curl (the byte at +6 of the signature) at each frame of contact.
+	/// </summary>
+	private const string CurveStepCode = "66 29 01 66 83 03 40 8B 1E 8B C3";
+
+	/// <summary>The address of the curl step's immediate (see <see cref="CodeCaves.CurveStep"/>), or null when not found exactly once.</summary>
+	public static int? LocateCurve(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CurveStepCode).FindAll(image, s)).ToList();
+		return hits.Count == 1 ? hits[0] + 6 : null;
+	}
+
+	public static StrideWindowSites? LocateStrideWindow(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(StrideWindowCode).FindAll(image, s)).ToList();
+		return hits.Count == 1 ? new StrideWindowSites(hits[0] + 21, hits[0] + 30) : null;
 	}
 
 	/// <summary>mov ecx,[esi+4] ; xor edx,edx ; mov dx,[ecx+0x30] ; mov dword [esp+0x18],0x400 (unique; 0x4D34F5 in the reference build).</summary>

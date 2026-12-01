@@ -914,4 +914,40 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Log.TackleAi" xml:space="preserve">
     <value>Pressing challenge: a pressing player of the AI's teams tries to win the ball from {0} % of the game's distance.</value>
   </data>
+  <data name="Gameplay.StrideWindow" xml:space="preserve">
+    <value>Quicker turns with the ball (the stick is read again sooner after a touch)</value>
+  </data>
+  <data name="Hook.StrideWindow" xml:space="preserve">
+    <value>quicker strides with the ball</value>
+  </data>
+  <data name="Log.StrideWindow" xml:space="preserve">
+    <value>Quicker strides with the ball: the stick is read again sooner after each touch (23 - stat / 5 frames instead of 17 - stat / 10).</value>
+  </data>
+  <data name="Info.StrideWindow" xml:space="preserve">
+    <value>The game reads the stick again only once enough frames have passed since the last touch, then a stride has to finish before the player follows a new direction. This shortens that wait, more for the less agile players: the ball carrier touches the ball and changes direction more often. All players, human and computer.</value>
+  </data>
+  <data name="Hook.StrongerCurve" xml:space="preserve">
+    <value>stronger curl</value>
+  </data>
+  <data name="Gameplay.StrongerCurve" xml:space="preserve">
+    <value>Stronger curl on free kicks and wrapped shots</value>
+  </data>
+  <data name="Log.FreeKickPower" xml:space="preserve">
+    <value>Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98 shot power, the game's at 78 and below).</value>
+  </data>
+  <data name="Log.StrongerCurve" xml:space="preserve">
+    <value>Stronger curl: a curled ball loses its curve at 19 % of the game's rate at each frame of ground contact, so it bends about 2.5 times more (a brushed free kick: about 6 m at 29 m instead of 1.5 to 2).</value>
+  </data>
+  <data name="Info.FreeKickPower" xml:space="preserve">
+    <value>The speed of a free kick is multiplied by max(100, shot power + 22) / 100: 120 % for a shooter with 98 shot power, a free kick that left at 31 000 then leaves at about 37 000 (the super shot's speed), nothing for a shot power of 78 or less. The gauge and the aim are unchanged. Needs the shot hooks, which are added with it. Human and computer free kicks.</value>
+  </data>
+  <data name="Gameplay.FreeKickPower" xml:space="preserve">
+    <value>Free kicks leave faster for strong shooters (120 % at 98 shot power)</value>
+  </data>
+  <data name="Info.StrongerCurve" xml:space="preserve">
+    <value>The game bends a curled ball along an arc, but weakens that arc at every frame the ball touches the ground, and a kick starts with one to four such frames: a brushed free kick ends up with a curve about 2.5 times weaker than the game computed. This lowers that loss to 19 % of the game's. The speed is untouched; the side of the curve still follows the stick and the foot. Applies to every curled ball, human and computer.</value>
+  </data>
+  <data name="Hook.FreeKickPower" xml:space="preserve">
+    <value>free kick power</value>
+  </data>
 </root>

@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -277,6 +277,84 @@ public class PatcherTests(ITestOutputHelper output)
         var changed = Enumerable.Range(0, with.Length).Where(i => with[i] != without[i]).ToList();
         Assert.Equal(sites.Shifts.Select(image.Offset).Order(), changed);
         Assert.All(sites.Shifts, s => Assert.Equal((0xC1, 0xFA, 1), (with[image.Offset(s) - 2], with[image.Offset(s) - 1], with[image.Offset(s)])));
+    }
+
+    [Fact]
+    public void Stronger_curl_lowers_the_curl_step_and_free_kick_power_scales_the_set_piece_speed()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        var report = ExePatcher.Analyze(original);
+        Assert.True(report.StrongerCurve);
+        Assert.True(report.FreeKickPower);
+        int step = ExeLocator.LocateCurve(original)!.Value;
+        Assert.Equal(0x475D83, step);   // the 0x40 of "add word [ebx],0x40" at the ball flight's ground contact
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var without = ExePatcher.Build(original, options);
+        var curve = ExePatcher.Build(original, options with { StrongerCurve = true });
+        var curveImage = new PeImage(curve);
+        Assert.Equal([curveImage.Offset(step)], Enumerable.Range(0, curve.Length).Where(i => curve[i] != without[i]).ToList());
+        Assert.Equal(0x0C, curve[curveImage.Offset(step)]);   // validated in game on 2026-12-01 (research/patches.json: curl-bounce-weaker)
+
+        // the kick call of the shot function goes to a cave that scales the speed of a set piece by the shooter's shot power,
+        // then to the kick function; validated in game on 2026-12-01 (research/patches.json: free-kick-power)
+        var shot = ExeLocator.Locate(original).Shot!;
+        var power = ExePatcher.Build(original, options with { FreeKickPower = true });
+        var image = new PeImage(power);
+        int cave = image.Rel32Target(0x5BBC9A);
+        Assert.Equal(0xE8, power[image.Offset(0x5BBC9A)]);
+        byte[] expected =
+        [
+            0x80, 0x3D, .. BitConverter.GetBytes(shot.HumanScores + CodeCaves.SetPieceOffset), 0x00, 0x74, 0x3B,   // cmp byte [set piece],0 ; je kick
+            0x8B, 0x54, 0x24, 0x04, 0x0F, 0xB6, 0x42, 0x12, 0xC1, 0xE0, 0x05, 0x0F, 0xB6, 0x52, 0x11, 0x03, 0xC2,   // the shooter's stats
+            0x69, 0xC0, 0x48, 0x03, 0x00, 0x00, 0x0F, 0xB6, 0x80, .. BitConverter.GetBytes(shot.FavouredFoot + CodeCaves.ShotPowerStat),
+            0x83, 0xE0, 0x7F, 0x83, 0xC0, 0x16, 0x83, 0xF8, 0x64, 0x7D, 0x03, 0x6A, 0x64, 0x58,   // and 0x7F ; add 22 ; max(100, ...)
+            0x0F, 0xAF, 0x44, 0x24, 0x0C, 0x99, 0x6A, 0x64, 0x59, 0xF7, 0xF9, 0x89, 0x44, 0x24, 0x0C,   // speed = speed * eax / 100
+            0xE9,
+        ];
+        Assert.Equal(expected, power.AsSpan(image.Offset(cave), expected.Length).ToArray());
+        Assert.Equal(shot.KickEntry, image.Rel32Target(cave + expected.Length - 1));   // jmp kick function
+
+        // with the shot accuracy, the cave goes first and jumps to the accuracy cave
+        var both = ExePatcher.Build(original, options with { FreeKickPower = true, ShotAccuracy = 50 });
+        var bothImage = new PeImage(both);
+        int first = bothImage.Rel32Target(0x5BBC9A);
+        int accuracyCave = bothImage.Rel32Target(first + expected.Length - 1);
+        Assert.NotEqual(shot.KickEntry, accuracyCave);
+        Assert.True(FindKickJump(both, bothImage, accuracyCave, shot.KickEntry) >= 0);   // the accuracy cave still ends with the jump to the kick function
+    }
+
+    private static int FindKickJump(byte[] exe, PeImage image, int cave, int kickEntry)
+    {
+        // the accuracy cave ends with "jmp kick function"
+        int start = image.Offset(cave);
+        for (int i = 0; i < 700; i++)
+            if (exe[start + i] == 0xE9 && image.Rel32Target(cave + i) == kickEntry) return i;
+        return -1;
+    }
+
+    [Fact]
+    public void Stride_window_shortens_the_wait_before_the_carriers_next_dribbling_stride()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).StrideWindow);
+        var sites = ExeLocator.LocateStrideWindow(original)!;
+        Assert.Equal(0x4E39A5, sites.Shift);   // sar edx,2 of the /10 in back_to_dribble_stride
+        Assert.Equal(0x4E39AE, sites.Base);    // mov edx,11h: the frames to wait, 17 - stat / 10
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var without = ExePatcher.Build(original, options);
+        var with = ExePatcher.Build(original, options with { StrideWindow = true });
+        var image = new PeImage(with);
+        var changed = Enumerable.Range(0, with.Length).Where(i => with[i] != without[i]).ToList();
+        Assert.Equal([image.Offset(sites.Shift), image.Offset(sites.Base)], changed);
+        Assert.Equal(1, with[image.Offset(sites.Shift)]);      // validated in game as research/patches.json: agility-window (23 - stat / 5)
+        Assert.Equal(23, with[image.Offset(sites.Base)]);
+        Assert.Equal(0xBA, with[image.Offset(sites.Base) - 1]);   // still mov edx,imm32
     }
 
     [Fact]

@@ -32,6 +32,14 @@ internal static class CodeCaves
 	/// <summary>Acceleration gap: the shift count of "sar edx,2" (/10 with the multiply before it) becomes 1 (/5).</summary>
 	public const byte AccelerationGapShift = 1;
 
+	/// <summary>
+	/// Quicker strides with the ball: the frames to wait since the last touch before the next dribbling stride (which reads the
+	/// stick) go from 17 - stat / 10 to 23 - stat / 5: the "sar edx,2" becomes 1 and the 17 becomes 23. Same for every player
+	/// (the stat is the one the game reads there). Tried live as <c>agility-window</c>: the ball carrier touches the ball and
+	/// changes direction more often.
+	/// </summary>
+	public const byte StrideWindowShift = 1, StrideWindowBase = 23;
+
 	/// <summary>F10 changes the close dribbling strength by 25 %.</summary>
 	public const byte CloseDribbleStrengthKey = 0x79;   // VK_F10
 	public const int CloseDribbleStrengthStep = 25;
@@ -1895,6 +1903,49 @@ internal static class CodeCaves
 			.JumpTo(sites.KickEntry)                                // jmp kick function    ; returns to the shot function
 			.Build();
 		return new Hook("Hook.ShotPower", sites.KickCall, CodeBuilder.JumpPatch(sites.KickCall, cave, 5) is var j ? [0xE8, .. j[1..]] : [], cave, bytes);
+	}
+
+	/// <summary>
+	/// Stronger curl: the ball's curl is the radius of an arc (its heading turns by speed x 2048 / (curl x 0x7000) per
+	/// frame, so a smaller value curves more, whatever the speed), and each frame of ground contact in the flight code
+	/// adds 0x40 to it (1 to 4 frames at a kick: a brushed free kick's curve ended up about 2.5 times weaker than the
+	/// game's value). The step is lowered to this: a brushed free kick bends by about 6 m at 29 m instead of 1.5 to 2
+	/// (estimated), the speed is untouched. Set in game on 2026-12-01 (research/patches.json: curl-bounce-weaker).
+	/// </summary>
+	public const byte CurveStep = 0x0C;
+
+	/// <summary>
+	/// Free kick power: a set piece shot (the flag written by <see cref="ShotPower"/>) has its speed multiplied by
+	/// max(100, shot power stat + this) / 100: 120 % at 98, as for Roberto Carlos (a free kick measured at 31 000 leaves
+	/// at 36 400 to 41 900), the game's at 78 and below. The kick call goes through here, then to <paramref name="target"/>
+	/// (the accuracy cave when there is one, else the kick function). Set in game on 2026-12-01 (research/patches.json:
+	/// free-kick-power).
+	/// </summary>
+	public const byte FreeKickPowerBonus = 22;
+
+	public static Hook FreeKickPower(int cave, ShotSites sites, int target)
+	{
+		var bytes = new CodeBuilder(cave)
+			.Bytes([0x80, 0x3D, .. BitConverter.GetBytes(sites.HumanScores + SetPieceOffset), 0x00])   // cmp byte [set piece],0
+			.Jump(0x74, "kick")                                     // je kick              ; not a set piece: the game's
+			.Bytes(0x8B, 0x54, 0x24, 0x04)                          // mov edx,[esp+4]      ; player
+			.Bytes(0x0F, 0xB6, 0x42, 0x12, 0xC1, 0xE0, 0x05)        // movzx eax,byte [edx+0x12] ; shl eax,5
+			.Bytes(0x0F, 0xB6, 0x52, 0x11, 0x03, 0xC2)              // movzx edx,byte [edx+0x11] ; add eax,edx
+			.Bytes([0x69, 0xC0], 0x348)                             // imul eax,eax,0x348
+			.Bytes([0x0F, 0xB6, 0x80], sites.FavouredFoot + ShotPowerStat)   // movzx eax,byte [eax+shot power]
+			.Bytes(0x83, 0xE0, 0x7F)                                // and eax,0x7F
+			.Bytes(0x83, 0xC0, FreeKickPowerBonus)                  // add eax,bonus
+			.Bytes(0x83, 0xF8, 0x64)                                // cmp eax,100
+			.Jump(0x7D, "scale")                                    // jge scale
+			.Bytes(0x6A, 0x64, 0x58)                                // push 100 ; pop eax
+			.Mark("scale")
+			.Bytes(0x0F, 0xAF, 0x44, 0x24, 0x0C)                    // imul eax,[esp+0xC]   ; speed
+			.Bytes(0x99, 0x6A, 0x64, 0x59, 0xF7, 0xF9)              // cdq ; push 100 ; pop ecx ; idiv ecx
+			.Bytes(0x89, 0x44, 0x24, 0x0C)                          // mov [esp+0xC],eax
+			.Mark("kick")
+			.JumpTo(target)                                         // jmp the kick (returns to the shot function)
+			.Build();
+		return new Hook("Hook.FreeKickPower", sites.KickCall, CodeBuilder.JumpPatch(sites.KickCall, cave, 5) is var j ? [0xE8, .. j[1..]] : [], cave, bytes);
 	}
 
 	/// <summary>Close dribbling message: shown this long after a switch (and at the first touch of a match).</summary>

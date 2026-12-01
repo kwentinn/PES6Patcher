@@ -29,6 +29,23 @@ static class SkipKey
         return true;
     }
 
+    /// <summary>Brings the game to the front (false when it could not take the focus: nothing must then be sent).</summary>
+    public static bool Focus(GameProcess game)
+    {
+        var window = game.MainWindow;
+        if (window == IntPtr.Zero) return false;
+        if (GetForegroundWindow() != window)
+        {
+            keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, KeyUp, UIntPtr.Zero);
+            SetForegroundWindow(window);
+            Thread.Sleep(600);
+        }
+        return GetForegroundWindow() == window;
+    }
+
+    /// <summary>Presses (down = true) or releases a key by scan code; over 0xFF is an extended key (the arrows).</summary>
+    public static void Key(int scanCode, bool down) =>
+        keybd_event(0, (byte)scanCode, ScanCode | (scanCode > 0xFF ? Extended : 0) | (down ? 0u : KeyUp), UIntPtr.Zero);
     const uint Extended = 0x1, KeyUp = 0x2, ScanCode = 0x8;
 
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
