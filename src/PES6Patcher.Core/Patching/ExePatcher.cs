@@ -35,6 +35,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="SprintTurn">Sharper turns when sprinting: most the ball may turn per sprint touch for a star dribbler, in degrees (0 = unchanged; the game's is 22.5, kept up to 65 in dribble accuracy).</param>
 /// <param name="SprintTurnDebug">Test key: F7 in game changes <paramref name="SprintTurn"/> by 15 degrees and shows it (through Kitserver).</param>
 /// <param name="Tackle">Pressing challenge reach: how far from the ball a pressing player tries to win it, in % of the game's (100 = unchanged).</param>
+/// <param name="TackleAi">With <paramref name="Tackle"/>, the pressing challenge reach of the AI's teams, in % of the game's (100 = the game's, the default): the players' teams keep <paramref name="Tackle"/>.</param>
 /// <param name="TackleDebug">Test key: F8 in game changes <paramref name="Tackle"/> by 20 % (back to 100 % after the maximum) and shows it (through Kitserver).</param>
 /// <param name="AccelerationGap">Acceleration gap between players: the acceleration stat weighs twice as much on the time to reach a speed.</param>
 /// <param name="CloseDribbleStrength">With <paramref name="CloseDribble"/>, how much the touches are shortened, in % of the first version's reduction.</param>
@@ -64,7 +65,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -628,12 +629,13 @@ public static class ExePatcher
 		if (tackle)
 		{
 			if (options.Tackle is < PatchOptions.MinTackle or > PatchOptions.MaxTackle) throw new ArgumentOutOfRangeException(nameof(options), options.Tackle, null);
+			if (options.TackleAi is < PatchOptions.MinTackle or > PatchOptions.MaxTackle) throw new ArgumentOutOfRangeException(nameof(options), options.TackleAi, null);
 			var sites = ExeLocator.LocateTackle(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.Tackle"), 0)]);
 			if (tackleKey || humans != null)
 			{
 				int state = tackleKey ? CodeCaves.TackleStateAddress(freeKick!) : 0;
-				var hook = CodeCaves.Tackle(0, sites, options.Tackle, state, humans);
-				hook = CodeCaves.Tackle(Cave(hook.CaveBytes.Length), sites, options.Tackle, state, humans);
+				var hook = CodeCaves.Tackle(0, sites, options.Tackle, state, humans, options.TackleAi);
+				hook = CodeCaves.Tackle(Cave(hook.CaveBytes.Length), sites, options.Tackle, state, humans, options.TackleAi);
 				plan.Add((hook.Cave, hook.CaveBytes));
 				plan.Add((hook.Entry, hook.EntryBytes));
 			}

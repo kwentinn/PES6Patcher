@@ -817,7 +817,7 @@
     <value>Les joueurs se placent comme dans les vrais matchs. Tout le monde se replace plus loin du centre de son équipe, en largeur seulement (le réglage). En plus, avec des valeurs fixes testées en match : les joueurs centraux (défenseurs centraux, milieux axiaux, attaquants) se tiennent plus loin du milieu du terrain, donc le centre est moins encombré ; quand leur équipe défend, les latéraux et les défenseurs qui marquent un adversaire se tiennent plus près du milieu, donc la défense laisse moins de trous. La longueur des lignes reste celle du jeu. Les deux équipes, gardiens exceptés.</value>
   </data>
   <data name="Info.Tackle" xml:space="preserve">
-    <value>Au pressing, un joueur de tes équipes tente de prendre le ballon de plus loin (pourcentage de la distance du jeu). L'IA garde celle du jeu.</value>
+    <value>Au pressing, un joueur de tes équipes tente de prendre le ballon de plus loin (pourcentage de la distance du jeu). L'IA garde celle du jeu, sauf si tu relèves sa propre valeur (100 = celle du jeu).</value>
   </data>
   <data name="Info.DefenceLine" xml:space="preserve">
     <value>Retire une partie du recul fixe de la ligne défensive (environ 11 m dans le jeu) : la ligne arrière se tient plus haut. Les deux équipes.</value>
@@ -907,5 +907,11 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   </data>
   <data name="Msg.SettingsBadFile" xml:space="preserve">
     <value>{0} n'est pas un fichier de réglages de PES6 Patcher.</value>
+  </data>
+  <data name="Gameplay.TackleAiPercent" xml:space="preserve">
+    <value>% de la portée du jeu pour les équipes de l'IA (100 = celle du jeu)</value>
+  </data>
+  <data name="Log.TackleAi" xml:space="preserve">
+    <value>Tacle au pressing : un joueur des équipes de l'IA qui presse tente de prendre le ballon à {0} % de la distance du jeu.</value>
   </data>
 </root>

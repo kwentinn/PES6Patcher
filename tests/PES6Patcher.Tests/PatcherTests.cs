@@ -1088,6 +1088,16 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Contains(Enumerable.Range(humanCave, 120), a => with[withImage.Offset(a)] == 0xE9 && withImage.Rel32Target(a) == 0x572AF2);
         Assert.Equal(0xE9, with[withImage.Offset(shot.KickEntry)]);
 
+        // the AI's own reach (TackleAi 140): its branch loads 140 (mov eax,140) instead of push 100 ; pop eax, the humans' branch is unchanged
+        var ai = ExePatcher.Build(original, options with { Tackle = 180, TackleAi = 140 });
+        var aiImage = new PeImage(ai);
+        int aiCave = aiImage.Rel32Target(0x572AE8);
+        Assert.True(ai.AsSpan(aiImage.Offset(aiCave), humanTest.Length).SequenceEqual(humanTest));
+        Assert.Contains(Enumerable.Range(aiCave, 40), a => ai[aiImage.Offset(a)] == 0xB8 && BitConverter.ToInt32(ai, aiImage.Offset(a) + 1) == 140);
+        Assert.DoesNotContain(Enumerable.Range(aiCave, 40), a => ai[aiImage.Offset(a)] == 0x6A && ai[aiImage.Offset(a) + 1] == 100 && ai[aiImage.Offset(a) + 2] == 0x58);
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { Tackle = 180, TackleAi = 90 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { Tackle = 180, TackleAi = 200 }));
+
         // with F8: a jump to a cave that comes back to push edi, or goes to the attempt's skip (0x572B4B)
         var debug = ExePatcher.Build(original, options with { Tackle = 180, TackleDebug = true });
         image = new PeImage(debug);

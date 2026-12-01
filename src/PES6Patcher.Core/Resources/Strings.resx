@@ -817,7 +817,7 @@
     <value>The players place themselves as in real matches. Everyone takes position further from the centre of their team, across the pitch only (the setting). On top of that, with fixed values tested in matches: the central players (centre backs, central midfielders, forwards) stand further from the middle of the pitch, so the centre is less crowded; when their team defends, the fullbacks and the defenders who mark an opponent stand closer to the middle, so the defence leaves fewer gaps. The length of the lines stays as in the game. Both teams, goalkeepers excepted.</value>
   </data>
   <data name="Info.Tackle" xml:space="preserve">
-    <value>When pressing, a player of your teams tries to take the ball from further away (a percentage of the game's distance). The AI keeps the game's.</value>
+    <value>When pressing, a player of your teams tries to take the ball from further away (a percentage of the game's distance). The AI keeps the game's unless you raise its own value (100 = the game's).</value>
   </data>
   <data name="Info.DefenceLine" xml:space="preserve">
     <value>Removes part of the defensive line's fixed drop (about 11 m in the game): the back line stands higher up the pitch. Both teams.</value>
@@ -907,5 +907,11 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   </data>
   <data name="Msg.SettingsBadFile" xml:space="preserve">
     <value>{0} is not a PES6 Patcher settings file.</value>
+  </data>
+  <data name="Gameplay.TackleAiPercent" xml:space="preserve">
+    <value>% of the game's reach for the AI's teams (100 = the game's)</value>
+  </data>
+  <data name="Log.TackleAi" xml:space="preserve">
+    <value>Pressing challenge: a pressing player of the AI's teams tries to win the ball from {0} % of the game's distance.</value>
   </data>
 </root>

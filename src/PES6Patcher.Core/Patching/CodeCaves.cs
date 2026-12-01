@@ -1339,15 +1339,16 @@ internal static class CodeCaves
 	/// <paramref name="stateAddress"/> once pressed (0: no test key). With <paramref name="humans"/>, only a player of a human
 	/// team (see <see cref="EmitHumanTeams"/>) gets it: the AI keeps the game's reach, so it no longer takes the ball from a
 	/// dribbling star from further (measured in a CPU match at 180 %: 8.6 balls won by a challenge per minute instead of 3.5).
+	/// With <paramref name="aiPercent"/> over 100, the AI gets that share instead (fixed: the test key does not change it).
 	/// </summary>
-	public static Hook Tackle(int cave, TackleSites sites, int percent, int stateAddress, ShotSites? humans)
+	public static Hook Tackle(int cave, TackleSites sites, int percent, int stateAddress, ShotSites? humans, int aiPercent = 100)
 	{
 		var code = new CodeBuilder(cave);
 		if (humans != null)
 			code.Bytes(0x0F, 0xB6, 0x4E, 0x12, 0x83, 0xE1, 0x01)    // movzx ecx,byte [esi+0x12] ; and ecx,1 ; team
 				.Bytes([0x80, 0xB9, .. BitConverter.GetBytes(humans.HumanScores), HumanScore])   // cmp byte [ecx+scores],HumanScore
 				.Jump(0x73, "human")                                // jae human
-				.Bytes(0x6A, 0x64, 0x58)                            // push 100 ; pop eax    ; the AI: the game's reach
+				.Bytes(aiPercent == 100 ? [0x6A, 0x64, 0x58] : [0xB8, .. BitConverter.GetBytes(aiPercent)])   // push 100 ; pop eax (the AI: the game's reach), or mov eax,aiPercent
 				.Jump(0xEB, "percentSet")                           // jmp percentSet
 				.Mark("human");
 		if (stateAddress != 0)

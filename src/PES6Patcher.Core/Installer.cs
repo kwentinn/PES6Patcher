@@ -33,6 +33,7 @@ namespace PES6Patcher.Core;
 /// <param name="SprintTurn">Most the ball may turn per sprint touch for a star dribbler, in degrees (0 = unchanged).</param>
 /// <param name="SprintTurnDebug">Test key: F7 in a match changes the sprint turn maximum.</param>
 /// <param name="Tackle">Pressing challenge reach, in % of the game's (100 = unchanged).</param>
+/// <param name="TackleAi">With <paramref name="Tackle"/>, the pressing challenge reach of the AI's teams, in % of the game's (100 = the game's).</param>
 /// <param name="TackleDebug">Test key: F8 in a match changes the challenge reach.</param>
 /// <param name="CloseDribbleStrength">With close dribbling, how much the touches are shortened, in % of the first version's reduction.</param>
 /// <param name="CloseDribbleStrengthDebug">Test key: F10 in a match changes the close dribbling strength.</param>
@@ -120,7 +121,8 @@ public sealed record InstallSettings(
     int LoftedSpeed = PatchOptions.DefaultLoftedSpeed,
     int LoftedHeight = PatchOptions.DefaultLoftedHeight,
     int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-    int ManualShots = 0
+    int ManualShots = 0,
+    int TackleAi = 100
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -169,6 +171,7 @@ public static class Installer
         int shotGauge = settings.Gameplay ? settings.ShotGaugeSpeed : 100;
         bool ballPush = settings.Gameplay && settings.BallPush;
         int manualShots = settings.Gameplay ? settings.ManualShots : 0;
+        int tackleAi = tackle != 100 ? settings.TackleAi : 100;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -266,7 +269,8 @@ public static class Installer
                         centralWidth,
                         fullbackWidth,
                         markingWidth,
-                        manualShots
+                        manualShots,
+                        tackleAi
                     )
                 )
                 : original;
@@ -334,6 +338,8 @@ public static class Installer
             log(Loc.T("Log.DefenceLine", defenceLine));
         if (tackle != 100)
             log(Loc.T("Log.Tackle", tackle));
+        if (tackleAi != 100)
+            log(Loc.T("Log.TackleAi", tackleAi));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)
