@@ -880,7 +880,7 @@
     <value>Import settings…</value>
   </data>
   <data name="Preset.ShareHint" xml:space="preserve">
-    <value>Share your gameplay options as a file, or load the file of someone else. The display, the intro, the physics mod and the game speed are not part of it.</value>
+    <value>Share your gameplay options as a file, or load the file of someone else. The display, the intro, the physics mod, the game speed and the test keys are not part of it.</value>
   </data>
   <data name="Dialog.SettingsFilter" xml:space="preserve">
     <value>Settings (*.ini)|*.ini|All files (*.*)|*.*</value>

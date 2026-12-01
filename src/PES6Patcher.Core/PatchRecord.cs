@@ -55,19 +55,21 @@ public static class PatchRecord
 		}
 	}
 
-	/// <summary>The settings that belong to the user's own machine or files (screen, game speed, physics mod, intro): not shared.</summary>
+	/// <summary>The settings that belong to the user's own machine or files (screen, game speed, physics mod, intro) and the test keys (the "...Debug" ones): not shared.</summary>
 	private static readonly HashSet<string> Personal = new(StringComparer.OrdinalIgnoreCase)
 	{
 		nameof(InstallSettings.Width), nameof(InstallSettings.Height), nameof(InstallSettings.BorderlessWindow), nameof(InstallSettings.Display),
 		nameof(InstallSettings.Speed), nameof(InstallSettings.PhysicsMod), nameof(InstallSettings.SkipIntro),
 	};
 
+	private static bool IsPersonal(string name) => Personal.Contains(name) || name.EndsWith("Debug", StringComparison.Ordinal);
+
 	/// <summary>Saves the gameplay settings to a file to share (the same "Name=value" lines, without the exe hash and the personal settings).</summary>
 	public static void Export(string path, InstallSettings settings)
 	{
 		var text = new StringBuilder();
 		text.AppendLine("; PES6 Patcher: shared gameplay settings (load them with Import settings)");
-		foreach (var p in Parameters.Where(p => !Personal.Contains(p.Name!)))
+		foreach (var p in Parameters.Where(p => !IsPersonal(p.Name!)))
 		{
 			object? value = typeof(InstallSettings).GetProperty(p.Name!)!.GetValue(settings);
 			text.AppendLine($"{p.Name}={(value is IFormattable f ? f.ToString(null, CultureInfo.InvariantCulture) : value)}");
@@ -88,7 +90,7 @@ public static class PatchRecord
 		for (int i = 0; i < Parameters.Length; i++)
 		{
 			var p = Parameters[i];
-			if (Personal.Contains(p.Name!)) arguments[i] = typeof(InstallSettings).GetProperty(p.Name!)!.GetValue(current);
+			if (IsPersonal(p.Name!)) arguments[i] = typeof(InstallSettings).GetProperty(p.Name!)!.GetValue(current);
 			else
 			{
 				bool given = values.TryGetValue(p.Name!, out var text);

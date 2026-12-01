@@ -53,7 +53,7 @@ public class PatchRecordTests
 		try
 		{
 			string file = Path.Combine(folder, "shared.ini");
-			var shared = new InstallSettings(1920, 1080, true, true, 0.8, CloseDribble: true, FreeKick: true, FreeKickWeight: 70, ShotAccuracy: 40,
+			var shared = new InstallSettings(1920, 1080, true, true, 0.8, CloseDribble: true, FreeKick: true, FreeKickWeight: 70, FreeKickDebug: true, ShotAccuracy: 40,
 				StickDeadZone: 8, PassLead: 60, SkipIntro: true, PhysicsMod: true);
 			PatchRecord.Export(file, shared);
 			string text = File.ReadAllText(file);
@@ -61,6 +61,7 @@ public class PatchRecordTests
 			Assert.DoesNotContain("Width", text);
 			Assert.DoesNotContain("\nSpeed=", text);
 			Assert.DoesNotContain("ExeSha256", text);
+			Assert.DoesNotContain("Debug", text);                           // the test keys are not shared
 
 			var mine = new InstallSettings(2560, 1440, false, false, 1.2, SkipIntro: false, PhysicsMod: false, Headers: 60);
 			var (loaded, read, skipped) = PatchRecord.Import(file, mine);
@@ -68,7 +69,8 @@ public class PatchRecordTests
 			Assert.Equal(mine.Speed, loaded.Speed);
 			Assert.Equal(mine.PhysicsMod, loaded.PhysicsMod);
 			Assert.Equal(mine.SkipIntro, loaded.SkipIntro);
-			Assert.Equal(shared with { Width = 2560, Height = 1440, BorderlessWindow = false, Speed = 1.2, SkipIntro = false, PhysicsMod = false }, loaded);
+			Assert.False(loaded.FreeKickDebug);                                // and not loaded either
+			Assert.Equal(shared with { FreeKickDebug = false, Width = 2560, Height = 1440, BorderlessWindow = false, Speed = 1.2, SkipIntro = false, PhysicsMod = false }, loaded);
 			Assert.Equal(100, loaded.Headers);                               // not in the file (or at its default): the default, not my 60
 			Assert.True(read > 0);
 			Assert.Equal(0, skipped);

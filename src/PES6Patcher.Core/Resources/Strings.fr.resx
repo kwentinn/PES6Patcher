@@ -880,7 +880,7 @@
     <value>Importer des réglages…</value>
   </data>
   <data name="Preset.ShareHint" xml:space="preserve">
-    <value>Partagez vos options de jeu dans un fichier, ou chargez celui de quelqu'un d'autre. L'affichage, l'intro, le mod de physique et la vitesse du jeu n'en font pas partie.</value>
+    <value>Partagez vos options de jeu dans un fichier, ou chargez celui de quelqu'un d'autre. L'affichage, l'intro, le mod de physique, la vitesse du jeu et les touches de test n'en font pas partie.</value>
   </data>
   <data name="Dialog.SettingsFilter" xml:space="preserve">
     <value>Réglages (*.ini)|*.ini|Tous les fichiers (*.*)|*.*</value>
