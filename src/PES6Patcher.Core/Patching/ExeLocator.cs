@@ -43,6 +43,16 @@ internal sealed record DribbleSites(int Relay, int[] RunTouches, int[] SprintTou
 
 	/// <summary>The pads' raw structures (0x58 bytes a pad; the button word at +0, 0 = pressed): the d-pad is not in the stick table, so close dribbling reads it there (0 = not found).</summary>
 	public int PadBase { get; init; }
+
+	/// <summary>
+	/// The player each pad controls: 8 slots of 0x28 bytes from <see cref="PadPlayers"/> to <see cref="PadPlayersEnd"/>, the player's id
+	/// byte at +0 (0xFF when the pad controls nobody). A player found in no slot is the computer's (0 = not found: no AI dribbling fix).
+	/// </summary>
+	public int PadPlayers { get; init; }
+	public int PadPlayersEnd { get; init; }
+
+	/// <summary>The game's angle from a player to a point: cdecl (player, float x, float z), returns a 16-bit angle (0 = not found).</summary>
+	public int AnglePoint { get; init; }
 }
 
 /// <summary>
@@ -1240,8 +1250,24 @@ internal sealed class ExeLocator
 				StickTable = StickTableOf(),
 				PadBase = PadBaseOf(),
 				DribbleAccuracy = accuracy,
+				PadPlayers = PadPlayersOf().Start,
+				PadPlayersEnd = PadPlayersOf().End,
+				AnglePoint = Hits(AnglePointCall) is [var angle] ? _image.Rel32Target(angle + 34) : 0,
 			}
 			: null;
+	}
+
+	/// <summary>
+	/// The pads' controlled players, in the player's precise stick angle function: mov dl,[esi] ; xor ecx,ecx ; mov eax,table (+5) ;
+	/// cmp dl,[eax] ; je ; add eax,0x28 ; inc ecx ; cmp eax,end (+0x12) ; jl. Found twice (the same code in two functions).
+	/// </summary>
+	private const string PadPlayersReader = "8A 16 33 C9 B8 ?? ?? ?? ?? 3A 10 74 ?? 83 C0 28 41 3D ?? ?? ?? ?? 7C";
+
+	/// <summary>The pads' controlled players table and its end, when every hit of <see cref="PadPlayersReader"/> gives the same 8 slots; (0, 0) otherwise.</summary>
+	private (int Start, int End) PadPlayersOf()
+	{
+		var tables = Hits(PadPlayersReader).Select(at => (Start: _image.ReadInt32(at + 5), End: _image.ReadInt32(at + 0x12))).Distinct().ToList();
+		return tables is [var t] && t.End - t.Start == 8 * 0x28 ? t : (0, 0);
 	}
 
 	private static byte[] Rect() =>

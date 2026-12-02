@@ -65,6 +65,7 @@ public static class GameplayPresets
 				OffBallPace = offBallPace,
 			ForwardRuns = true,
 			BallPush = true,
+			AiDribble = true,
 		};
 	}
 

@@ -17,8 +17,17 @@ internal static class CodeCaves
 	/// <summary>Key that switches close dribbling on and off in game.</summary>
 	public const byte CloseDribbleSwitchKey = 0x70;   // VK_F1
 
-	public static int KickRelaySize(bool direction, bool closeDribble, bool strengthKey = false, bool stickScan = true) =>
-		(direction ? RelayDirectionSize : 0) + (closeDribble ? RelayCloseDribbleSize + (strengthKey ? RelayStrengthKeySize : 0) + (stickScan ? RelayStickScanSize : 0) : 0) + RelayTailSize;
+	public static int KickRelaySize(bool direction, bool closeDribble, bool strengthKey = false, bool stickScan = true, bool aiDribble = false) =>
+		(aiDribble ? RelayAiDribbleSize : 0) + (direction ? RelayDirectionSize : 0) + (closeDribble ? RelayCloseDribbleSize + (strengthKey ? RelayStrengthKeySize : 0) + (stickScan ? RelayStickScanSize : 0) : 0) + RelayTailSize;
+
+	/// <summary>Size of the AI dribbling block at the head of the relay cave (see <see cref="KickRelay"/>).</summary>
+	public const int RelayAiDribbleSize = 295;
+
+	/// <summary>
+	/// AI dribbling: how far (16-bit angle) a replacement direction may lie from the game's rounded one (22.5 degrees, half the
+	/// rounding step) and the most the fallback moves it towards the player's target point (11.25 degrees). Validated in game.
+	/// </summary>
+	public const int AiDribbleReach = 0x1000, AiDribbleNudge = 0x800;
 
 	/// <summary>Close dribbling: touch speed x 14/16 while running, x 13/16 while sprinting (tuned in game).</summary>
 	public const byte RunTouchSixteenths = 14, SprintTouchSixteenths = 13;
@@ -297,6 +306,14 @@ internal static class CodeCaves
 	/// relay(player, direction, speed, height) kicks the ball. While dribbling, the player runs after the
 	/// ball and can only change direction at the next touch. The cave, depending on the options:
 	/// <list type="bullet">
+	/// <item>AI dribbling (first): the computer's dribble touches leave exactly on a multiple of 45 degrees (62 % of its touches,
+	/// all of its two main running touches: measured on 2026-12-02), so its players dribble in 8 directions. For a player in state
+	/// +0x16 = 2, 0x13 or 0x19 (running, slow dribble, sprint) whom no pad controls (<see cref="DribbleSites.PadPlayers"/>) and whose
+	/// direction is such a multiple, the direction becomes the first of his run +0x28, the angle to his target point +0x6C/+0x70
+	/// and his aim +0x2C that is not itself a multiple and lies within <see cref="AiDribbleReach"/>; when none does, it is moved
+	/// towards the target point by at most <see cref="AiDribbleNudge"/>. Validated in game on 2026-12-02 (research/patches.json:
+	/// ai-touch360b): the carrier's run on the 45 degree grid went from 44 to 10 % (slow dribble) and 80 to 3 % (sprint), with
+	/// no change in how long the computer keeps the ball.</item>
 	/// <item>direction (with the free direction): the most frequent dribble touch takes the stick angle
 	/// rounded to 22.5 degrees (by virtualised code). For the pad whose rounded angle is that direction
 	/// (or its opposite: attacking side), the cave adds back what the rounding removed. The AI's touches
@@ -307,12 +324,55 @@ internal static class CodeCaves
 	/// Then it replays the 6 replaced bytes (mov ecx,[esp+0xC] ; mov eax,ecx). Passes and shots are left alone.
 	/// </summary>
 	public static Hook KickRelay(int cave, DribbleSites sites, DirectionSites? direction, bool closeDribble, int switchSetUp = 0,
-		int strength = 100, int strengthState = 0)
+		int strength = 100, int strengthState = 0, bool aiDribble = false)
 	{
 		int state = sites.SwitchState;
 		byte[] StateByte(byte op, int offset, byte value) =>   // op byte [state+offset],value
 			[0x80, op, .. BitConverter.GetBytes(state + offset), value];
 		var code = new CodeBuilder(cave);
+		if (aiDribble)
+		{
+			code.Bytes(0x8B, 0x44, 0x24, 0x04)                      // mov eax,[esp+4]      ; player
+				.Bytes(0x8A, 0x48, 0x16)                            // mov cl,[eax+0x16]    ; state
+				.Bytes(0x80, 0xF9, 0x02).Jump(0x74, "aiState")      // cmp cl,2 ; je        ; running
+				.Bytes(0x80, 0xF9, 0x13).Jump(0x74, "aiState")      // cmp cl,0x13 ; je     ; slow dribble
+				.Bytes(0x80, 0xF9, 0x19).JumpNear(0x85, "aiDone")   // cmp cl,0x19 ; jne    ; sprint
+				.Mark("aiState")
+				.Bytes(0x66, 0xF7, 0x44, 0x24, 0x08, 0xFF, 0x1F)    // test word [esp+8],0x1FFF ; a multiple of 45 degrees?
+				.JumpNear(0x85, "aiDone")                           // jnz aiDone
+				.Bytes(0x8A, 0x10)                                  // mov dl,[eax]         ; player id
+				.Bytes([0xB9], sites.PadPlayers)                    // mov ecx,pad players
+				.Mark("aiPad")
+				.Bytes(0x3A, 0x11).JumpNear(0x84, "aiDone")         // cmp dl,[ecx] ; je aiDone   ; a pad controls him
+				.Bytes(0x83, 0xC1, 0x28)                            // add ecx,0x28
+				.Bytes([0x81, 0xF9], sites.PadPlayersEnd)           // cmp ecx,end
+				.Jump(0x7C, "aiPad")                                // jl aiPad
+				.Bytes(0x56, 0x8B, 0xF0)                            // push esi ; mov esi,eax   ; [esp+0xC] = direction now
+				.Bytes(0x0F, 0xB7, 0x46, 0x28);                     // movzx eax,word [esi+0x28] ; 1. his run
+			AiCandidate("aiTarget");
+			code.Mark("aiTarget");
+			AngleToTarget();                                        // 2. the angle to his target point
+			AiCandidate("aiAim");
+			code.Mark("aiAim")
+				.Bytes(0x0F, 0xB7, 0x46, 0x2C);                     // movzx eax,word [esi+0x2C] ; 3. his aim
+			AiCandidate("aiNudge");
+			code.Mark("aiNudge");
+			AngleToTarget();                                        // none: towards the target point, by at most the nudge
+			code.Bytes(0x0F, 0xB7, 0xC0)                            // movzx eax,ax
+				.Bytes(0x0F, 0xB7, 0x4C, 0x24, 0x0C)                // movzx ecx,word [esp+0xC]
+				.Bytes(0x8B, 0xD0, 0x2B, 0xD1, 0x0F, 0xBF, 0xD2)    // mov edx,eax ; sub edx,ecx ; movsx edx,dx
+				.Bytes([0x81, 0xFA], AiDribbleNudge).Jump(0x7E, "aiLow")    // cmp edx,nudge ; jle aiLow
+				.Bytes([0xBA], AiDribbleNudge)                      // mov edx,nudge
+				.Mark("aiLow")
+				.Bytes([0x81, 0xFA], -AiDribbleNudge).Jump(0x7D, "aiAdd")   // cmp edx,-nudge ; jge aiAdd
+				.Bytes([0xBA], -AiDribbleNudge)                     // mov edx,-nudge
+				.Mark("aiAdd")
+				.Bytes(0x85, 0xD2).Jump(0x74, "aiPop")              // test edx,edx ; jz aiPop
+				.Bytes(0x66, 0x01, 0x54, 0x24, 0x0C)                // add [esp+0xC],dx
+				.Mark("aiPop")
+				.Bytes(0x5E)                                        // pop esi
+				.Mark("aiDone");
+		}
 		if (direction != null)
 		{
 			int table = direction.StickTable;
@@ -427,6 +487,22 @@ internal static class CodeCaves
 		}
 		else Original(code);
 		return new Hook("Hook.Dribble", sites.Relay, CodeBuilder.JumpPatch(sites.Relay, cave, 6), cave, code.Build());
+
+		// a candidate direction in ax replaces the touch's when it is not itself a multiple of 45 degrees and lies within the reach
+		void AiCandidate(string next) => code
+			.Bytes(0x0F, 0xB7, 0xC0)                                // movzx eax,ax
+			.Bytes([0xA9], 0x1FFF).Jump(0x74, next)                 // test eax,0x1FFF ; jz next
+			.Bytes(0x0F, 0xB7, 0x4C, 0x24, 0x0C)                    // movzx ecx,word [esp+0xC]  ; the game's direction
+			.Bytes(0x8B, 0xD0, 0x2B, 0xD1, 0x0F, 0xBF, 0xD2)        // mov edx,eax ; sub edx,ecx ; movsx edx,dx
+			.Bytes(0x85, 0xD2, 0x7D, 0x02, 0xF7, 0xDA)              // test edx,edx ; jge +2 ; neg edx
+			.Bytes([0x81, 0xFA], AiDribbleReach).Jump(0x7F, next)   // cmp edx,reach ; jg next
+			.Bytes(0x66, 0x89, 0x44, 0x24, 0x0C)                    // mov [esp+0xC],ax
+			.JumpTo("aiPop");                                       // jmp aiPop
+
+		void AngleToTarget() => code
+			.Bytes(0xFF, 0x76, 0x70, 0xFF, 0x76, 0x6C, 0x56)        // push [esi+0x70] ; push [esi+0x6C] ; push esi
+			.CallTo(sites.AnglePoint)                               // call angle_to_point(player, x, z)
+			.Bytes(0x83, 0xC4, 0x0C);                               // add esp,0xC
 
 		CodeBuilder Original(CodeBuilder c) => c
 			.Mark("original")

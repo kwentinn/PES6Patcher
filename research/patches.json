@@ -852,5 +852,35 @@
         "patched": "E9 8C 92 02 00 90 90"
       }
     ]
+  },
+  "ai-touch360": {
+    "about": "LIVE PROTOTYPE (2026-12-02, issue #2, AI 360 dribble). Chained before the installed KickRelay cave (relay entry 0x4781F0 jumps to 0X40FF20 in the user's exe; this entry's original bytes are that jmp). Cave 0x5D7200: for a player in state 2, 19 or 25 found in no pad slot (0x3BCECD0, 8 x 0x28) whose touch direction [esp+8] is exactly a multiple of 0x2000 (measured: 62 % of the AI's touches, 100 % for the run touches 0x5AF6D3 / 0x5AF0CF), the direction becomes the first candidate that is not itself a 0x2000 multiple and lies within 0x1000 of it: the run +0x28, then angle_to_point(player, +0x6C, +0x70), then the aim +0x2C; else unchanged; then jumps on to the installed cave.",
+    "bytes": [
+      {
+        "address": "0x5D7200",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 8A 48 16 80 F9 02 74 0E 80 F9 13 74 09 80 F9 19 0F 85 C3 00 00 00 66 F7 44 24 08 FF 1F 0F 85 B6 00 00 00 8A 10 B9 D0 EC BC 03 3A 11 0F 84 A7 00 00 00 83 C1 28 81 F9 10 EE BC 03 7C ED 56 8B F0 0F B7 46 28 0F B7 C0 A9 FF 1F 00 00 74 21 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 07 66 89 44 24 0C EB 69 FF 76 70 FF 76 6C 56 E8 51 FD EB FF 83 C4 0C 0F B7 C0 A9 FF 1F 00 00 74 21 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 07 66 89 44 24 0C EB 2F 0F B7 46 2C 0F B7 C0 A9 FF 1F 00 00 74 21 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 07 66 89 44 24 0C EB 00 5E E9 3E 8C E3 FF"
+      },
+      {
+        "address": "0x4781F0",
+        "original": "E9 2B 7D F9 FF",
+        "patched": "E9 0B F0 15 00"
+      }
+    ]
+  },
+  "ai-touch360b": {
+    "about": "LIVE PROTOTYPE (2026-12-02, issue #2), stronger version of ai-touch360 (same entry, chained before the installed KickRelay cave at 0x40FF20). Cave 0x5D4C70: for a player in state 2, 19 or 25 found in no pad slot whose touch direction [esp+8] is exactly a 0x2000 multiple, the direction becomes the first candidate that is not itself a 0x2000 multiple and lies within 0x1000: the run +0x28, angle_to_point(+0x6C, +0x70), the aim +0x2C; when none fits, it is moved towards angle_to_point(+0x6C, +0x70) by at most 0x800 (11.25 deg). Do not apply together with ai-touch360 (same entry bytes).",
+    "bytes": [
+      {
+        "address": "0x5D4C70",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 8A 48 16 80 F9 02 74 0E 80 F9 13 74 09 80 F9 19 0F 85 0D 01 00 00 66 F7 44 24 08 FF 1F 0F 85 00 01 00 00 8A 10 B9 D0 EC BC 03 3A 11 0F 84 F1 00 00 00 83 C1 28 81 F9 10 EE BC 03 7C ED 56 8B F0 0F B7 46 28 0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 B0 00 00 00 FF 76 70 FF 76 6C 56 E8 DE 22 EC FF 83 C4 0C 0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 73 00 00 00 0F B7 46 2C 0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 41 00 00 00 FF 76 70 FF 76 6C 56 E8 6F 22 EC FF 83 C4 0C 0F B7 C0 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 81 FA 00 08 00 00 7E 05 BA 00 08 00 00 81 FA 00 F8 FF FF 7D 05 BA 00 F8 FF FF 85 D2 74 05 66 01 54 24 0C 5E E9 84 B1 E3 FF"
+      },
+      {
+        "address": "0x4781F0",
+        "original": "E9 2B 7D F9 FF",
+        "patched": "E9 7B CA 15 00"
+      }
+    ]
   }
 }

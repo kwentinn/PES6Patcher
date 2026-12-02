@@ -36,6 +36,7 @@ namespace PES6Patcher.Core;
 /// <param name="TackleAi">With <paramref name="Tackle"/>, the pressing challenge reach of the AI's teams, in % of the game's (100 = the game's).</param>
 /// <param name="StrongerCurve">Stronger curl: a curled ball (brushed free kick, wrapped shot) keeps more of its curve on the ground, so it bends about 2.5 times more.</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
+/// <param name="AiDribble">AI dribbling in 360 degrees: the computer's dribble touches leave the game's 8 directions.</param>
 /// <param name="StrideWindow">Quicker strides with the ball: the stick is read again sooner after a touch (the ball carrier touches the ball and changes direction more often).</param>
 /// <param name="TackleDebug">Test key: F8 in a match changes the challenge reach.</param>
 /// <param name="CloseDribbleStrength">With close dribbling, how much the touches are shortened, in % of the first version's reduction.</param>
@@ -128,7 +129,8 @@ public sealed record InstallSettings(
     int TackleAi = 100,
     bool StrideWindow = false,
     bool StrongerCurve = false,
-    bool FreeKickPower = false
+    bool FreeKickPower = false,
+    bool AiDribble = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -181,6 +183,7 @@ public static class Installer
         bool strideWindow = settings.Gameplay && settings.StrideWindow;
         bool strongerCurve = settings.Gameplay && settings.StrongerCurve;
         bool freeKickPower = settings.Gameplay && settings.FreeKickPower;
+        bool aiDribble = settings.Gameplay && settings.AiDribble;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -220,6 +223,7 @@ public static class Installer
             || strideWindow
             || strongerCurve
             || freeKickPower
+            || aiDribble
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -285,7 +289,8 @@ public static class Installer
                         tackleAi,
                         strideWindow,
                         strongerCurve,
-                        freeKickPower
+                        freeKickPower,
+                        aiDribble
                     )
                 )
                 : original;
@@ -361,6 +366,8 @@ public static class Installer
             log(Loc.T("Log.StrongerCurve"));
         if (freeKickPower)
             log(Loc.T("Log.FreeKickPower"));
+        if (aiDribble)
+            log(Loc.T("Log.AiDribble"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

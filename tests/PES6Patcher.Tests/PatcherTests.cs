@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -355,6 +355,59 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(1, with[image.Offset(sites.Shift)]);      // validated in game as research/patches.json: agility-window (23 - stat / 5)
         Assert.Equal(23, with[image.Offset(sites.Base)]);
         Assert.Equal(0xBA, with[image.Offset(sites.Base) - 1]);   // still mov edx,imm32
+    }
+
+    /// <summary>
+    /// The AI dribbling block, validated in game on 2026-12-02 (research/patches.json: ai-touch360b) at 0x5D4C70, chained before
+    /// the installed relay cave: its last 5 bytes (the jmp to that cave) are not part of the block.
+    /// </summary>
+    private const string AiDribbleValidated =
+        "8B 44 24 04 8A 48 16 80 F9 02 74 0E 80 F9 13 74 09 80 F9 19 0F 85 0D 01 00 00 66 F7 44 24 08 FF 1F 0F 85 00 01 00 00 8A 10 B9 D0 EC BC 03 " +
+        "3A 11 0F 84 F1 00 00 00 83 C1 28 81 F9 10 EE BC 03 7C ED 56 8B F0 0F B7 46 28 0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 " +
+        "0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 B0 00 00 00 FF 76 70 FF 76 6C 56 E8 DE 22 EC FF 83 C4 0C 0F B7 C0 " +
+        "A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 73 00 00 00 0F B7 " +
+        "46 2C 0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 41 " +
+        "00 00 00 FF 76 70 FF 76 6C 56 E8 6F 22 EC FF 83 C4 0C 0F B7 C0 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 81 FA 00 08 00 00 7E 05 BA 00 08 00 " +
+        "00 81 FA 00 F8 FF FF 7D 05 BA 00 F8 FF FF 85 D2 74 05 66 01 54 24 0C 5E";
+
+    [Fact]
+    public void Ai_dribbling_takes_the_computers_touches_off_the_8_directions_at_the_relay()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).AiDribble);
+        var dribble = ExeLocator.Locate(original).Dribble!;
+        Assert.Equal(0x3BCECD0, dribble.PadPlayers);       // the pads' controlled players, 8 slots of 0x28 bytes
+        Assert.Equal(0x3BCEE10, dribble.PadPlayersEnd);
+        Assert.Equal(0x496FD0, dribble.AnglePoint);        // angle_to_point(player, x, z)
+
+        // the block is the one validated in game, built at the same address
+        var validated = AiDribbleValidated.Split(' ').Select(b => Convert.ToByte(b, 16)).ToArray();
+        Assert.Equal(CodeCaves.RelayAiDribbleSize, validated.Length);
+        var alone = CodeCaves.KickRelay(0x5D4C70, dribble, null, closeDribble: false, aiDribble: true).CaveBytes;
+        Assert.Equal(validated, alone[..validated.Length]);
+        Assert.Equal(CodeCaves.KickRelaySize(direction: false, closeDribble: false, aiDribble: true), alone.Length);
+        Assert.Equal(new byte[] { 0x8B, 0x4C, 0x24, 0x0C, 0x8B, 0xC1, 0xE9 }, alone[validated.Length..(validated.Length + 7)]);   // the replayed bytes, jmp back
+
+        // alone, the option installs the relay hook; with the free direction and close dribbling, it comes first in the same cave
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var without = ExePatcher.Build(original, options);
+        var with = ExePatcher.Build(original, options with { AiDribble = true });
+        int cave = AssertSameExceptKickRelay(without, with, CodeCaves.KickRelaySize(direction: false, closeDribble: false, aiDribble: true));
+        int caveVa = KickRelay + 5 + BitConverter.ToInt32(with, new PeImage(with).Offset(KickRelay) + 1);
+        var expected = CodeCaves.KickRelay(caveVa, dribble, null, closeDribble: false, aiDribble: true).CaveBytes;
+        Assert.Equal(expected, with[cave..(cave + expected.Length)]);
+        int back = validated.Length + 6;   // the jmp after the replayed bytes
+        Assert.Equal(KickRelay + 6, caveVa + back + 5 + BitConverter.ToInt32(with, cave + back + 1));
+
+        var all = new PatchOptions(398, FreeDirection: true, CloseDribble: true, AiDribble: true);
+        var built = ExePatcher.Build(original, all);
+        var image = new PeImage(built);
+        int relayCave = image.Offset(KickRelay + 5 + BitConverter.ToInt32(built, image.Offset(KickRelay) + 1));
+        Assert.Equal(alone[..20], built[relayCave..(relayCave + 20)]);   // up to the first relative jump: same code
+        Assert.Equal(0x8B, built[relayCave + validated.Length]);        // then the free direction's mov eax,[esp]
+        Assert.Equal(0x04, built[relayCave + validated.Length + 1]);
     }
 
     [Fact]

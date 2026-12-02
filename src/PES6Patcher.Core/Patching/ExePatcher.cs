@@ -57,6 +57,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="OffBallPace">Off-ball pace: a player placing himself may run at most at 1.4 m/s plus this share of the distance to his place, in % (0 = unchanged; 100 = the Pro setting, tested in matches): he trots instead of sprinting to a near place, the runs (overlaps, runs behind the last line) stay free.</param>
 /// <param name="FullbackWidth">Tighter defence: the target z of the fullbacks (roles 8 and 9) while their team defends is multiplied by this share, in % (100 = unchanged): they stand closer to the pitch's axis.</param>
 /// <param name="MarkingWidth">Tighter defence: the target z of the defenders (roles up to 9) in the marking mode, copied from the marked opponent, is multiplied by this share, in % (100 = unchanged).</param>
+/// <param name="AiDribble">AI dribbling in 360 degrees: the computer's dribble touches, which the game sends exactly along one of 8 directions, take the player's run, target or aim when it lies within 22.5 degrees, else are moved towards his target by up to 11.25 degrees.</param>
 /// <param name="CentralWidth">Wider central players: the target z of the defenders, central midfielders and forwards (roles up to 7, 10 to 21, 0x21 and over) is multiplied by this share, in % (100 = unchanged): they stand further from the pitch's axis, with less crowding in the middle.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -68,7 +69,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -248,6 +249,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The free kick power can be raised (the shot sites are found).</summary>
 	public bool FreeKickPower { get; init; }
 
+	/// <summary>The computer's dribble touches can leave the 8 directions (the kick relay, the pads' players and the angle-to-point function are found).</summary>
+	public bool AiDribble { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -262,7 +266,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower;
+	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -312,6 +316,7 @@ public static class ExePatcher
 				StrideWindow = ExeLocator.LocateStrideWindow(exe) != null,
 				StrongerCurve = ExeLocator.LocateCurve(exe) != null,
 				FreeKickPower = shot != null,
+				AiDribble = dribble is { PadPlayers: not 0, AnglePoint: not 0 },
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -349,6 +354,8 @@ public static class ExePatcher
 		if (options.Display && display == null) throw new PatchException(problems);
 		if (options.FreeDirection && direction == null) throw new PatchException(problems);
 		if (options.CloseDribble && dribble == null) throw new PatchException(problems);
+		if (options.AiDribble && dribble is not { PadPlayers: not 0, AnglePoint: not 0 })
+			throw new PatchException(dribble == null ? problems : [Loc.T("Check.Location", Loc.T("Hook.AiDribble"), 0)]);
 		if (options.SkipIntro && intro == null) throw new PatchException(problems);
 		if (options.FreeKick && freeKick == null) throw new PatchException(problems);
 		if ((options.ShotPower < 100 || options.ShotAccuracy < 100 || options.Headers < 100 || options.SuperShot > 0 || options.BallPush) && shot == null) throw new PatchException(problems);
@@ -385,15 +392,16 @@ public static class ExePatcher
 		}
 
 		// ball kick relay (allocated last, so the other caves stay where they were): the free direction
-		// also covers the dribble touch rounded to 22.5 degrees; close dribbling shortens the touches
+		// also covers the dribble touch rounded to 22.5 degrees; close dribbling shortens the touches; the AI's
+		// touches leave the 8 directions
 		bool dribbleDirection = options.FreeDirection && dribble != null;
 		bool strengthKey = options.CloseDribble && options.CloseDribbleStrengthDebug;
 		if (options.CloseDribble && options.CloseDribbleStrength is < PatchOptions.MinCloseDribbleStrength or > PatchOptions.MaxCloseDribbleStrength)
 			throw new ArgumentOutOfRangeException(nameof(options), options.CloseDribbleStrength, null);
 		if (strengthKey && freeKick == null) throw new PatchException(problems);
-		if (dribbleDirection || options.CloseDribble)
+		if (dribbleDirection || options.CloseDribble || options.AiDribble)
 		{
-			int size = CodeCaves.KickRelaySize(dribbleDirection, options.CloseDribble, strengthKey, dribble!.StickTable != 0 && dribble.PadBase != 0);
+			int size = CodeCaves.KickRelaySize(dribbleDirection, options.CloseDribble, strengthKey, dribble!.StickTable != 0 && dribble.PadBase != 0, options.AiDribble);
 			int relayCave = Cave(size);
 			int switchSetUp = 0;
 			if (options.CloseDribble)
@@ -406,7 +414,7 @@ public static class ExePatcher
 				image.MakeWritable(image.SectionOf(dribble!.SwitchState)!);
 			}
 			var hook = CodeCaves.KickRelay(relayCave, dribble!, dribbleDirection ? direction : null, options.CloseDribble, switchSetUp,
-				options.CloseDribbleStrength, strengthKey ? CodeCaves.CloseDribbleStrengthAddress(freeKick!) : 0);
+				options.CloseDribbleStrength, strengthKey ? CodeCaves.CloseDribbleStrengthAddress(freeKick!) : 0, options.AiDribble);
 			if (hook.CaveBytes.Length != size) throw new InvalidOperationException("Added code size does not match its reserved space.");
 			plan.Add((hook.Cave, hook.CaveBytes));
 			plan.Add((hook.Entry, hook.EntryBytes));
