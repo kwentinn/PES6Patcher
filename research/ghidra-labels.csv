@@ -97,3 +97,8 @@ f,657F50,role_adjust_fullbacks,"base target adjustment for roles 8, 9, 0xF, 0x10
 d,3BCDCD0,team_ball_z,"two floats per camp: ball z (or carrier z plus offset) as seen by the formation code; 0x3BCDCC8 holds the matching x"
 f,488D50,direction_8_way,"player direction rounded to 45 degrees: (angle + 0x1000) & 0xE000; while running (+0x16 = 2) takes +0x2C / +0x2E / +0x30 by phase +0x18; 40 callers"
 f,4B3010,touch_direction,"thunk to protected 0x44AA4D; readable side: while running (+0x16 = 2) returns +0x2C unrounded, else (+0x26 + 0x1000) & 0xE000; 37 callers incl. the dribble touch 0x5ADA90"
+f,4C7C40,carrier_turn_copy_run,"(mid-function entry) turns +0x26 towards EBP by 0x300-0x600 (halved when +0x63), then +0x28 = +0x42 = +0x26; speed via 0x460D80 / 0x48FEF0; EBP fine in play (2026-12-02)"
+f,493B10,move_towards_direction,"(player, direction, ...) generic: turns from +0x28 towards direction (0x4970F0), branch per animation, +0x26 turned (0x497140) and +0x28 = +0x26 (0x494AAB); 63 callers; direction arg fine in play (2026-12-02)"
+f,54C320,aim_angle_to_target,"(player) angle_to_point towards the target +0x6C/+0x70, with corrections; written to +0x2C at 0x5512E3"
+f,54C2C0,protected_thunk_54C2C0,"jmp [0x446DC18] (protected); called at the carrier state entry before +0x30 is set"
+f,5AE460,touch_round_aim_45,"(mid-function entry) calls the relay 0x4781F0, sets the carrier, ball+0x74 = -0x600 - 7 x stat, then +0x2C = (+0x2C + 0x1000) & 0xE000 (0x5AE4C5-0x5AE4D7); never ran in 130 s of CPU vs CPU (2026-12-02)"

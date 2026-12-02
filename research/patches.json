@@ -837,5 +837,20 @@
         "patched": "E8 61 6D 02 00"
       }
     ]
+  },
+  "ai-dribble19-target": {
+    "about": "LIVE PROTOTYPE (2026-12-02, issue #2, AI 360 dribble). State 19 dribble touch (call to the relay 0x4781F0 at 0x5ADEC1, return 0x5ADEC6): the game passes round45(facing) (0x4B3010 outside state 2). For a player found in no pad slot (0x3BCECD0, 8 x 0x28, same test as 0x4B2F70), the cave at 0x5D7150 computes angle_to_point(player, +0x6C, +0x70) (0x496FD0, the AI's aimed point) and uses it when it is within 0x1000 (22.5 deg) of the game's direction: removes the 45 deg rounding without changing the decision. Pushes the original return 0x5ADEC6 so the relay hooks still see the caller.",
+    "bytes": [
+      {
+        "address": "0x5D7150",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "51 52 50 8A 16 B9 D0 EC BC 03 3A 11 74 39 83 C1 28 81 F9 10 EE BC 03 7C F1 FF 76 70 FF 76 6C 56 E8 5B FE EB FF 83 C4 0C 0F B7 C0 0F B7 0C 24 89 C2 29 CA 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 03 89 04 24 58 5A 59 50 56 68 C6 DE 5A 00 E9 4A 10 EA FF"
+      },
+      {
+        "address": "0x5ADEBF",
+        "original": "50 56 E8 2A A3 EC FF",
+        "patched": "E9 8C 92 02 00 90 90"
+      }
+    ]
   }
 }
