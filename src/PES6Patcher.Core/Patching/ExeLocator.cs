@@ -243,9 +243,11 @@ internal sealed record StickDeadZoneSites(int[] Limits, int[] Aims, int[] GoalKi
 /// Carrier turn rate: running with the ball, the facing and run direction (+0x26, +0x28) turn towards their target by at
 /// most a fixed step per frame (0x100 = 1.4 degrees), while a sharp touch sends the ball at once. <see cref="First"/> = the
 /// imm32 of push 100h before that turn (then +0x26, +0x28 and +0x42 are written); <see cref="Second"/> = the imm32 of
-/// add ecx,100h in another with-ball path (its step is halved in some animations).
+/// add ecx,100h in another with-ball path (its step is halved in some animations). The turn code is also run by the players
+/// without the ball (measured 2026-12-02: the pad's player turned 2 to 5 times faster without it), so both instructions are
+/// replaced by jumps into caves that compare the player with <see cref="Carrier"/>, the byte of the ball carrier's id.
 /// </summary>
-internal sealed record CarrierTurnSites(int First, int Second);
+internal sealed record CarrierTurnSites(int First, int Second, int Carrier);
 
 /// <summary>
 /// The delay before the ball carrier's next dribbling stride (the one that reads the stick), in <c>back_to_dribble_stride</c>
@@ -709,8 +711,11 @@ internal sealed class ExeLocator
 		return new(dispatch, continuation, kick, lead.First, lead.Second, hud, hudFlags, hudRender, hudDraw, hudSideAddress,
 			restartAddress, blockedAddress, carrierAddress, heldAddress);
 	}
-	/// <summary>xor edx,edx ; mov dx,[esi+0x26] ; push 100h ; push edx ; push ebx ; call turn ; mov [esi+0x26],ax ; mov [esi+0x28],ax ; mov [esi+0x42],ax.</summary>
-	private const string CarrierTurnFirst = "33 D2 66 8B 56 26 68 00 01 00 00 52 53 E8 ?? ?? ?? ?? 66 89 46 26 66 89 46 28 66 89 46 42";
+	/// <summary>
+	/// xor edx,edx ; mov dx,[esi+0x26] ; push 100h ; push edx ; push ebx ; call turn ; mov [esi+0x26],ax ; mov [esi+0x28],ax ;
+	/// mov [esi+0x42],ax ; mov al,[esi] ; mov cl,[carrier id] ; add esp,0x28 ; cmp al,cl (the game itself tells the carrier here).
+	/// </summary>
+	private const string CarrierTurnFirst = "33 D2 66 8B 56 26 68 00 01 00 00 52 53 E8 ?? ?? ?? ?? 66 89 46 26 66 89 46 28 66 89 46 42 8A 06 8A 0D ?? ?? ?? ?? 83 C4 28 3A C1";
 
 	/// <summary>xor ecx,ecx ; cmp word [eax+0x30],0x16 ; mov al,[esi+0x63] ; setne cl ; dec ecx ; and ecx,0x80 ; add ecx,100h.</summary>
 	private const string CarrierTurnSecond = "33 C9 66 83 78 30 16 8A 46 63 0F 95 C1 49 81 E1 80 00 00 00 81 C1 00 01 00 00";
@@ -721,7 +726,10 @@ internal sealed class ExeLocator
 		List<int> Find(string pattern) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(pattern).FindAll(image, s))];
 		var first = Find(CarrierTurnFirst);
 		var second = Find(CarrierTurnSecond);
-		return first.Count == 1 && second.Count == 1 ? new CarrierTurnSites(first[0] + 7, second[0] + 22) : null;
+		if (first.Count != 1 || second.Count != 1) return null;
+		int carrier = image.ReadInt32(first[0] + 34);
+		bool isData = image.Sections.Any(s => !s.IsCode && carrier >= s.Va && (long)carrier + 1 <= (long)s.Va + s.VirtualSize);
+		return isData ? new CarrierTurnSites(first[0] + 7, second[0] + 22, carrier) : null;
 	}
 
 	/// <summary>

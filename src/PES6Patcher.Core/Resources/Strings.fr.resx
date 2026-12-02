@@ -544,7 +544,7 @@
     <value>virage avec le ballon</value>
   </data>
   <data name="Log.CarrierTurn" xml:space="preserve">
-    <value>Virages avec le ballon : le joueur tourne jusqu'à {0} degrés par image (le jeu : 1,4), pour suivre le ballon après une touche brusque (les deux équipes).</value>
+    <value>Virages avec le ballon : le joueur tourne jusqu'à {0} degrés par image (le jeu : 1,4), pour suivre le ballon après une touche brusque (les deux équipes) ; les joueurs sans ballon gardent les 1,4 du jeu.</value>
   </data>
   <data name="Gameplay.Theme.Passing" xml:space="preserve">
     <value>Passes</value>
@@ -778,7 +778,7 @@
     <value>En sprint, le ballon peut tourner d'un plus grand angle à chaque touche, selon la précision de dribble (22,5 degrés dans le jeu).</value>
   </data>
   <data name="Info.CarrierTurn" xml:space="preserve">
-    <value>Le joueur qui a le ballon pivote plus vite (degrés par image, 1,4 dans le jeu) et suit donc le ballon après une touche appuyée. Les deux équipes.</value>
+    <value>Le joueur qui a le ballon pivote plus vite (degrés par image, 1,4 dans le jeu) et suit donc le ballon après une touche appuyée. Lui seul : les autres gardent le virage du jeu. Les deux équipes.</value>
   </data>
   <data name="Info.FreeKick" xml:space="preserve">
     <value>Après un coup franc tiré avec le stick gauche vers le haut, le ballon est plus lourd et plonge plus tôt, jusqu'à la touche suivante.</value>

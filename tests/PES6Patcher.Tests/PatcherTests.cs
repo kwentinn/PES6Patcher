@@ -892,24 +892,46 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Carrier_turn_raises_the_two_turn_steps_with_the_ball()
+    public void Carrier_turn_raises_the_two_turn_steps_for_the_ball_carrier_only()
     {
         var original = Load("PES6.orig.exe");
         if (original == null) return;
 
+        var found = ExeLocator.LocateCarrierTurn(original)!;
         Assert.True(ExePatcher.Analyze(original).CarrierTurn);
+        Assert.Equal(0x3BE09CC, found.Carrier);   // the carrier's id, read from the game's own compare after the turn
         var options = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true);
         var without = ExePatcher.Build(original, options);
         var with = ExePatcher.Build(original, options with { CarrierTurn = PatchOptions.DefaultCarrierTurn });
         var image = new PeImage(with);
+        var game = new PeImage(without);
 
         // measured in game (write breakpoint on the carrier's +0x28): push 100h at 0x4C2088, add ecx,100h at 0x4C25C9
-        int[] sites = [0x4C2089, 0x4C25CB];
+        Assert.Equal(0x4C2089, found.First);
+        Assert.Equal(0x4C25CB, found.Second);
         Assert.Equal(0xFA5, CodeCaves.CarrierTurnStep(22));   // 22 degrees: about 16 times the game's 0x100 (1.4 degrees)
-        Assert.All(sites, va => Assert.Equal(0x100, BitConverter.ToInt32(without, image.Offset(va))));
-        Assert.All(sites, va => Assert.Equal(0xFA5, image.ReadInt32(va)));
-        var changed = Enumerable.Range(0, with.Length).Where(i => with[i] != without[i]).ToList();
-        Assert.All(changed, i => Assert.True(sites.Any(va => i - image.Offset(va) is >= 0 and < 4)));
+        Assert.Equal([0x68, 0x00, 0x01, 0x00, 0x00], game.Read(0x4C2088, 5));
+        Assert.Equal([0x81, 0xC1, 0x00, 0x01, 0x00, 0x00], game.Read(0x4C25C9, 6));
+
+        // both instructions jump to a cave that gives the option's step to the carrier and the game's 0x100 to the other players;
+        // the cave bytes are those validated in game on 2026-12-02 (research/patches.json: carrier-turn-carrier-only), here at other addresses
+        Assert.Equal(0xE9, image.Read(0x4C2088, 1)[0]);
+        Assert.Equal(0xE9, image.Read(0x4C25C9, 1)[0]);
+        Assert.Equal(0x90, image.Read(0x4C25CE, 1)[0]);
+        int push = image.Rel32Target(0x4C2088), add = image.Rel32Target(0x4C25C9);
+        Assert.Equal([0x8A, 0x0E, 0x3A, 0x0D, .. BitConverter.GetBytes(found.Carrier), 0x75, 0x0A, 0x68, 0xA5, 0x0F, 0x00, 0x00, 0xE9], image.Read(push, 16));
+        Assert.Equal(0x4C208D, image.Rel32Target(push + 15));   // back after the replaced push
+        Assert.Equal([0x68, 0x00, 0x01, 0x00, 0x00, 0xE9], image.Read(push + 20, 6));
+        Assert.Equal(0x4C208D, image.Rel32Target(push + 25));
+        Assert.Equal([0x8A, 0x16, 0x3A, 0x15, .. BitConverter.GetBytes(found.Carrier), 0x75, 0x0B, 0x81, 0xC1, 0xA5, 0x0F, 0x00, 0x00, 0xE9], image.Read(add, 17));
+        Assert.Equal(0x4C25CF, image.Rel32Target(add + 16));   // back after the replaced add
+        Assert.Equal([0x81, 0xC1, 0x00, 0x01, 0x00, 0x00, 0xE9], image.Read(add + 21, 7));
+        Assert.Equal(0x4C25CF, image.Rel32Target(add + 27));
+
+        // another angle changes only the immediates of the two carrier branches
+        var other = new PeImage(ExePatcher.Build(original, options with { CarrierTurn = 30 }));
+        Assert.Equal(CodeCaves.CarrierTurnStep(30), other.ReadInt32(other.Rel32Target(0x4C2088) + 11));
+        Assert.Equal(CodeCaves.CarrierTurnStep(30), other.ReadInt32(other.Rel32Target(0x4C25C9) + 12));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CarrierTurn = 51 }));
     }
 

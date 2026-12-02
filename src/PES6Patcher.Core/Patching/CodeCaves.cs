@@ -1644,6 +1644,49 @@ internal static class CodeCaves
 		return new Hook("Hook.ShotPower", sites.Entry, CodeBuilder.JumpPatch(sites.Entry, cave, 9), cave, bytes);
 	}
 
+	/// <summary>
+	/// Carrier turn, first site (<c>push 100h</c> before the turn of the facing, 5 bytes at <c>sites.First - 1</c>): pushes the step
+	/// for the ball carrier and the game's own 0x100 for every other player. ECX and the flags are free there (the call follows).
+	/// </summary>
+	public static Hook CarrierTurnPush(int cave, CarrierTurnSites sites, int step)
+	{
+		int entry = sites.First - 1;
+		var code = new CodeBuilder(cave)
+			.Bytes(0x8A, 0x0E)                                  // mov cl,[esi]            ; this player's id
+			.Bytes([0x3A, 0x0D], sites.Carrier)                 // cmp cl,[carrier id]
+			.Jump(0x75, "other")                                // jne other
+			.Bytes([0x68], step)                                // push step               ; the carrier: the option's step
+			.JumpTo(entry + 5)                                  // back after the replaced push
+			.Mark("other")
+			.Bytes([0x68], GameCarrierTurnStep)                 // push 0x100              ; the others: the game's step
+			.JumpTo(entry + 5)
+			.Build();
+		return new Hook("Hook.CarrierTurn", entry, CodeBuilder.JumpPatch(entry, cave, 5), cave, code);
+	}
+
+	/// <summary>
+	/// Carrier turn, second site (<c>add ecx,100h</c>, 6 bytes at <c>sites.Second - 2</c>, the step of another with-ball path): adds the
+	/// step for the ball carrier and 0x100 for the others. EDX and the flags are free there (EDX is loaded again, a test follows).
+	/// </summary>
+	public static Hook CarrierTurnAdd(int cave, CarrierTurnSites sites, int step)
+	{
+		int entry = sites.Second - 2;
+		var code = new CodeBuilder(cave)
+			.Bytes(0x8A, 0x16)                                  // mov dl,[esi]            ; this player's id
+			.Bytes([0x3A, 0x15], sites.Carrier)                 // cmp dl,[carrier id]
+			.Jump(0x75, "other")                                // jne other
+			.Bytes([0x81, 0xC1], step)                          // add ecx,step            ; the carrier: the option's step
+			.JumpTo(entry + 6)                                  // back after the replaced add
+			.Mark("other")
+			.Bytes([0x81, 0xC1], GameCarrierTurnStep)           // add ecx,0x100           ; the others: the game's step
+			.JumpTo(entry + 6)
+			.Build();
+		return new Hook("Hook.CarrierTurn", entry, CodeBuilder.JumpPatch(entry, cave, 6), cave, code);
+	}
+
+	/// <summary>The game's carrier turn step per frame (0x100, 1.4 degrees), still used by the players without the ball.</summary>
+	public const int GameCarrierTurnStep = 0x100;
+
 	/// <summary>The carrier's turn step per frame for an angle in degrees, in 1/65536 of a turn (the game's: 0x100, 1.4 degrees).</summary>
 	public static int CarrierTurnStep(int degrees) => (int)Math.Round(degrees * 65536 / 360.0);
 

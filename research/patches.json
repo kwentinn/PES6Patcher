@@ -530,6 +530,14 @@
       { "address": "0x4C25CB", "original": "A5 0F 00 00", "patched": "00 01 00 00" }
     ]
   },
+  "carrier-turn-carrier-only": {
+    "about": "2026-12-02. CarrierTurn (installed exe: 22 degrees, 0xFA5 per frame) for the ball carrier only: every other player, the pad's player without the ball included, gets the game's 1.4 degrees (0x100). Measured the same day: with 22 degrees the pad's player without the ball turned 2 to 5 times faster on 20-120 degree turns (vault: Pressing et tacles). Hooks: push 0FA5h at 0x4C2088 and add ecx,0FA5h at 0x4C25C9 (ESI = player) jump to caves at 0x5E2A00 / 0x5E2A20 (CC padding) that compare [esi] with the carrier byte 0x3BE09CC. Original bytes are the installed exe's. Do not apply with carrier-turn-game, central-wider or another patch using 0x5E2A00.",
+    "bytes": [
+      { "address": "0x5E2A00", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "8A 0E 3A 0D CC 09 BE 03 75 0A 68 A5 0F 00 00 E9 79 F6 ED FF 68 00 01 00 00 E9 6F F6 ED FF CC CC 8A 16 3A 15 CC 09 BE 03 75 0B 81 C1 A5 0F 00 00 E9 9A FB ED FF 81 C1 00 01 00 00 E9 8F FB ED FF" },
+      { "address": "0x4C2088", "original": "68 A5 0F 00 00", "patched": "E9 73 09 12 00" },
+      { "address": "0x4C25C9", "original": "81 C1 A5 0F 00 00", "patched": "E9 52 04 12 00 90" }
+    ]
+  },
   "central-wider": {
     "about": "NO MEASURABLE EFFECT ON THE CROWD (A/B 2026-11-28, one match, 6 x 90 s per arm, hook covers only modes 8 and 36: central box 6.15 -> 6.31 players, width ranks unchanged; targets widened +13 to +18 percent on the covered modes only, the marking mode 39 = 36 percent of the defenders time and the cover mode 53 are not covered). Prototype 2026-11-28 (vault: Ligne dÃ©fensive, section Qui centre les cibles). Measured: the 10 outfield players ranked by width are 1 to 2.5 m too close to the axis from rank 3 on (ranks 1-2 right), central box 35 % too full. After the role routine of base_target_defending (0x642E67) and base_target_attacking (0x64261C), the base target z (0x3BCDCC0) of roles <= 7, 10-21 and >= 0x21 (not the fullbacks 8-9 nor the wide midfielders 22-28) is multiplied by K = 1.2 (float at 0x5E2A3C). Cave 0x5E2A00 (64 bytes, free in the installed exe of 2026-11-26): re-calls 0x47F8D0 with the player, then scales. Calls on the stack: [esp+4] = player.",
     "bytes": [

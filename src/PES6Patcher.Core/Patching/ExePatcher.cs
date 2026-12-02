@@ -691,16 +691,6 @@ public static class ExePatcher
 			plan.Add((sites.Angle, [CodeCaves.LoftedAngle]));
 		}
 
-		// carrier turn rate: running with the ball, the player turns faster towards the ball (after a sharp touch, he no
-		// longer runs on along his old line)
-		if (options.CarrierTurn > 0)
-		{
-			if (options.CarrierTurn is < PatchOptions.MinCarrierTurn or > PatchOptions.MaxCarrierTurn) throw new ArgumentOutOfRangeException(nameof(options), options.CarrierTurn, null);
-			var sites = ExeLocator.LocateCarrierTurn(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.CarrierTurn"), 0)]);
-			byte[] step = BitConverter.GetBytes(CodeCaves.CarrierTurnStep(options.CarrierTurn));
-			plan.Add((sites.First, step));
-			plan.Add((sites.Second, step));
-		}
 
 		// quicker strides with the ball: the wait before the next dribbling stride (the one that reads the stick) is shortened
 		if (options.StrideWindow)
@@ -871,6 +861,24 @@ public static class ExePatcher
 			ManualShots.Plan(image, sites, options, plan, Cave);
 		}
 		else if (options.ManualShots < 0 || options.ManualShots > PatchOptions.MaxManualShots) throw new ArgumentOutOfRangeException(nameof(options), options.ManualShots, null);
+
+		// carrier turn rate (allocated last): running with the ball, the player turns faster towards the ball (after a sharp touch, he no
+		// longer runs on along his old line); the players without the ball keep the game's step (2026-12-02: with the step for everyone,
+		// the pad's player without the ball changed direction too easily and left his marking)
+		if (options.CarrierTurn > 0)
+		{
+			if (options.CarrierTurn is < PatchOptions.MinCarrierTurn or > PatchOptions.MaxCarrierTurn) throw new ArgumentOutOfRangeException(nameof(options), options.CarrierTurn, null);
+			var sites = ExeLocator.LocateCarrierTurn(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.CarrierTurn"), 0)]);
+			int step = CodeCaves.CarrierTurnStep(options.CarrierTurn);
+			var push = CodeCaves.CarrierTurnPush(0, sites, step);
+			var add = CodeCaves.CarrierTurnAdd(0, sites, step);
+			push = CodeCaves.CarrierTurnPush(Cave(push.CaveBytes.Length), sites, step);
+			add = CodeCaves.CarrierTurnAdd(Cave(add.CaveBytes.Length), sites, step);
+			plan.Add((push.Cave, push.CaveBytes));
+			plan.Add((add.Cave, add.CaveBytes));
+			plan.Add((push.Entry, push.EntryBytes));
+			plan.Add((add.Entry, add.EntryBytes));
+		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);
 		if (options.PassPowerGauges)

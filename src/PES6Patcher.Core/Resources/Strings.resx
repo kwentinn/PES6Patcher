@@ -544,7 +544,7 @@
     <value>turn rate with the ball</value>
   </data>
   <data name="Log.CarrierTurn" xml:space="preserve">
-    <value>Turns with the ball: the player turns up to {0} degrees per frame (the game: 1.4), so he follows the ball after a sharp touch (both teams).</value>
+    <value>Turns with the ball: the player turns up to {0} degrees per frame (the game: 1.4), so he follows the ball after a sharp touch (both teams); the players without the ball keep the game's 1.4.</value>
   </data>
   <data name="Gameplay.Theme.Passing" xml:space="preserve">
     <value>Passing</value>
@@ -778,7 +778,7 @@
     <value>When sprinting, the ball can turn through a wider angle on each touch, depending on the dribbling stat (22.5 degrees in the game).</value>
   </data>
   <data name="Info.CarrierTurn" xml:space="preserve">
-    <value>The player with the ball turns faster (degrees per frame, 1.4 in the game), so he follows the ball after a sharp touch. Both teams.</value>
+    <value>The player with the ball turns faster (degrees per frame, 1.4 in the game), so he follows the ball after a sharp touch. Only the player with the ball: the others keep the game's turn. Both teams.</value>
   </data>
   <data name="Info.FreeKick" xml:space="preserve">
     <value>After a free kick taken with the left stick up, the ball is heavier and dips sooner, until the next touch.</value>
