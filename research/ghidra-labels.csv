@@ -102,3 +102,5 @@ f,493B10,move_towards_direction,"(player, direction, ...) generic: turns from +0
 f,54C320,aim_angle_to_target,"(player) angle_to_point towards the target +0x6C/+0x70, with corrections; written to +0x2C at 0x5512E3"
 f,54C2C0,protected_thunk_54C2C0,"jmp [0x446DC18] (protected); called at the carrier state entry before +0x30 is set"
 f,5AE460,touch_round_aim_45,"(mid-function entry) calls the relay 0x4781F0, sets the carrier, ball+0x74 = -0x600 - 7 x stat, then +0x2C = (+0x2C + 0x1000) & 0xE000 (0x5AE4C5-0x5AE4D7); never ran in 130 s of CPU vs CPU (2026-12-02)"
+f,51E620,challenge_decision,"(player, dir) press-or-not decision, mostly AI (switch on difficulty 0x3BE094C); human branch: +0x24 = 0 and 0x4EA2D0, X held (+0xB0 & 0x40000) -> 0x51F172 = state 15; read 2026-12-02"
+f,5961C0,defender_states_5961C0,"state machine of a player without the ball (cases end at 0x597B3A, jmp [0x4465BA4]); 0x5973C3: X held (+0xB0 & 0x40000) -> state 15 else state 1; 0x597421: R2 (+0xB0 & 0x200) -> 0x483E10(stat +0xB, 40) whose result is discarded; 0x5974B6: within 0xC400 (dist2) of the carrier, carrier speed capped at own +0x1C + (carrier stat +4 - BL - 50); read 2026-12-02"
