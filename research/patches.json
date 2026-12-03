@@ -966,7 +966,7 @@
     ]
   },
  "ground-pass-curve": {
-  "about": "2026-12-03 (#91). R2 + pass button (cross or triangle) bends a ground pass, with the side the game picked. A rolling ball (state 2) now bends like a flying one: the game writes a curl (+0x6A, 88-127) and a side (+0x6C) on every pass but the rolling code of 0x475810 never turned the direction. Three hooks: (1) 0x4762BF (case 2, before the direction is read) jumps to a cave at 0x5E2990 doing the case-1 curve code of 0x475944 (side 1 = direction +, 0 = -), radius divided by 4 (imul 0x1C00 at 0x5E29B9 area; tune the two imm32 at cave+44 and cave+63 of the old layout: search 00 1C 00 00 / 00 E4 FF FF), only while the curl is 1..0x200 and the flag byte 0x3D59F40 is set; (2) 0x5A6399 (after the kick in the ground pass code 0x5A2A50, replays mov [0x3BE090C],eax) jumps to a cave at 0x5E2A00 that sets the flag to 1 when the passer holds R2 (+0xB0 bit 0x200) else 0; (3) 0x47814D (inside the kick 0x478020, replays mov ecx,[0xBCCE94]) jumps to a cave at 0x5E2A20 that clears the flag at every kick (the flag lives in the free tail of .data1, 0x3D59F40). Ball +0x67 was tried and dropped: four other pieces of code write it. No aim compensation: the pass goes off the receiver by a little. Free area 0x5E2980-0x5E29FF and 0x5E2A00-0x5E2A3F (CC) in the installed exe; do not apply with pass-dir-stat4 (0x5E2920).",
+  "about": "2026-12-03 (#91). R2 + pass button (cross or triangle) bends a ground pass, with the side the game picked. A rolling ball (state 2) now bends like a flying one: the game writes a curl (+0x6A, 88-127) and a side (+0x6C) on every pass but the rolling code of 0x475810 never turned the direction. Three hooks: (1) 0x4762BF (case 2, before the direction is read) jumps to a cave at 0x5E2990 doing the case-1 curve code of 0x475944 (side 1 = direction +, 0 = -), radius divided by 4 (imul 0x1C00 at 0x5E29B9 area; tune the two imm32 at cave+44 and cave+63 of the old layout: search 00 1C 00 00 / 00 E4 FF FF), only while the curl is 1..0x200 and the flag byte 0x3D59F40 is set; (2) 0x5A6399 (after the kick in the ground pass code 0x5A2A50, replays mov [0x3BE090C],eax) jumps to a cave at 0x5E2A00 that sets the flag to 1 when the passer holds R2 (+0xB0 bit 0x200) else 0; (3) 0x47814D (inside the kick 0x478020, replays mov ecx,[0xBCCE94]) jumps to a cave at 0x5E2A20 that clears the flag at every kick (the flag lives in the free tail of .data1, 0x3D59F40). Ball +0x67 was tried and dropped: four other pieces of code write it. No aim compensation: the pass goes off the receiver by a little. Free area 0x5E2980-0x5E29FF and 0x5E2A00-0x5E2A3F (CC) in the installed exe; do not apply with pass-dir-stat4 (0x5E2920). v3 (2026-12-03, guide -GuideGroundCurve): the human's ground passes are mostly in flight (vertical speed 1-16, ball state 1), where the game's own curl already bends them, R2 or not. A fourth hook at 0x5A632C (where the game writes the curl +0x6A, before the prediction copy 0x5B7BC0; replays mov [ecx+6Ah],ax / mov al,[esi+4Ch]) jumps to a cave at 0x5E2A40 that writes curl 0 (straight) for a human passer (+0x47 < 8) without R2 and pass kind +0x4C not 3 or 7 (L1 + triangle keeps the game's curl). With R2 the game's curl and side stay.",
   "bytes": [
    {
     "address": "0x5E2990",
@@ -997,6 +997,16 @@
     "address": "0x47814D",
     "original": "8B 0D 94 CE BC 00",
     "patched": "E9 CE A8 16 00 90"
+   },
+   {
+    "address": "0x5E2A40",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "80 7E 47 08 73 18 F6 86 B1 00 00 00 02 75 0F 8A 56 4C 80 FA 03 74 07 80 FA 07 74 02 31 C0 66 89 41 6A 8A 46 4C E9 C9 38 FC FF"
+   },
+   {
+    "address": "0x5A632C",
+    "original": "66 89 41 6A 8A 46 4C",
+    "patched": "E9 0F C7 03 00 90 90"
    }
   ]
  }
