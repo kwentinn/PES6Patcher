@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-CurlLog] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
@@ -39,10 +39,10 @@ static class HudCommand
         if (size != null) { var z = size.Split(','); HudForm.OverlaySize = new Size(int.Parse(z[0]), int.Parse(z[1])); }
         var every = o.Int("Every", 15);
         var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : o.Flag("GuideSuper") ? "super" : o.Flag("GuideAim") ? "aim" : o.Flag("GuideCurl") ? "curl" : o.Flag("GuideFinesse") ? "finesse" : null;
-        HudTracker.LogBallEffect = setPiece is "curl" or "finesse";
+        HudTracker.LogBallEffect = setPiece is "curl" or "finesse" || o.Flag("CurlLog");
         var guideShotTypes = o.Flag("GuideShotTypes") || setPiece != null;
         var guidePassTypes = o.Flag("GuidePassTypes") || guideShotTypes;
-        var calls = o.Flag("Calls") || guidePassTypes;   // the kick's return address tells which code path the pass took
+        var calls = o.Flag("Calls") || guidePassTypes || HudTracker.LogBallEffect;   // the kick's return address tells which code path the pass took
         var guideRun = o.Flag("GuideRun");
         var guideCross = o.Flag("GuideCross");
         var guideSteer = o.Flag("GuideSteer");
@@ -360,13 +360,13 @@ sealed class HudTracker
         {
             var ball = BitConverter.ToUInt32(game.ReadOrZero(0xBCCE94, 4));
             var b = game.ReadOrZero(ball, 0x1460);
-            return $"curl={BitConverter.ToUInt16(b, 0x6A)} cote={b[0x6C]} rot={BitConverter.ToInt32(b, 0x74)} vit={BitConverter.ToInt32(b, 0x50)} | vol: curl={BitConverter.ToUInt16(b, 0x144C)} cote={b[0x144E]} rot={BitConverter.ToInt32(b, 0x1440)} vit={BitConverter.ToInt32(b, 0x1444)}";
+            return $"etatballon={b[0x62]} dir={BitConverter.ToUInt16(b, 0x58)} curl={BitConverter.ToUInt16(b, 0x6A)} cote={b[0x6C]} rot={BitConverter.ToInt32(b, 0x74)} vit={BitConverter.ToInt32(b, 0x50)} | vol: curl={BitConverter.ToUInt16(b, 0x144C)} cote={b[0x144E]} rot={BitConverter.ToInt32(b, 0x1440)} vit={BitConverter.ToInt32(b, 0x1444)}";
         }
         var id = ((long)p - 0x3BDC980) / PlayerSize;
         var line = $"{TimeSpan.FromMilliseconds(ms):mm\\:ss\\.f} FX P{id} ret={ret:X} pied={foot} {Read()}";
         lock (Calls) { Calls.Add(line); if (Calls.Count > 14) Calls.RemoveAt(0); }
         CallLogged?.Invoke(line);
-        Task.Run(async () => { await Task.Delay(100); CallLogged?.Invoke($"FX+ P{id} ret={ret:X} pied={foot} {Read()}"); });
+        Task.Run(async () => { await Task.Delay(100); CallLogged?.Invoke($"FX+ P{id} ret={ret:X} pied={foot} {Read()}"); await Task.Delay(400); CallLogged?.Invoke($"FX++ P{id} ret={ret:X} {Read()}"); });
     }
 
     /// <summary>One call of the kick function, seen at its entry: <paramref name="esp"/> points at the return address, then the player and the arguments.</summary>
