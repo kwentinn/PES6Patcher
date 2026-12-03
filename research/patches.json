@@ -950,5 +950,12 @@
       { "address": "0xBED428", "original": "32", "patched": "65" },
       { "address": "0xBED5C8", "original": "2C", "patched": "6E" }
     ]
+  },
+  "penalty-yellow": {
+    "about": "#87 test (2026-12-03), the penalty yellow: a foul of type 0 that stands (score > 0 after the box cut) and happens in the fouler's own box (0x508FE0 on the foul point 0x3BE09D8 / 0x3BE09E0 against minus the fouler's side +0x14, the game's own box test) is always given (the advantage check 0x3BCDC00 is cleared, 0x3BCDC08 = 1) and gets at least a yellow: the result byte (EBX, written to 0x3BCDC11 at 0x52C163) is raised to 3 and the fouler's total of foul points to the yellow limit ([esp+0x26]) or, if he is already booked (stats +0x6D), to the second yellow limit ([esp+0x28]), so that the game treats it as a second yellow and sends him off. Hook at 0x52C14C (cmp byte [0x3BE12C9],5, 7 bytes) to a cave at 0x52C340, which runs the replaced instruction again before jumping back to 0x52C153. Game mode 5 (no cards) skips the cave. Does not touch the second foul path 0x52E8C0.",
+    "bytes": [
+      { "address": "0x52C340", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "80 3D C9 12 BE 03 05 74 5C 80 3D 10 DC BC 03 00 75 53 51 FF 35 E0 09 BE 03 FF 35 D8 09 BE 03 E8 7C CC FD FF 83 C4 08 8B 54 24 38 0F BF 52 14 F7 DA 3B C2 59 75 2F C6 05 00 DC BC 03 00 C6 05 08 DC BC 03 01 83 FB 03 7D 1C BB 03 00 00 00 84 C9 75 07 0F BF 44 24 26 EB 05 0F BF 44 24 28 66 3B F0 7D 02 8B F0 80 3D C9 12 BE 03 05 E9 A2 FD FF FF" },
+      { "address": "0x52C14C", "original": "80 3D C9 12 BE 03 05", "patched": "E9 EF 01 00 00 90 90" }
+    ]
   }
 }
