@@ -31,6 +31,18 @@ internal static class RefereeLadder
 	/// <summary>Red byte: a straight red comes at a foul score of 110 (Mario) down to 71 (Kazuki).</summary>
 	private static readonly byte[] RedBytes = [29, 37, 47, 55, 65, 73, 81, 91, 100, 108];
 
+	/// <summary>The box byte at +0x50: with the box cut, a light foul in the box loses clamp(((110 - byte) * 9 + 40) / 80, 0, 9).</summary>
+	private const int Box = 0x50;
+
+	/// <summary>Box byte of the ten referees, 30 (cut 9) for Mario to 110 (cut 0) for Kazuki.</summary>
+	private static readonly byte[] BoxBytes = [30, 39, 48, 57, 66, 74, 83, 92, 101, 110];
+
+	/// <summary>Adds the box byte of the ten records to <paramref name="plan"/> (for the box cut).</summary>
+	public static void PlanBox(RefereeSites sites, List<(int Va, byte[] Bytes)> plan)
+	{
+		for (int i = 0; i < Ids.Length; i++) plan.Add((sites.Table + Ids[i] * RecordSize + Box, [BoxBytes[i]]));
+	}
+
 	/// <summary>Adds the writes of the ten records to <paramref name="plan"/>.</summary>
 	public static void Plan(RefereeSites sites, List<(int Va, byte[] Bytes)> plan)
 	{

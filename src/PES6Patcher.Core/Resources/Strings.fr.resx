@@ -974,4 +974,28 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Info.RefereeLadder" xml:space="preserve">
     <value>Les dix arbitres du menu exhibition deviennent nettement diffÃ©rents, du plus tolÃ©rant (Mario) au plus sÃ©vÃ¨re (Kazuki). Sifflet (la facilitÃ© avec laquelle un contact devient une faute) de 30 Ã  99. Un carton jaune pour une premiÃ¨re faute vient Ã  un total de fautes de 54 (Mario) jusqu'Ã  35 (Kazuki), un rouge direct Ã  un score de faute de 110 jusqu'Ã  71. Seule la table des arbitres change : la rÃ¨gle de l'avantage (un tacle qui gagne le ballon n'est pas une faute), le dÃ© dans la surface et les cartons des penaltys restent comme le jeu les a.</value>
   </data>
+  <data name="Info.RefereeBoxCut" xml:space="preserve">
+    <value>Une faute légère (score inférieur à 20) dans la surface du fautif se jouait aux dés contre la valeur de surface de l'arbitre : les scores inférieurs à 9 étaient toujours annulés, les autres perdaient 10 sauf coup de dé contraire. Avec cette option, la faute perd une coupe fixe fixée par l'arbitre : 9 pour Mario (un contact léger dans la surface passe souvent) jusqu'à 0 pour Kazuki (toute faute tient, donc c'est un penalty). Les dix arbitres du menu reçoivent leur valeur de surface dans la table des arbitres.</value>
+  </data>
+  <data name="Hook.RefereeBoxCut" xml:space="preserve">
+    <value>règle de la surface des arbitres (dé d'une faute légère dans la surface)</value>
+  </data>
+  <data name="Log.RefereeBoxCut" xml:space="preserve">
+    <value>Coupe dans la surface : une faute légère dans la surface du fautif perd une coupe fixée par l'arbitre (9 pour Mario jusqu'à 0 pour Kazuki) au lieu du dé.</value>
+  </data>
+  <data name="Gameplay.RefereeBoxCut" xml:space="preserve">
+    <value>Fautes légères dans la surface coupées par l'arbitre (au lieu du dé)</value>
+  </data>
+  <data name="Hook.PenaltyYellow" xml:space="preserve">
+    <value>décision de carton de la fonction de faute</value>
+  </data>
+  <data name="Gameplay.PenaltyYellow" xml:space="preserve">
+    <value>Penalty : au moins un carton jaune</value>
+  </data>
+  <data name="Log.PenaltyYellow" xml:space="preserve">
+    <value>Jaune sur penalty : une faute qui tient dans la surface du fautif est toujours sifflée et vaut au moins un carton jaune ; un joueur déjà averti est exclu.</value>
+  </data>
+  <data name="Info.PenaltyYellow" xml:space="preserve">
+    <value>Une faute ordinaire (tacle ou contact) qui tient dans la surface du fautif est toujours sifflée : le jeu ne la laisse plus tomber par la règle de l'avantage quand le tacleur récupère le ballon. Elle vaut aussi au moins un carton jaune. Un joueur déjà averti reçoit le second jaune et est exclu. Les fautes légères réduites à rien par la règle de surface de l'arbitre (voir la coupe) sont toujours annulées d'abord. Sans effet dans le mode de jeu sans cartons.</value>
+  </data>
 </root>

@@ -259,6 +259,16 @@ internal sealed record StrideWindowSites(int Shift, int Base);
 /// <summary>The referee table: <see cref="Table"/> = the record of the referee with id 0 (<see cref="RefereeLadder.RecordSize"/> bytes each, the id word at +0).</summary>
 internal sealed record RefereeSites(int Table);
 
+/// <summary>The dice of the box rule of the foul function: <see cref="Entry"/> = its first instruction (<c>push 63h</c>, <see cref="ExeLocator.BoxDiceLength"/> bytes up to the cut).</summary>
+internal sealed record BoxCutSites(int Entry);
+
+/// <summary>
+/// Where the penalty yellow hooks and what it reads: <see cref="Entry"/> the card decision (<c>cmp byte [mode],5</c>), the game's <see cref="Mode"/> byte,
+/// the foul <see cref="Type"/>, the <see cref="Advantage"/> and <see cref="Given"/> flags, the foul point <see cref="FoulX"/> / <see cref="FoulZ"/> and
+/// <see cref="BoxTest"/> (the game's function telling which box a point is in).
+/// </summary>
+internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Advantage, int Given, int FoulX, int FoulZ, int BoxTest);
+
 /// <summary>
 /// Defensive line: the function computing each side's line from the ball's x (stored as a word per side, read by the
 /// positioning routines) starts from half the ball's distance to the centre and drops it by a fixed 0xA00 (2560), on top of
@@ -778,6 +788,70 @@ internal sealed class ExeLocator
 		}
 		return new RefereeSites(table);
 	}
+
+	/// <summary>
+	/// push ebp ; call (the referee record of the match) ; push 63h ; mov esi,eax ; call (rand) ; movzx edx,[esi+0x12] (the box byte) ;
+	/// add esp,8 ; cmp edx,eax ; jl ; cmp di,9 ; jge ; sub edi,0Ah ; mov [esp+0x40],edi: the game's dice for a light foul in the fouler's own
+	/// box (unique; the push 63h is 0x52BDE4 in the reference build).
+	/// </summary>
+	private const string BoxDice = "55 E8 ?? ?? ?? ?? 6A 63 8B F0 E8 ?? ?? ?? ?? 0F B6 56 12 83 C4 08 3B D0 7C 06 66 83 FF 09 7D 07 83 EF 0A 89 7C 24 40";
+
+	/// <summary>Bytes of the dice code the box cut replaces, from the push 63h up to the sub edi,0Ah included.</summary>
+	public const int BoxDiceLength = 29;
+
+	/// <summary>The dice of the box rule (see <see cref="BoxDice"/>): <c>Entry</c> is its push 63h, the code goes on at <c>Entry + <see cref="BoxDiceLength"/></c>.</summary>
+	public static BoxCutSites? LocateBoxCut(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(BoxDice).FindAll(image, s)).ToList();
+		return hits.Count == 1 ? new BoxCutSites(hits[0] + 6) : null;
+	}
+
+	/// <summary>
+	/// The end of the foul function's card decision: cmp byte [game mode],5 ; jz ; test ebx,ebx ; jle ; cmp ebx,5 ; jl ; mov ebx,1 ;
+	/// mov [result],bl ; movzx eax,[ebp+0x12] ; movzx ecx,[ebp+0x11] ; shl eax,5 ; add eax,ecx (the second foul path has the same first part; 0x52C14C in the reference build).
+	/// </summary>
+	private const string PenaltyCard = "80 3D ?? ?? ?? ?? 05 74 09 85 DB 7E 05 83 FB 05 7C 05 BB 01 00 00 00 88 1D ?? ?? ?? ?? 0F B6 45 12 0F B6 4D 11 C1 E0 05 03 C1";
+
+	/// <summary>
+	/// The foul function writes the foul point and the flags (mov edx,[esp+0x2c] ; mov [x],eax ; ... ; mov [fouler],bl ; ... ; mov [z],edx ;
+	/// mov [fouled],bl ; jz ; cmp eax,ebp ; jnz ; mov byte [advantage],1 ; jmp ; cmp eax,ebp ; jnz ; mov byte [advantage],0 ;
+	/// mov byte [given],1): unique; 0x52BE43 in the reference build.
+	/// </summary>
+	private const string PenaltyFlags = "8B 54 24 2C A3 ?? ?? ?? ?? 8B 44 24 48 88 1D ?? ?? ?? ?? 8B 5C 24 10 3B C5 8B 44 24 3C 89 0D ?? ?? ?? ?? 89 15 ?? ?? ?? ?? 88 1D ?? ?? ?? ?? 74 0D 3B C5 75 1D C6 05 ?? ?? ?? ?? 01 EB 26 3B C5 75 10 C6 05 ?? ?? ?? ?? 00 C6 05 ?? ?? ?? ?? 01 EB 19";
+
+	/// <summary>mov al,[esp+0x3c] (the foul type) ; mov [type],al ; mov byte [..],0 ; xor ecx,ecx ; mov eax,... (unique; 0x52BEF8 in the reference build).</summary>
+	private const string PenaltyType = "8A 44 24 3C A2 ?? ?? ?? ?? C6 05 ?? ?? ?? ?? 00 33 C9 B8 ?? ?? ?? ??";
+
+	/// <summary>
+	/// The game's own box test of the light fouls: mov edx,[esp+0x2c] ; mov eax,[esp+0x24] ; push edx ; push eax ; call (which box the point is in) ;
+	/// movsx ecx,word [esi+0x14] ; neg ecx ; add esp,8 ; cmp eax,ecx ; jnz ; push ebp ; call ; push 63h (the second foul path has the same box test without the push 63h; the call is 0x52BDCC in the reference build).
+	/// </summary>
+	private const string PenaltyBoxTest = "8B 54 24 2C 8B 44 24 24 52 50 E8 ?? ?? ?? ?? 0F BF 4E 14 F7 D9 83 C4 08 3B C1 75 32 55 E8 ?? ?? ?? ?? 6A 63";
+
+	/// <summary>
+	/// The card decision and the data the penalty yellow reads: the game's mode byte, the foul type, the advantage and "given" flags, the foul
+	/// point and the box test. Null when a signature is not found exactly once, when a pointer is not in a data section or when the two
+	/// writes of the advantage flag are not the same address.
+	/// </summary>
+	public static PenaltyYellowSites? LocatePenaltyYellow(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		int? Find(string pattern)
+		{
+			var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(pattern).FindAll(image, s)).ToList();
+			return hits.Count == 1 ? hits[0] : null;
+		}
+		bool IsData(int address) => image.Sections.Any(s => !s.IsCode && address >= s.Va && (long)address + 4 <= (long)s.Va + s.VirtualSize);
+
+		if (Find(PenaltyCard) is not { } card || Find(PenaltyFlags) is not { } flags || Find(PenaltyType) is not { } type || Find(PenaltyBoxTest) is not { } box) return null;
+		int mode = image.ReadInt32(card + 2), x = image.ReadInt32(flags + 5), z = image.ReadInt32(flags + 37);
+		int advantage = image.ReadInt32(flags + 55), given = image.ReadInt32(flags + 75), typeAddress = image.ReadInt32(type + 5);
+		if (image.ReadInt32(flags + 68) != advantage) return null;
+		if (!IsData(mode) || !IsData(x) || !IsData(z) || !IsData(advantage) || !IsData(given) || !IsData(typeAddress)) return null;
+		return new PenaltyYellowSites(card, mode, typeAddress, advantage, given, x, z, box + 15 + image.ReadInt32(box + 11));
+	}
+
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)
 	{

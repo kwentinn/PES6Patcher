@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -310,6 +310,79 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(99, image.Read(0xBED578 + 0x46, 1)[0]);
         Assert.Equal([0x6F, 0x6F, 0x6F, 0x6C], image.Read(0xBED578 + 0x4C, 4).Select(b => (int)b));
         Assert.Equal(0x63, image.Read(0xBED578 + 0x45, 1)[0]);   // the byte at +0x45 is not touched
+    }
+
+    [Fact]
+    public void Referee_box_cut_replaces_the_dice_of_a_light_foul_in_the_box_with_a_cut_set_by_the_referee()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+        static byte[] Hex(string text) => Convert.FromHexString(text.Replace(" ", ""));
+
+        Assert.True(ExePatcher.Analyze(original).RefereeBoxCut);
+        Assert.Equal(0x52BDE4, ExeLocator.LocateBoxCut(original)!.Entry);   // the push 63h of the dice
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var built = ExePatcher.Build(original, options with { RefereeBoxCut = true });
+        var image = new PeImage(built);
+
+        // the dice (29 bytes) become jmp cave + nops
+        var entry = image.Read(0x52BDE4, 29);
+        Assert.Equal(0xE9, entry[0]);
+        Assert.All(entry.Skip(5), b => Assert.Equal(0x90, b));
+        int cave = 0x52BDE4 + 5 + BitConverter.ToInt32(entry, 1);
+
+        // the cave is the one validated in game on 2026-12-03 (research/patches.json: box-cut), up to the jump back to the game's mov [esp+0x40],edi
+        var validated = Hex("83 C4 04 8B F0 0F B6 56 12 B9 6E 00 00 00 2B CA 8D 0C C9 83 C1 28 79 02 33 C9 8B C1 33 D2 B9 50 00 00 00 F7 F1 83 F8 09 7E 05 B8 09 00 00 00 2B F8");
+        Assert.Equal(validated, image.Read(cave, validated.Length));
+        Assert.Equal(0xE9, image.Read(cave + validated.Length, 1)[0]);
+        Assert.Equal(0x52BE01, cave + validated.Length + 5 + BitConverter.ToInt32(image.Read(cave + validated.Length + 1, 4)));
+
+        // the box byte of the ten referees (30 for Mario, 110 for Kazuki), nothing else of the table
+        byte[] box = [30, 39, 48, 57, 66, 74, 83, 92, 101, 110];
+        for (int i = 0; i < RefereeLadder.Ids.Length; i++)
+            Assert.Equal(box[i], image.Read(0xBEB5C8 + RefereeLadder.Ids[i] * RefereeLadder.RecordSize + 0x50, 1)[0]);
+        var without = ExePatcher.Build(original, options);
+        var allowed = RefereeLadder.Ids.Select(id => image.Offset(0xBEB5C8 + id * RefereeLadder.RecordSize + 0x50)).ToHashSet();
+        var changedTable = Enumerable.Range(image.Offset(0xBEB5C8), 0x68 * 81).Where(i => built[i] != without[i]).ToList();
+        Assert.All(changedTable, i => Assert.Contains(i, allowed));
+    }
+
+    [Fact]
+    public void Penalty_yellow_gives_a_foul_in_the_box_a_yellow_and_the_game_check_and_data_are_found()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+        static byte[] Hex(string text) => Convert.FromHexString(text.Replace(" ", ""));
+
+        Assert.True(ExePatcher.Analyze(original).PenaltyYellow);
+        var sites = ExeLocator.LocatePenaltyYellow(original)!;
+        Assert.Equal((0x52C14C, 0x3BE12C9, 0x3BCDC10, 0x3BCDC00, 0x3BCDC08, 0x3BE09D8, 0x3BE09E0, 0x508FE0),
+            (sites.Entry, sites.Mode, sites.Type, sites.Advantage, sites.Given, sites.FoulX, sites.FoulZ, sites.BoxTest));
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var built = ExePatcher.Build(original, options with { PenaltyYellow = true });
+        var image = new PeImage(built);
+
+        // the cmp byte [mode],5 (7 bytes) becomes jmp cave + 2 nops
+        var entry = image.Read(0x52C14C, 7);
+        Assert.Equal(0xE9, entry[0]);
+        Assert.Equal([0x90, 0x90], entry.Skip(5));
+        int cave = 0x52C14C + 5 + BitConverter.ToInt32(entry, 1);
+
+        // the cave is the one validated in game on 2026-12-03 (research/patches.json: penalty-yellow); its call (the box test) and its jump back are relative
+        var validated = Hex("80 3D C9 12 BE 03 05 74 5C 80 3D 10 DC BC 03 00 75 53 51 FF 35 E0 09 BE 03 FF 35 D8 09 BE 03 E8 7C CC FD FF 83 C4 08 8B 54 24 38 0F BF 52 14 F7 DA 3B C2 59 75 2F C6 05 00 DC BC 03 00 C6 05 08 DC BC 03 01 83 FB 03 7D 1C BB 03 00 00 00 84 C9 75 07 0F BF 44 24 26 EB 05 0F BF 44 24 28 66 3B F0 7D 02 8B F0 80 3D C9 12 BE 03 05 E9 A2 FD FF FF");
+        var cell = image.Read(cave, validated.Length);
+        Assert.Equal(validated[..32], cell[..32]);
+        Assert.Equal(0xE8, cell[31]);
+        Assert.Equal(0x508FE0, cave + 31 + 5 + BitConverter.ToInt32(cell, 32));
+        Assert.Equal(validated[36..^4], cell[36..^4]);
+        Assert.Equal(0x52C14C + 7, cave + validated.Length + BitConverter.ToInt32(cell, validated.Length - 4));
+
+        // only the hook and the cave change
+        var without = ExePatcher.Build(original, options);
+        var changed = Enumerable.Range(0, built.Length).Where(i => built[i] != without[i]).ToList();
+        Assert.All(changed, i => Assert.True((i >= image.Offset(0x52C14C) && i < image.Offset(0x52C14C) + 7) || (i >= image.Offset(cave) && i < image.Offset(cave) + validated.Length)));
     }
 
     [Fact]

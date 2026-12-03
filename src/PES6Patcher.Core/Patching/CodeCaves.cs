@@ -1684,6 +1684,89 @@ internal static class CodeCaves
 		return new Hook("Hook.CarrierTurn", entry, CodeBuilder.JumpPatch(entry, cave, 6), cave, code);
 	}
 
+	/// <summary>
+	/// Box cut: replaces the game's dice for a light foul (score under 20) in the fouler's own box. The game drew rand(0..98) against the
+	/// referee's box byte and, when the byte was below the draw or the score below 9, took 10 off; the cave takes off a fixed cut
+	/// clamp(((110 - byte) * 9 + 40) / 80, 0, 9) instead (byte 30 gives 9, 110 gives 0), so the referee decides, not the dice.
+	/// Hook on the dice (29 bytes from the <c>push 63h</c>), back on the game's <c>mov [esp+0x40],edi</c>. Validated in game on 2026-12-03
+	/// (research/patches.json: box-cut): Mario, a score of 15 in the box added 6 to the foul total.
+	/// </summary>
+	public static Hook BoxCut(int cave, BoxCutSites sites)
+	{
+		int entry = sites.Entry;
+		var code = new CodeBuilder(cave)
+			.Bytes(0x83, 0xC4, 0x04)                            // add esp,4               ; the argument pushed for the record call
+			.Bytes(0x8B, 0xF0)                                  // mov esi,eax             ; the referee record + 0x3E (the game kept it in esi)
+			.Bytes(0x0F, 0xB6, 0x56, 0x12)                      // movzx edx,byte [esi+0x12] ; the box byte (record + 0x50)
+			.Bytes([0xB9], 110)                                 // mov ecx,110
+			.Bytes(0x2B, 0xCA)                                  // sub ecx,edx
+			.Bytes(0x8D, 0x0C, 0xC9)                            // lea ecx,[ecx+ecx*8]     ; * 9
+			.Bytes(0x83, 0xC1, 0x28)                            // add ecx,40
+			.Jump(0x79, "positive")                             // jns positive
+			.Bytes(0x33, 0xC9)                                  // xor ecx,ecx             ; a box byte above 110: no cut
+			.Mark("positive")
+			.Bytes(0x8B, 0xC1)                                  // mov eax,ecx
+			.Bytes(0x33, 0xD2)                                  // xor edx,edx
+			.Bytes([0xB9], 80)                                  // mov ecx,80
+			.Bytes(0xF7, 0xF1)                                  // div ecx                 ; the cut
+			.Bytes(0x83, 0xF8, 0x09)                            // cmp eax,9
+			.Jump(0x7E, "capped")                               // jle capped
+			.Bytes([0xB8], 9)                                   // mov eax,9
+			.Mark("capped")
+			.Bytes(0x2B, 0xF8)                                  // sub edi,eax             ; the score loses the cut
+			.JumpTo(entry + ExeLocator.BoxDiceLength)           // jmp: the game's mov [esp+0x40],edi
+			.Build();
+		return new Hook("Hook.RefereeBoxCut", entry, CodeBuilder.JumpPatch(entry, cave, ExeLocator.BoxDiceLength), cave, code);
+	}
+
+	/// <summary>
+	/// Penalty yellow: a foul of type 0 that stands and whose point (the fouled player's position) is in the fouler's own box is given at
+	/// once (no advantage check) and gets at least a yellow: the result is raised to 3 and the fouler's foul total to the yellow limit
+	/// (to the second yellow limit when he is already booked, which sends him off). Hook on the end of the card decision
+	/// (<c>cmp byte [mode],5</c>, 7 bytes, run again at the end of the cave). Validated in game on 2026-12-03 (research/patches.json:
+	/// penalty-yellow): fouls in the box gave a yellow and a total of 50 (Mario); the second yellow was not shown.
+	/// </summary>
+	public static Hook PenaltyYellow(int cave, PenaltyYellowSites sites)
+	{
+		int entry = sites.Entry;
+		var code = new CodeBuilder(cave)
+			.Bytes([0x80, 0x3D], sites.Mode).Bytes(0x05)        // cmp byte [mode],5       ; game mode 5: no cards
+			.Jump(0x74, "done")                                 // je done
+			.Bytes([0x80, 0x3D], sites.Type).Bytes(0x00)        // cmp byte [foul type],0  ; type 0 only
+			.Jump(0x75, "done")                                 // jne done
+			.Bytes(0x51)                                        // push ecx                ; CL: the fouler is already booked
+			.Bytes([0xFF, 0x35], sites.FoulZ)                   // push dword [z]          ; the foul point
+			.Bytes([0xFF, 0x35], sites.FoulX)                   // push dword [x]
+			.CallTo(sites.BoxTest)                              // call box test           ; which box the point is in
+			.Bytes(0x83, 0xC4, 0x08)                            // add esp,8
+			.Bytes(0x8B, 0x54, 0x24, 0x38)                      // mov edx,[esp+0x38]      ; the fouler (arg 1), ecx being pushed
+			.Bytes(0x0F, 0xBF, 0x52, 0x14)                      // movsx edx,word [edx+0x14] ; his side
+			.Bytes(0xF7, 0xDA)                                  // neg edx
+			.Bytes(0x3B, 0xC2)                                  // cmp eax,edx             ; in his own box?
+			.Bytes(0x59)                                        // pop ecx                 ; flags are kept
+			.Jump(0x75, "done")                                 // jne done
+			.Bytes([0xC6, 0x05], sites.Advantage).Bytes(0x00)   // mov byte [advantage],0  ; no advantage check
+			.Bytes([0xC6, 0x05], sites.Given).Bytes(0x01)       // mov byte [given],1      ; the foul is given at once
+			.Bytes(0x83, 0xFB, 0x03)                            // cmp ebx,3
+			.Jump(0x7D, "done")                                 // jge done                ; already a yellow or a red
+			.Bytes([0xBB], 3)                                   // mov ebx,3               ; at least a yellow
+			.Bytes(0x84, 0xC9)                                  // test cl,cl
+			.Jump(0x75, "booked")                               // jnz booked
+			.Bytes(0x0F, 0xBF, 0x44, 0x24, 0x26)                // movsx eax,word [esp+0x26] ; the yellow limit of the foul total
+			.Jump(0xEB, "limit")                                // jmp limit
+			.Mark("booked")
+			.Bytes(0x0F, 0xBF, 0x44, 0x24, 0x28)                // movsx eax,word [esp+0x28] ; the second yellow limit
+			.Mark("limit")
+			.Bytes(0x66, 0x3B, 0xF0)                            // cmp si,ax
+			.Jump(0x7D, "done")                                 // jge done
+			.Bytes(0x8B, 0xF0)                                  // mov esi,eax             ; the total reaches the limit
+			.Mark("done")
+			.Bytes([0x80, 0x3D], sites.Mode).Bytes(0x05)        // cmp byte [mode],5       ; the replaced instruction (its jz follows)
+			.JumpTo(entry + 7)                                  // jmp back
+			.Build();
+		return new Hook("Hook.PenaltyYellow", entry, CodeBuilder.JumpPatch(entry, cave, 7), cave, code);
+	}
+
 	/// <summary>The game's carrier turn step per frame (0x100, 1.4 degrees), still used by the players without the ball.</summary>
 	public const int GameCarrierTurnStep = 0x100;
 

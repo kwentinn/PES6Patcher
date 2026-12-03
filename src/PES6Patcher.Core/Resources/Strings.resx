@@ -974,4 +974,28 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Info.RefereeLadder" xml:space="preserve">
     <value>The ten referees of the exhibition menu become clearly different from each other, from the softest (Mario) to the strictest (Kazuki). Whistle (how easily a contact becomes a foul) from 30 to 99. A yellow card for a first foul comes at a foul total of 54 (Mario) down to 35 (Kazuki), a straight red at a foul score of 110 down to 71. Only the referee table is changed: the advantage rule (a tackle that wins the ball is not a foul), the dice in the box and the cards of penalties stay as the game has them.</value>
   </data>
+  <data name="Info.RefereeBoxCut" xml:space="preserve">
+    <value>A light foul (a score under 20) in the fouler's own box used to be settled by dice against the referee's box value: scores under 9 were always cancelled, the others lost 10 unless the dice said otherwise. With this option the foul loses a fixed cut instead, set by the referee: 9 for Mario (a light contact in the box usually means play on) down to 0 for Kazuki (every foul stands, so it is a penalty). The ten menu referees get their box value in the referee table. Does nothing without referees from the menu.</value>
+  </data>
+  <data name="Hook.RefereeBoxCut" xml:space="preserve">
+    <value>referee box rule (dice of a light foul in the box)</value>
+  </data>
+  <data name="Log.RefereeBoxCut" xml:space="preserve">
+    <value>Referee box cut: a light foul in the fouler's own box loses a cut set by the referee (9 for Mario down to 0 for Kazuki) instead of the dice.</value>
+  </data>
+  <data name="Gameplay.RefereeBoxCut" xml:space="preserve">
+    <value>Light fouls in the box cut by the referee (instead of the dice)</value>
+  </data>
+  <data name="Hook.PenaltyYellow" xml:space="preserve">
+    <value>card decision of the foul function</value>
+  </data>
+  <data name="Gameplay.PenaltyYellow" xml:space="preserve">
+    <value>Penalty: at least a yellow card</value>
+  </data>
+  <data name="Log.PenaltyYellow" xml:space="preserve">
+    <value>Penalty yellow: a foul that stands in the fouler's own box is always given and gets at least a yellow card; a booked player is sent off.</value>
+  </data>
+  <data name="Info.PenaltyYellow" xml:space="preserve">
+    <value>A foul of the normal kind (a tackle or a contact) that stands in the fouler's own box is always given: the game no longer lets the advantage check drop it when the tackler gets the ball. It also gets at least a yellow card. A player who is already booked gets the second yellow and is sent off. Light fouls cut to nothing by the referee's box rule (see the box cut) are still cancelled first. Not applied in the game mode without cards.</value>
+  </data>
 </root>
