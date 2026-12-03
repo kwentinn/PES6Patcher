@@ -1024,5 +1024,20 @@
     "patched": "E9 4F C6 03 00 90 90"
    }
   ]
+ },
+ "ground-pass-curve-distance": {
+  "about": "2026-12-03 (#91). The curve of a human R2 pass depends on the pass length: after the kick (hook 0x5A6399, in the ground pass code; the installed patcher build's hook there goes to its Kick cave at 0x40B050, this cave ends with a jump to it), a cave at 0x5E2A00 reads the ball's speed +0x50 and rescales the curl +0x6A: speed <= 3500: curl 0 (straight); 3500-7000: curl * 3500 / (speed - 3500), so the curve grows with the length; >= 7000: the curl as is. Only for a human passer (+0x47 < 8) holding R2 (+0xB0 bit 0x200). Validated in game 2026-12-03 together with ground-pass-curve-stat. Free area 0x5E2A00-0x5E2A56 (CC); do not apply with ground-pass-curve (its cave is at the same place) nor with aim-stick-to-post (its cave starts at 0x5E2A40, inside this one).",
+  "bytes": [
+   {
+    "address": "0x5E2A00",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "80 7E 47 08 73 4C F6 86 B1 00 00 00 02 74 43 50 52 53 0F B7 41 6A 85 C0 74 35 8B 59 50 81 EB AC 0D 00 00 7E 24 81 FB AC 0D 00 00 7D 22 69 C0 AC 0D 00 00 33 D2 F7 F3 3D FF FF 00 00 76 05 B8 FF FF 00 00 66 89 41 6A EB 06 66 C7 41 6A 00 00 5B 5A 58 E9 F9 85 E2 FF"
+   },
+   {
+    "address": "0x5A6399",
+    "original": "E9 B2 4C E6 FF",
+    "patched": "E9 62 C6 03 00"
+   }
+  ]
  }
 }
