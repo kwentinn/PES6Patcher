@@ -361,7 +361,9 @@ sealed class HudTracker
             var ball = BitConverter.ToUInt32(game.ReadOrZero(0xBCCE94, 4));
             var b = game.ReadOrZero(ball, 0x1460);
             var held = BitConverter.ToUInt32(game.ReadOrZero(p + 0xB0, 4));
-            return $"R2={((held & 0x200) != 0 ? 1 : 0)} drapeau={game.ReadOrZero(0x3D59F40, 1)[0]} etatballon={b[0x62]} dir={BitConverter.ToUInt16(b, 0x58)} curl={BitConverter.ToUInt16(b, 0x6A)} cote={b[0x6C]} rot={BitConverter.ToInt32(b, 0x74)} vit={BitConverter.ToInt32(b, 0x50)} | vol: curl={BitConverter.ToUInt16(b, 0x144C)} cote={b[0x144E]} rot={BitConverter.ToInt32(b, 0x1440)} vit={BitConverter.ToInt32(b, 0x1444)}";
+            var who = game.ReadOrZero(p + 0x11, 2);
+            var courbe = game.ReadOrZero(0x3BCF5BC + (uint)((who[1] * 32 + who[0]) * 0x348), 1)[0] & 0x7F;
+            return $"courbe_stat={courbe} R2={((held & 0x200) != 0 ? 1 : 0)} drapeau={game.ReadOrZero(0x3D59F40, 1)[0]} etatballon={b[0x62]} dir={BitConverter.ToUInt16(b, 0x58)} curl={BitConverter.ToUInt16(b, 0x6A)} cote={b[0x6C]} rot={BitConverter.ToInt32(b, 0x74)} vit={BitConverter.ToInt32(b, 0x50)} | vol: curl={BitConverter.ToUInt16(b, 0x144C)} cote={b[0x144E]} rot={BitConverter.ToInt32(b, 0x1440)} vit={BitConverter.ToInt32(b, 0x1444)}";
         }
         var id = ((long)p - 0x3BDC980) / PlayerSize;
         var line = $"{TimeSpan.FromMilliseconds(ms):mm\\:ss\\.f} FX P{id} ret={ret:X} pied={foot} {Read()}";
