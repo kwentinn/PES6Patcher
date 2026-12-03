@@ -6,14 +6,15 @@ namespace Pes6Research;
 /// </summary>
 static class FoulCommand
 {
-    public const string Usage = "foul [-Every 8] [-Hold 3] [-Seconds 200]\n" +
-                                "                                                 holds the nearest opponent on the ball carrier every N seconds of live play, to provoke tackles and fouls; logs the restart state changes";
+    public const string Usage = "foul [-Every 8] [-Hold 3] [-Seconds 200] [-Slide]\n" +
+                                "                                                 -Slide also presses the slide tackle (+0xB4 bit 0x20000) for the held player; holds the nearest opponent on the ball carrier every N seconds of live play, to provoke tackles and fouls; logs the restart state changes";
 
     public static int Run(Options o, string processName)
     {
         var every = o.Int("Every", 8);
         var hold = o.Int("Hold", 3);
         var seconds = o.Int("Seconds", 200);
+        var slide = o.Flag("Slide");
         o.CheckAllUsed();
         using var game = GameProcess.Open(processName, write: true);
         var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -45,6 +46,12 @@ static class FoulCommand
             {
                 game.Write(GameLayout.Player(victim) + GameLayout.X, BitConverter.GetBytes(cx - 100));
                 game.Write(GameLayout.Player(victim) + GameLayout.Z, BitConverter.GetBytes(cz));
+                if (slide)
+                {
+                    // the slide tackle is "pressed" bit 0x20000 of +0xB4 (state 13, 0x5963C6): press it as a pad would
+                    var pressed = BitConverter.ToUInt32(game.ReadOrZero(GameLayout.Player(victim) + 0xB4, 4));
+                    game.Write(GameLayout.Player(victim) + 0xB4, BitConverter.GetBytes(pressed | 0x20000));
+                }
                 int r = game.ReadOrZero(GameLayout.RestartState, 1)[0];
                 if (r != lastState) { Console.WriteLine($"{clock.Elapsed.TotalSeconds:F1}s restart state {lastState} -> {r} {context}"); lastState = r; }
                 if (r != 0) break;

@@ -90,6 +90,7 @@ sealed class FoulWatcher
         var forced = BitConverter.ToUInt32(game.ReadOrZero(ForceCell, 4)) != 0 ? " (score force)" : "";
         var shown = after[RedAt] > redBefore ? "ROUGE DONNE" : after[YellowAt] > yellowBefore ? "JAUNE DONNE" : null;
         var verdict = shown ?? (result is 3 or 4 && total == totalBefore ? $"{CardName(result)} prevu mais faute annulee (avantage)"
+            : result is 3 or 4 ? $"{CardName(result)} decide (octet de carton des stats non modifie a 1.5 s: le jaune est pourtant montre en jeu)"
             : total != totalBefore ? "faute comptee, pas de carton"
             : result >= 3 ? $"{CardName(result)} prevu, pas vu dans les stats" : "faute annulee (avantage) ou sans suite");
         Say($"FAUTE #{count} score {score}{forced}: P{fouler} sur P{fouled}, carton decide: {CardName(result)}; total du fautif {totalBefore} -> {total}; {verdict}");
