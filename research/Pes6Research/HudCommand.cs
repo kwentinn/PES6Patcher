@@ -72,6 +72,7 @@ static class HudCommand
         tracker.PassLog = guidePass;
         tracker.DefendLogged += line => Record("def " + line);
         tracker.DefendLog = guideDefend;
+        tracker.Fouls.Logged += line => { Record("foul " + line); if (text) Console.WriteLine(line); };
         if (calls)
         {
             debugger = new Thread(() =>
@@ -141,6 +142,9 @@ sealed class HudTracker
     public long Ms;
     public readonly List<string> Kicks = [];
     public event Action<string>? KickLogged;
+    /// <summary>Each foul (#87): score, card decided, card really shown (needs the patch force-foul-score); and the match's referee, read every 2 s.</summary>
+    public readonly FoulWatcher Fouls = new();
+    public string Referee = ""; long refereeAt;
 
     readonly Queue<(long Ms, uint Buttons, int Receiver, int Gauge, int Genre, uint Pressed)>[] history =
         Enumerable.Range(0, PlayerCount).Select(_ => new Queue<(long, uint, int, int, int, uint)>()).ToArray();
@@ -484,6 +488,8 @@ sealed class HudTracker
         Track(); TrackFlights();
         if (RunLog) { gameForRun = game; LogRun(); }
         if (DefendLog) { gameForRun = game; LogDefend(); }
+        Fouls.Update(game, ms, Data);
+        if (refereeAt <= ms) { Referee = FoulWatcher.Referee(game); refereeAt = ms + 2000; }
     }
 
     void Track()
@@ -1099,6 +1105,9 @@ sealed class HudForm : Form
         using var white = new SolidBrush(Color.White); using var yellow = new SolidBrush(Color.Gold); using var grey = new SolidBrush(Color.LightGray);
         using var magenta = new SolidBrush(Color.Magenta); using var bold = new Font(font, FontStyle.Bold);
         foreach (var line in tracker.LiveLines(page)) { if (line.StartsWith("MONTE")) g.DrawString(line, bold, magenta, 4, y); else g.DrawString(line, font, white, 4, y); y += 15; }
+        using var orange = new SolidBrush(Color.Orange);
+        if (tracker.Referee.Length > 0) { g.DrawString(tracker.Referee.Length > 112 ? tracker.Referee[..112] : tracker.Referee, small, orange, 4, y); y += 14; }
+        foreach (var l in tracker.Fouls.Lines.TakeLast(4)) { g.DrawString(l.Length > 112 ? l[..112] : l, small, orange, 4, y); y += 14; }
         y += 4;
         if (page != HudPage.Lines && page != HudPage.Ball) { g.DrawString("Ctrl+S tirs  P passes  L lignes  B balle  K appels  A tout | Insert cacher, Suppr effacer", small, yellow, 4, y); y += 14; }
         if (page == HudPage.Calls)
