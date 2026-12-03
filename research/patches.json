@@ -933,5 +933,22 @@
       { "address": "0x52C2E0", "original": "CC CC CC CC", "patched": "00 00 00 00" },
       { "address": "0x52BCBC", "original": "8B 7C 24 38 33 ED", "patched": "E9 DF 05 00 00 90" }
     ]
+  },
+  "box-cut": {
+    "about": "#87 test (2026-12-03), the \"box cut\": a foul under 20 in the fouler's own box no longer goes through the game's dice (rand(0..98) against the referee's byte at record + 0x50; below 9 always cancelled) but loses a fixed cut worked out from that byte: cut = clamp(((110 - v) * 9 + 40) / 80, 0, 9). The game's own box check (0x508FE0) is kept; only the rule at 0x52BDE4..0x52BE00 is replaced by a cave at 0x52C300 (54 bytes of padding after the foul code), which ends with a jump to 0x52BE01 (the game's mov [esp+0x40],edi). Also writes the ladder's box bytes (record + 0x50): Mario 30 (cut 9) ... Kazuki 110 (cut 0), from the issue's v39 table. Does not touch the second foul path 0x52E8C0 (its own box rule at 0x52E9D0). To see it: force-foul-score at 15 (code -Address 0x52C2E0 -Hex \"0F 00 00 00\") and read the HUD's total of the fouler: a foul in the box adds 15 - cut, outside the box 15.",
+    "bytes": [
+      { "address": "0x52C300", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "83 C4 04 8B F0 0F B6 56 12 B9 6E 00 00 00 2B CA 8D 0C C9 83 C1 28 79 02 33 C9 8B C1 33 D2 B9 50 00 00 00 F7 F1 83 F8 09 7E 05 B8 09 00 00 00 2B F8 E9 CB FA FF FF" },
+      { "address": "0x52BDE4", "original": "6A 63 8B F0 E8 03 81 F5 FF 0F B6 56 12 83 C4 08 3B D0 7C 06 66 83 FF 09 7D 07 83 EF 0A", "patched": "E9 17 05 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90" },
+      { "address": "0xBEB618", "original": "32", "patched": "1E" },
+      { "address": "0xBEBA28", "original": "14", "patched": "27" },
+      { "address": "0xBEBE38", "original": "1E", "patched": "30" },
+      { "address": "0xBEC248", "original": "1E", "patched": "39" },
+      { "address": "0xBEC5F0", "original": "32", "patched": "42" },
+      { "address": "0xBECA00", "original": "32", "patched": "4A" },
+      { "address": "0xBED220", "original": "3C", "patched": "53" },
+      { "address": "0xBED358", "original": "46", "patched": "5C" },
+      { "address": "0xBED428", "original": "32", "patched": "65" },
+      { "address": "0xBED5C8", "original": "2C", "patched": "6E" }
+    ]
   }
 }
