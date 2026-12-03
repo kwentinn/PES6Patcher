@@ -966,17 +966,37 @@
     ]
   },
  "ground-pass-curve": {
-  "about": "2026-12-03 (#91). Lets a rolling ball (state 2) bend like a flying one: the game already writes a curl (+0x6A, 88-127) and a side (+0x6C) on every pass, but the rolling code of 0x475810 never turns the direction. Hook at 0x4762BF (case 2, after the speed update, before the direction is read: MOV EDX,[ESI]; XOR EAX,EAX; MOV AX,[EDI]) jumps to a cave at 0x5E29A0 that does the case-1 curve code of 0x475944-0x47598E (side 1 = direction +, 0 = -) with the radius divided by 4 (imul 0x1C00 instead of 0x7000: at 0x7000 the measured curve was about 1 degree in 0.4 s, at 0x1C00 2 to 4 degrees; tune by writing the two imm32 at 0x5E29CC and 0x5E29DF), only while curl is 1..0x200 (the curl grows by 1 per rolling frame, so the curve fades). No aim compensation yet: the pass goes off the receiver by about 2 m over 20 m. Applies to every rolling ball with a curl, shots included. Free area 0x5E2980-0x5E29FF (CC) in the installed exe; do not apply with pass-dir-stat4 (0x5E2920, 106 bytes).",
+  "about": "2026-12-03 (#91). R2 + pass button (cross or triangle) bends a ground pass, with the side the game picked. A rolling ball (state 2) now bends like a flying one: the game writes a curl (+0x6A, 88-127) and a side (+0x6C) on every pass but the rolling code of 0x475810 never turned the direction. Three hooks: (1) 0x4762BF (case 2, before the direction is read) jumps to a cave at 0x5E2990 doing the case-1 curve code of 0x475944 (side 1 = direction +, 0 = -), radius divided by 4 (imul 0x1C00 at 0x5E29B9 area; tune the two imm32 at cave+44 and cave+63 of the old layout: search 00 1C 00 00 / 00 E4 FF FF), only while the curl is 1..0x200 and the flag byte 0x3D59F40 is set; (2) 0x5A6399 (after the kick in the ground pass code 0x5A2A50, replays mov [0x3BE090C],eax) jumps to a cave at 0x5E2A00 that sets the flag to 1 when the passer holds R2 (+0xB0 bit 0x200) else 0; (3) 0x47814D (inside the kick 0x478020, replays mov ecx,[0xBCCE94]) jumps to a cave at 0x5E2A20 that clears the flag at every kick (the flag lives in the free tail of .data1, 0x3D59F40). Ball +0x67 was tried and dropped: four other pieces of code write it. No aim compensation: the pass goes off the receiver by a little. Free area 0x5E2980-0x5E29FF and 0x5E2A00-0x5E2A3F (CC) in the installed exe; do not apply with pass-dir-stat4 (0x5E2920).",
   "bytes": [
    {
-    "address": "0x5E29A0",
-    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
-    "patched": "8B 4C 24 4C 66 8B 01 66 85 C0 74 47 66 3D 00 02 77 41 DB 06 8B 54 24 50 80 3A 00 D8 4C 24 58 D8 0D 90 AE B8 00 74 13 0F B7 C0 69 C0 00 1C 00 00 89 44 24 14 DA 74 24 14 EB 11 0F B7 C8 69 C9 00 E4 FF FF 89 4C 24 14 DA 74 24 14 E8 00 83 E3 FF 66 01 07 8B 16 33 C0 66 8B 07 E9 C7 38 E9 FF"
+    "address": "0x5E2990",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "80 3D 40 9F D5 03 00 74 53 8B 4C 24 4C 66 8B 01 66 85 C0 74 47 66 3D 00 02 77 41 DB 06 8B 54 24 50 80 3A 00 D8 4C 24 58 D8 0D 90 AE B8 00 74 13 0F B7 C0 69 C0 00 1C 00 00 89 44 24 14 DA 74 24 14 EB 11 0F B7 C8 69 C9 00 E4 FF FF 89 4C 24 14 DA 74 24 14 E8 07 83 E3 FF 66 01 07 8B 16 33 C0 66 8B 07 E9 CE 38 E9 FF"
+   },
+   {
+    "address": "0x5E2A00",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "A3 0C 09 BE 03 F6 86 B1 00 00 00 02 0F 95 C0 A2 40 9F D5 03 E9 86 39 FC FF"
+   },
+   {
+    "address": "0x5E2A20",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "C6 05 40 9F D5 03 00 8B 0D 94 CE BC 00 E9 22 57 E9 FF"
    },
    {
     "address": "0x4762BF",
     "original": "8B 16 33 C0 66 8B 07",
-    "patched": "E9 DC C6 16 00 90 90"
+    "patched": "E9 CC C6 16 00 90 90"
+   },
+   {
+    "address": "0x5A6399",
+    "original": "A3 0C 09 BE 03",
+    "patched": "E9 62 C6 03 00"
+   },
+   {
+    "address": "0x47814D",
+    "original": "8B 0D 94 CE BC 00",
+    "patched": "E9 CE A8 16 00 90"
    }
   ]
  }
