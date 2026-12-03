@@ -2108,15 +2108,6 @@ internal static class CodeCaves
 	}
 
 	/// <summary>
-	/// Stronger curl: the ball's curl is the radius of an arc (its heading turns by speed x 2048 / (curl x 0x7000) per
-	/// frame, so a smaller value curves more, whatever the speed), and each frame of ground contact in the flight code
-	/// adds 0x40 to it (1 to 4 frames at a kick: a brushed free kick's curve ended up about 2.5 times weaker than the
-	/// game's value). The step is lowered to this: a brushed free kick bends by about 6 m at 29 m instead of 1.5 to 2
-	/// (estimated), the speed is untouched. Set in game on 2026-12-01 (research/patches.json: curl-bounce-weaker).
-	/// </summary>
-	public const byte CurveStep = 0x0C;
-
-	/// <summary>
 	/// Free kick power: a set piece shot (the flag written by <see cref="ShotPower"/>) has its speed multiplied by
 	/// max(100, shot power stat + this) / 100: 120 % at 98, as for Roberto Carlos (a free kick measured at 31 000 leaves
 	/// at 36 400 to 41 900), the game's at 78 and below. The kick call goes through here, then to <paramref name="target"/>

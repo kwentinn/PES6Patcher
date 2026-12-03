@@ -1041,7 +1041,7 @@
   ]
  },
  "shot-curve-only": {
-  "about": "2026-12-03 (#13). Curve of the shots only (the pass curve stays the game's): curl-bounce-weaker also changed the passes, as the flight code is common. A flag byte at 0x3D59F50 (free .data1 tail): (1) the shot call 0x5BBC9A (call to the installed accuracy cave 0x403BA0) goes to a cave at 0x5E2B00 that sets the flag to 2 and jumps on to the original target; (2) inside the kick function the hook 0x47814D (the installed patcher build's Clear hook, 0x408258) goes first to a cave at 0x5E2B10 that does shr flag,1 (2 -> 1 for the shot, 1 -> 0 and 0 -> 0 for the next kicks; flags and eax saved) then jumps to the installed cave; (3) the ground bounce step of the flight code 0x475D80 (add word [ebx],0x40 / mov ebx,[esi]) goes to a cave at 0x5E2B30 that adds 0x0C when the flag is set (the user's value of curl-bounce-weaker) else 0x40. Validated in game 2026-12-03: shots curl more, passes unchanged. Revert curl-bounce-weaker first; the originals are those of the installed patcher build. The patcher setting would replace 0x0C (a percentage of curve).",
+  "about": "2026-12-03 (#13). Curve of the shots only (the pass curve stays the game's): curl-bounce-weaker also changed the passes, as the flight code is common. A flag byte at 0x3D59F50 (free .data1 tail): (1) the shot call 0x5BBC9A (call to the installed accuracy cave 0x403BA0) goes to a cave at 0x5E2B00 that sets the flag to 2 and jumps on to the original target; (2) inside the kick function the hook 0x47814D (the installed patcher build's Clear hook, 0x408258) goes first to a cave at 0x5E2B10 that does shr flag,1 (2 -> 1 for the shot, 1 -> 0 and 0 -> 0 for the next kicks; flags and eax saved) then jumps to the installed cave; (3) the ground bounce step of the flight code, the 14 bytes 0x475D76-0x475D83 (jz ; add [ecx],ax ; jmp ; sub [ecx],ax ; add word [ebx],0x40), go to a cave at 0x5E2B30 that replays the curl change and adds 0x0C when the flag is set (the user's value of curl-bounce-weaker) else 0x40, then jumps to the mov ebx,[esi] at 0x475D84. WARNING (2026-12-03): the first version replaced 6 bytes from 0x475D80, i.e. also 0x475D84, which a jz at 0x475D12 targets (curl 0): the game crashed at 0x475D84 as soon as passes had a curl of 0. Check the jump targets before choosing the bytes to replace. Validated in game 2026-12-03: shots curl more, passes unchanged. Revert curl-bounce-weaker first; the originals are those of the installed patcher build. The patcher setting would replace 0x0C (a percentage of curve).",
   "bytes": [
    {
     "address": "0x5E2B00",
@@ -1055,8 +1055,8 @@
    },
    {
     "address": "0x5E2B30",
-    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
-    "patched": "80 3D 50 9F D5 03 00 74 06 66 83 03 0C EB 04 66 83 03 40 8B 1E E9 3C 32 E9 FF"
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "74 05 66 01 01 EB 03 66 29 01 80 3D 50 9F D5 03 00 74 07 66 81 03 0C 00 EB 04 66 83 03 40 E9 31 32 E9 FF"
    },
    {
     "address": "0x5BBC9A",
@@ -1069,9 +1069,9 @@
     "patched": "E9 BE A9 16 00 90"
    },
    {
-    "address": "0x475D80",
-    "original": "66 83 03 40 8B 1E",
-    "patched": "E9 AB CD 16 00 90"
+    "address": "0x475D76",
+    "original": "74 05 66 01 01 EB 03 66 29 01 66 83 03 40",
+    "patched": "E9 B5 CD 16 00 90 90 90 90 90 90 90 90 90"
    }
   ]
  }

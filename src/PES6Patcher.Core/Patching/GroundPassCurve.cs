@@ -15,14 +15,21 @@ namespace PES6Patcher.Core.Patching;
 /// <item>after the pass kick, the flag becomes "the passer holds R2" (+0xB0 bit 0x200);</item>
 /// <item>inside the kick function, the flag is cleared (every kick: a shot rolling after a pass does not bend);</item>
 /// <item>where the pass code writes the curl, a human passer (+0x47 below 8) without R2 gets a curl of 0 (no curve), except for the pass kinds 3 and 7
-/// (L1 + triangle), which keep the game's curve. With R2 the game's curl and side stay.</item>
+/// (L1 + triangle), which keep the game's curve. With R2 the game's side stays, and the curl is scaled by the passer's Curve stat:
+/// (268 - 2 x stat) / 128 (stat 99: x 0.55, a tight curve; 70: x 1; 50: x 1.3; 30: x 1.6).</item>
 /// </list>
-/// <para>Validated in game on 2026-12-03 (research/patches.json: ground-pass-curve), with the guide <c>pes6r hud -GuideGroundCurve</c>.</para>
+/// <para>And the curve follows the length of the pass: after the kick, the curl of a human R2 pass is rescaled by the ball's speed (+0x50): none at 3500 or
+/// less, growing between 3500 and 7000 (curl x 3500 / (speed - 3500)), the stat-scaled curl from 7000. A short pass does not curve, a long one does.</para>
+/// <para>Validated in game on 2026-12-03 (research/patches.json: ground-pass-curve, ground-pass-curve-stat, ground-pass-curve-distance), with the guide
+/// <c>pes6r hud -GuideGroundCurve</c>.</para>
 /// </remarks>
 internal static class GroundPassCurve
 {
 	/// <summary>The rolling curve's divisor (the game's flight code uses 0x7000): the radius is a quarter of it.</summary>
 	private const int Divisor = 0x1C00;
+
+	/// <summary>The ball's speed below which a human R2 pass does not curve, and the width of the ramp up to the curl as written (full curve from 7000).</summary>
+	private const int NoCurveSpeed = 3500, RampWidth = 3500;
 
 	/// <summary>Largest curl that still bends a rolling ball.</summary>
 	private const ushort MaxCurl = 0x200;
@@ -83,12 +90,38 @@ internal static class GroundPassCurve
 		.JumpTo(sites.Rolling + 7)                                  // jmp back
 		.Build();
 
-	/// <summary>After the pass kick: the flag = the passer (esi) holds R2. Only eax is used (ecx is the ball, read next).</summary>
+	/// <summary>After the pass kick (ecx = the ball, esi = the passer): the flag = the passer holds R2, and the curl of a human R2 pass follows the ball's speed.</summary>
 	private static byte[] Kick(int at, GroundPassCurveSites sites, byte[] replaced) => new CodeBuilder(at)
 		.Bytes(replaced)                                            // original: mov [last pass],eax
 		.Bytes(0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02)            // test byte [esi+0B1h],2   ; +0xB0 bit 0x200 = R2
 		.Bytes(0x0F, 0x95, 0xC0)                                    // setnz al
 		.Bytes([0xA2], sites.Flag)                                  // mov [flag],al
+		.Jump(0x74, "done")                                         // jz done                  ; no R2: nothing to scale
+		.Bytes(0x80, 0x7E, 0x47, 0x08)                              // cmp byte [esi+47h],8     ; the pad's index
+		.Jump(0x73, "done")                                         // jae done                 ; the computer: the game's curl
+		.Bytes(0x50, 0x52, 0x53)                                    // push eax ; push edx ; push ebx
+		.Bytes(0x0F, 0xB7, 0x41, 0x6A)                              // movzx eax,word [ecx+6Ah] ; the curl
+		.Bytes(0x85, 0xC0)                                          // test eax,eax
+		.Jump(0x74, "pop")                                          // jz pop
+		.Bytes(0x8B, 0x59, 0x50)                                    // mov ebx,[ecx+50h]        ; the ball's speed
+		.Bytes([0x81, 0xEB], NoCurveSpeed)                          // sub ebx,3500
+		.Jump(0x7E, "straight")                                     // jle straight             ; a short pass does not curve
+		.Bytes([0x81, 0xFB], RampWidth)                             // cmp ebx,3500
+		.Jump(0x7D, "pop")                                          // jge pop                  ; a long pass: the curl as it is
+		.Bytes([0x69, 0xC0], RampWidth)                             // imul eax,eax,3500
+		.Bytes(0x33, 0xD2)                                          // xor edx,edx
+		.Bytes(0xF7, 0xF3)                                          // div ebx                  ; curl x 3500 / (speed - 3500)
+		.Bytes([0x3D], 0xFFFF)                                      // cmp eax,0xFFFF
+		.Jump(0x76, "write")                                        // jbe write
+		.Bytes([0xB8], 0xFFFF)                                      // mov eax,0xFFFF
+		.Mark("write")
+		.Bytes(0x66, 0x89, 0x41, 0x6A)                              // mov [ecx+6Ah],ax
+		.Jump(0xEB, "pop")                                          // jmp pop
+		.Mark("straight")
+		.Bytes(0x66, 0xC7, 0x41, 0x6A, 0x00, 0x00)                  // mov word [ecx+6Ah],0
+		.Mark("pop")
+		.Bytes(0x5B, 0x5A, 0x58)                                    // pop ebx ; pop edx ; pop eax
+		.Mark("done")
 		.JumpTo(sites.Kick + 5)                                     // jmp back
 		.Build();
 
@@ -99,16 +132,36 @@ internal static class GroundPassCurve
 		.JumpTo(sites.Clear + 6)                                    // jmp back
 		.Build();
 
-	/// <summary>Where the pass code writes the curl (ax) into the ball (ecx), the passer being esi: no curl for a human's pass without R2 (kinds 3 and 7 excepted).</summary>
+	/// <summary>
+	/// Where the pass code writes the curl (ax) into the ball (ecx), the passer being esi: no curl for a human's pass without R2 (kinds 3 and 7 excepted), and
+	/// for a human's R2 pass the curl scaled by the passer's Curve stat: (268 - 2 x stat) / 128.
+	/// </summary>
 	private static byte[] Curl(int at, GroundPassCurveSites sites) => new CodeBuilder(at)
 		.Bytes(0x80, 0x7E, 0x47, 0x08)                              // cmp byte [esi+47h],8   ; the pad's index: 8 or more is the computer
 		.Jump(0x73, "keep")                                         // jae keep
 		.Bytes(0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02)            // test byte [esi+0B1h],2 ; R2
-		.Jump(0x75, "keep")                                         // jnz keep
+		.Jump(0x75, "stat")                                         // jnz stat
 		.Bytes(0x8A, 0x56, 0x4C)                                    // mov dl,[esi+4Ch]       ; the pass kind
 		.Bytes(0x80, 0xFA, 0x03).Jump(0x74, "keep")                 // cmp dl,3 ; je keep     ; L1 + triangle
 		.Bytes(0x80, 0xFA, 0x07).Jump(0x74, "keep")                 // cmp dl,7 ; je keep
 		.Bytes(0x31, 0xC0)                                          // xor eax,eax            ; no curl
+		.Jump(0xEB, "keep")                                         // jmp keep
+		.Mark("stat")
+		.Bytes(0x51)                                                // push ecx               ; the ball
+		.Bytes(0x0F, 0xB6, 0x56, 0x12)                              // movzx edx,byte [esi+12h] ; team
+		.Bytes(0x0F, 0xB6, 0x4E, 0x11)                              // movzx ecx,byte [esi+11h] ; slot
+		.Bytes(0xC1, 0xE2, 0x05)                                    // shl edx,5
+		.Bytes(0x01, 0xCA)                                          // add edx,ecx
+		.Bytes([0x69, 0xD2], 0x348)                                 // imul edx,edx,0x348
+		.Bytes([0x0F, 0xB6, 0x92], sites.Curve)                     // movzx edx,byte [edx+Curve stat]
+		.Bytes(0x83, 0xE2, 0x7F)                                    // and edx,0x7F
+		.Bytes(0x59)                                                // pop ecx
+		.Bytes(0x01, 0xD2)                                          // add edx,edx
+		.Bytes(0xF7, 0xDA)                                          // neg edx
+		.Bytes([0x81, 0xC2], 268)                                   // add edx,268            ; 268 - 2 x stat
+		.Bytes(0x0F, 0xB7, 0xC0)                                    // movzx eax,ax
+		.Bytes(0x0F, 0xAF, 0xC2)                                    // imul eax,edx
+		.Bytes(0xC1, 0xE8, 0x07)                                    // shr eax,7              ; / 128
 		.Mark("keep")
 		.Bytes(0x66, 0x89, 0x41, 0x6A)                              // original: mov [ecx+6Ah],ax
 		.Bytes(0x8A, 0x46, 0x4C)                                    // original: mov al,[esi+4Ch]

@@ -45,7 +45,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="ForwardRuns">The forwards (roles 24 and over) can be picked as the runner of the run beyond the last line (mode 0x0F, one runner a side), which the game never gave them: more runs into the box for crosses.</param>
 /// <param name="BallPush">R1 pressed three times, or the right stick pushed to the edge while a human team's player runs, sends his next touch further ahead (right stick: toward the stick, 20 degrees at most from his running direction).</param>
 /// <param name="ManualShots">Manual shots: a human's shot goes where the left stick points, the angle of the stick from the goal axis times this gain in % (0 = off, the game's own aim).</param>
-/// <param name="StrongerCurve">Stronger curl: a curled ball (a brushed free kick, a wrapped shot) loses its curve at each frame of ground contact at 19 % of the game's rate, so it bends about 2.5 times more.</param>
+/// <param name="StrongerCurve">Stronger curl on the shots (not the passes): a curled ball from the shot function (a brushed free kick, a wrapped shot) loses its curve at each frame of ground contact at <paramref name="StrongerCurvePercent"/> % of the game's rate, so at 19 % it bends about 2.5 times more.</param>
+/// <param name="StrongerCurvePercent">With <paramref name="StrongerCurve"/>, the curve a shot loses at each frame of ground contact, in % of the game's (100 = the game's, less = a stronger curve).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98 shot power); it needs the shot hooks, which tell set pieces from other shots.</param>
 /// <param name="ShotGaugeSpeed">Speed at which the shot gauge (the game's own, 0 to 0x80 in about 0.25 s) fills, in % of the game's (100 = unchanged): a slower gauge leaves more time to dose a shot.</param>
 /// <param name="PassAccuracy">The direction error of a ground pass follows the passer's short pass accuracy (long pass for L1 + triangle): neutral at 80, much smaller above, much larger below; L1 + triangle also gets a distance error from the long pass accuracy.</param>
@@ -73,7 +74,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -170,6 +171,9 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 
 	/// <summary>Shot power: default when the option is checked, and limits (100 = the game's).</summary>
 	public const int DefaultShotPower = 80, MinShotPower = 50, MaxShotPower = 100;
+
+	/// <summary>Stronger curl on the shots: the curve lost at each frame of ground contact, in % of the game's (tuned in game: 19 %, a step of 12 instead of 64).</summary>
+	public const int DefaultStrongerCurve = 19, MinStrongerCurve = 5, MaxStrongerCurve = 100;
 
 	/// <summary>Team spread across the pitch, in % away from the centre of the team: default and limits (tuned in game).</summary>
 	public const int DefaultSpread = 20, MinSpread = 10, MaxSpread = 40;
@@ -330,7 +334,7 @@ public static class ExePatcher
 				StickDeadZone = ExeLocator.LocateStickDeadZone(exe) != null,
 				CarrierTurn = ExeLocator.LocateCarrierTurn(exe) != null,
 				StrideWindow = ExeLocator.LocateStrideWindow(exe) != null,
-				StrongerCurve = ExeLocator.LocateCurve(exe) != null,
+				StrongerCurve = shot != null && ExeLocator.LocateShotCurve(exe, shot.KickCall) != null,
 				FreeKickPower = shot != null,
 				AiDribble = dribble is { PadPlayers: not 0, AnglePoint: not 0 },
 				RefereeLadder = ExeLocator.LocateReferees(exe) != null,
@@ -720,13 +724,6 @@ public static class ExePatcher
 			plan.Add((sites.Base, [CodeCaves.StrideWindowBase]));
 		}
 
-		// stronger curl: a curled ball keeps more of its curve at its first frames on the ground (see CodeCaves.CurveStep)
-		if (options.StrongerCurve)
-		{
-			var step = ExeLocator.LocateCurve(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.StrongerCurve"), 0)]);
-			plan.Add((step, [CodeCaves.CurveStep]));
-		}
-
 		// referees ranked from soft to strict: foul values and card lines of the ten menu referees, written in the data (see RefereeLadder)
 		if (options.RefereeLadder)
 		{
@@ -936,6 +933,13 @@ public static class ExePatcher
 		{
 			var sites = ExeLocator.LocateGroundPassCurve(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.GroundPassCurve"), 0)]);
 			GroundPassCurve.Plan(image, sites, plan, Cave);
+		}
+
+		// stronger curl on the shots: chained on the shot function's kick call and on the kick function, so after the hooks above
+		if (options.StrongerCurve)
+		{
+			var sites = (shot == null ? null : ExeLocator.LocateShotCurve(original, shot.KickCall)) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.StrongerCurve"), 0)]);
+			ShotCurve.Plan(image, sites, options.StrongerCurvePercent, plan, Cave);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

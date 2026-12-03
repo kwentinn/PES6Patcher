@@ -254,9 +254,17 @@ internal sealed record CarrierTurnSites(int First, int Second, int Carrier);
 /// mov ax,[edi]) where the direction is read, <see cref="Call"/> = the float-to-int function the flight code ends its curve with, <see cref="TwoThousand"/> =
 /// the float 2048.0 it multiplies by, <see cref="Kick"/> = the 5 bytes after the pass kick (mov [last pass],eax), <see cref="Clear"/> = the 6 bytes inside the
 /// kick function (mov ecx,[ball pointer]), <see cref="Curl"/> = the 7 bytes where the pass code writes the curl (mov [ecx+6Ah],ax ; mov al,[esi+4Ch]),
+/// <see cref="Flag"/> = a byte of .rdata zero padding (made writable), <see cref="Curve"/> = the Curve stat of the first player (the stats are 0x348 apart,
+/// the player's index is team * 32 + slot).
+/// </summary>
+internal sealed record GroundPassCurveSites(int Rolling, int Call, int TwoThousand, int Kick, int Clear, int Curl, int Flag, int Curve);
+
+/// <summary>
+/// The curve of the shots (see <see cref="ShotCurve"/>). <see cref="Call"/> = the kick call of the shot function, <see cref="Clear"/> = the 6 bytes inside the
+/// kick function (mov ecx,[ball pointer]), <see cref="Step"/> = the 14 bytes of the flight code's ground contact (jz ; add [ecx],ax ; jmp ; sub [ecx],ax ; add word [ebx],0x40),
 /// <see cref="Flag"/> = a byte of .rdata zero padding (made writable).
 /// </summary>
-internal sealed record GroundPassCurveSites(int Rolling, int Call, int TwoThousand, int Kick, int Clear, int Curl, int Flag);
+internal sealed record ShotCurveSites(int Call, int Clear, int Step, int Flag);
 
 /// <summary>
 /// The delay before the ball carrier's next dribbling stride (the one that reads the stick), in <c>back_to_dribble_stride</c>
@@ -766,12 +774,25 @@ internal sealed class ExeLocator
 		var kick = Find(GroundPassCurveKick);
 		var clear = Find(GroundPassCurveClear);
 		var curl = Find(GroundPassCurveCurl);
+		var foot = Find(FootReader);
 		var rdata = image.Named(".rdata");
-		if (rolling.Count != 1 || flying.Count != 1 || kick.Count != 1 || clear.Count != 1 || curl.Count != 1 || rdata == null) return null;
+		if (rolling.Count != 1 || flying.Count != 1 || kick.Count != 1 || clear.Count != 1 || curl.Count != 1 || foot.Count != 1 || rdata == null) return null;
 		int call = image.Rel32Target(rolling[0] + 3), two = image.ReadInt32(flying[0] + 15);
 		int flag = rdata.End - 0x108;   // below the cross gauge (0xA8 and 0x44 bytes) and the display's constants (0x100)
 		bool isData = image.Sections.Any(s => !s.IsCode && two >= s.Va && (long)two + 4 <= (long)s.Va + s.VirtualSize);
-		return isData && image.Matches(flag, new byte[8]) ? new GroundPassCurveSites(rolling[0] + 11, call, two, kick[0], clear[0] + 3, curl[0], flag) : null;
+		int curve = image.ReadInt32(foot[0] + 29) + 0x14;   // the favoured foot reader gives the start of a player's stats, the Curve stat is at +0x14
+		return isData && image.Matches(flag, new byte[8]) ? new GroundPassCurveSites(rolling[0] + 11, call, two, kick[0], clear[0] + 3, curl[0], flag, curve) : null;
+	}
+
+	/// <summary>The sites of <see cref="ShotCurve"/>, the shot function's kick call being <paramref name="call"/> (<see cref="ShotSites.KickCall"/>); the flag is the byte after the pass curve's, in the same padding.</summary>
+	public static ShotCurveSites? LocateShotCurve(byte[] exe, int call)
+	{
+		var image = new PeImage(exe);
+		var clear = new Signature(GroundPassCurveClear).FindAll(image, image.Code).ToList();
+		var rdata = image.Named(".rdata");
+		if (LocateCurve(exe) is not { } step || clear.Count != 1 || rdata == null) return null;
+		int flag = rdata.End - 0x107;
+		return image.Matches(flag - 1, new byte[8]) ? new ShotCurveSites(call, clear[0] + 3, step, flag) : null;
 	}
 
 	public static CarrierTurnSites? LocateCarrierTurn(byte[] exe)
@@ -793,17 +814,18 @@ internal sealed class ExeLocator
 	private const string StrideWindowCode = "8B 8A ?? ?? ?? ?? C1 E9 08 83 E1 7F B8 67 66 66 66 F7 E9 C1 FA 02 8B CA C1 E9 1F 03 CA BA 11 00 00 00 2B D1 52 E8";
 
 	/// <summary>
-	/// Ball flight, ground contact: sub word [ecx],ax ; add word [ebx],0x40 ; mov ebx,[esi] ; mov eax,ebx:
-	/// the step added to the ball's curl (the byte at +6 of the signature) at each frame of contact.
+	/// Ball flight, ground contact: jz ; add word [ecx],ax ; jmp ; sub word [ecx],ax ; add word [ebx],0x40 ; mov ebx,[esi] ; mov eax,ebx:
+	/// the curl's change (the ball's curl turns the other way for the other side) and the step added to it at each frame of contact. The first 14 bytes
+	/// (up to the add) are what <see cref="ShotCurve"/> replaces: the mov ebx,[esi] after them is also the target of a jump from earlier in the function.
 	/// </summary>
-	private const string CurveStepCode = "66 29 01 66 83 03 40 8B 1E 8B C3";
+	private const string CurveStepCode = "74 05 66 01 01 EB 03 66 29 01 66 83 03 40 8B 1E 8B C3";
 
-	/// <summary>The address of the curl step's immediate (see <see cref="CodeCaves.CurveStep"/>), or null when not found exactly once.</summary>
+	/// <summary>The address of the curl change (see <see cref="ShotCurve"/>), or null when not found exactly once.</summary>
 	public static int? LocateCurve(byte[] exe)
 	{
 		var image = new PeImage(exe);
 		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CurveStepCode).FindAll(image, s)).ToList();
-		return hits.Count == 1 ? hits[0] + 6 : null;
+		return hits.Count == 1 ? hits[0] : null;
 	}
 
 	/// <summary>

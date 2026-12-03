@@ -386,7 +386,7 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Stronger_curl_lowers_the_curl_step_and_free_kick_power_scales_the_set_piece_speed()
+    public void Stronger_curl_lowers_the_curl_step_of_the_shots_only_and_free_kick_power_scales_the_set_piece_speed()
     {
         var original = Load("PES6.orig.exe");
         if (original == null) return;
@@ -394,15 +394,42 @@ public class PatcherTests(ITestOutputHelper output)
         var report = ExePatcher.Analyze(original);
         Assert.True(report.StrongerCurve);
         Assert.True(report.FreeKickPower);
-        int step = ExeLocator.LocateCurve(original)!.Value;
-        Assert.Equal(0x475D83, step);   // the 0x40 of "add word [ebx],0x40" at the ball flight's ground contact
+        var found = ExeLocator.LocateShotCurve(original, 0x5BBC9A)!;
+        Assert.Equal(0x47814D, found.Clear);
+        Assert.Equal(0x475D76, found.Step);   // "jz ; add [ecx],ax ; jmp ; sub [ecx],ax ; add word [ebx],0x40" at the ball flight's ground contact
+        var plain = new PeImage(original);
+        Assert.Equal(plain.Named(".rdata")!.End - 0x107, found.Flag);   // the byte after the pass curve's
+        Assert.Equal([0x74, 0x05, 0x66, 0x01, 0x01, 0xEB, 0x03, 0x66, 0x29, 0x01, 0x66, 0x83, 0x03, 0x40, 0x8B, 0x1E], plain.Read(0x475D76, 16));
 
         var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
-        var without = ExePatcher.Build(original, options);
         var curve = ExePatcher.Build(original, options with { StrongerCurve = true });
         var curveImage = new PeImage(curve);
-        Assert.Equal([curveImage.Offset(step)], Enumerable.Range(0, curve.Length).Where(i => curve[i] != without[i]).ToList());
-        Assert.Equal(0x0C, curve[curveImage.Offset(step)]);   // validated in game on 2026-12-01 (research/patches.json: curl-bounce-weaker)
+        byte[] flag = BitConverter.GetBytes(found.Flag);
+
+        // research/patches.json: shot-curve-only, validated in game on 2026-12-03 (here at other addresses): the shot's kick call sets the flag to 2 and goes on
+        Assert.Equal(0xE8, curve[curveImage.Offset(0x5BBC9A)]);
+        int flagCave = curveImage.Rel32Target(0x5BBC9A);
+        Assert.Equal([0xC6, 0x05, .. flag, 0x02, 0xE9], curveImage.Read(flagCave, 8));
+        Assert.Equal(plain.Rel32Target(0x5BBC9A), curveImage.Rel32Target(flagCave + 7));   // the call's old target: the kick function, on this build
+
+        // the kick function halves the flag (2 -> 1 for the shot's own kick, 1 -> 0 at the next one), then does what the game did
+        int halve = curveImage.Rel32Target(0x47814D);
+        Assert.Equal([0x9C, 0x50, 0xA0, .. flag, 0xD0, 0xE8, 0xA2, .. flag, 0x58, 0x9D, 0x8B, 0x0D, 0x94, 0xCE, 0xBC, 0x00, 0xE9], curveImage.Read(halve, 23));
+        Assert.Equal(0x478153, curveImage.Rel32Target(halve + 22));
+
+        // the ground contact adds 0x0C (19 % of 0x40) to a shot's curl, 0x40 to the others'
+        // the replaced 14 bytes end before the mov ebx,[esi], which a jump from earlier in the function (0x475D12) targets: it must stay as it is
+        int contact = curveImage.Rel32Target(0x475D76);
+        Assert.Equal(Enumerable.Repeat((byte)0x90, 9).ToArray(), curveImage.Read(0x475D7B, 9));
+        Assert.Equal([0x8B, 0x1E], curveImage.Read(0x475D84, 2));
+        byte[] expectedContact = [0x74, 0x05, 0x66, 0x01, 0x01, 0xEB, 0x03, 0x66, 0x29, 0x01, 0x80, 0x3D, .. flag, 0x00, 0x74, 0x07, 0x66, 0x81, 0x03, 0x0C, 0x00, 0xEB, 0x04, 0x66, 0x83, 0x03, 0x40, 0xE9];
+        Assert.Equal(expectedContact, curveImage.Read(contact, expectedContact.Length));
+        Assert.Equal(0x475D84, curveImage.Rel32Target(contact + expectedContact.Length - 1));
+
+        // the step follows the setting; out of range throws
+        var strong = new PeImage(ExePatcher.Build(original, options with { StrongerCurve = true, StrongerCurvePercent = 10 }));
+        Assert.Equal([0x66, 0x81, 0x03, 0x06, 0x00], strong.Read(strong.Rel32Target(0x475D76) + 19, 5));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { StrongerCurve = true, StrongerCurvePercent = 4 }));
 
         // the kick call of the shot function goes to a cave that scales the speed of a set piece by the shooter's shot power,
         // then to the kick function; validated in game on 2026-12-01 (research/patches.json: free-kick-power)
@@ -430,6 +457,17 @@ public class PatcherTests(ITestOutputHelper output)
         int accuracyCave = bothImage.Rel32Target(first + expected.Length - 1);
         Assert.NotEqual(shot.KickEntry, accuracyCave);
         Assert.True(FindKickJump(both, bothImage, accuracyCave, shot.KickEntry) >= 0);   // the accuracy cave still ends with the jump to the kick function
+
+        // the stronger curl chains on both hooked places: its call cave goes on to the free kick power's cave, its kick function cave to the pass curve's
+        var chained = ExePatcher.Build(original, options with { FreeKickPower = true, GroundPassCurve = true, StrongerCurve = true });
+        var chainedImage = new PeImage(chained);
+        int curveCave = chainedImage.Rel32Target(0x5BBC9A);
+        int powerCave = chainedImage.Rel32Target(curveCave + 7);
+        Assert.Equal(0x80, chained[chainedImage.Offset(powerCave)]);   // the free kick power's cave: cmp byte [set piece],0
+        int halving = chainedImage.Rel32Target(0x47814D);
+        int clearing = chainedImage.Rel32Target(halving + 16);   // after pushfd ... popfd: the pass curve's cave, which clears its own flag
+        Assert.Equal([0xC6, 0x05], chainedImage.Read(clearing, 2));
+        Assert.Equal(0x478153, chainedImage.Rel32Target(clearing + 13));
     }
 
     private static int FindKickJump(byte[] exe, PeImage image, int cave, int kickEntry)
@@ -1083,8 +1121,14 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0x4762C6, image.Rel32Target(rolling + 99));                                   // back after the replaced 7 bytes
 
         int kick = image.Rel32Target(0x5A6399);
-        Assert.Equal([0xA3, 0x0C, 0x09, 0xBE, 0x03, 0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02, 0x0F, 0x95, 0xC0, 0xA2, .. flag, 0xE9], image.Read(kick, 21));
-        Assert.Equal(0x5A639E, image.Rel32Target(kick + 20));
+        // the flag, then the curl of a human R2 pass by the ball's speed (research/patches.json: ground-pass-curve-distance)
+        Assert.Equal([0xA3, 0x0C, 0x09, 0xBE, 0x03, 0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02, 0x0F, 0x95, 0xC0, 0xA2, .. flag], image.Read(kick, 20));
+        byte[] expectedDistance = [0x74, 0x49, 0x80, 0x7E, 0x47, 0x08, 0x73, 0x43,
+            0x50, 0x52, 0x53, 0x0F, 0xB7, 0x41, 0x6A, 0x85, 0xC0, 0x74, 0x35, 0x8B, 0x59, 0x50, 0x81, 0xEB, 0xAC, 0x0D, 0x00, 0x00, 0x7E, 0x24, 0x81, 0xFB, 0xAC, 0x0D, 0x00, 0x00,
+            0x7D, 0x22, 0x69, 0xC0, 0xAC, 0x0D, 0x00, 0x00, 0x33, 0xD2, 0xF7, 0xF3, 0x3D, 0xFF, 0xFF, 0x00, 0x00, 0x76, 0x05, 0xB8, 0xFF, 0xFF, 0x00, 0x00, 0x66, 0x89, 0x41, 0x6A,
+            0xEB, 0x06, 0x66, 0xC7, 0x41, 0x6A, 0x00, 0x00, 0x5B, 0x5A, 0x58, 0xE9];
+        Assert.Equal(expectedDistance, image.Read(kick + 20, expectedDistance.Length));
+        Assert.Equal(0x5A639E, image.Rel32Target(kick + 20 + expectedDistance.Length - 1));
 
         int clear = image.Rel32Target(0x47814D);
         Assert.Equal(0x90, image.Read(0x478152, 1)[0]);
@@ -1093,9 +1137,14 @@ public class PatcherTests(ITestOutputHelper output)
 
         int curl = image.Rel32Target(0x5A632C);
         Assert.Equal([0x90, 0x90], image.Read(0x5A6331, 2));
-        Assert.Equal([0x80, 0x7E, 0x47, 0x08, 0x73, 0x18, 0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02, 0x75, 0x0F, 0x8A, 0x56, 0x4C, 0x80, 0xFA, 0x03, 0x74, 0x07,
-            0x80, 0xFA, 0x07, 0x74, 0x02, 0x31, 0xC0, 0x66, 0x89, 0x41, 0x6A, 0x8A, 0x46, 0x4C, 0xE9], image.Read(curl, 38));
-        Assert.Equal(0x5A6333, image.Rel32Target(curl + 37));
+        // no curl for a human without R2, the curl scaled by the passer's Curve stat with R2: (268 - 2 x stat) / 128 (research/patches.json: ground-pass-curve-stat)
+        Assert.Equal(0x3BCF5BC, found.Curve);
+        byte[] expectedCurl = [0x80, 0x7E, 0x47, 0x08, 0x73, 0x4C, 0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02, 0x75, 0x11, 0x8A, 0x56, 0x4C, 0x80, 0xFA, 0x03, 0x74, 0x3B,
+            0x80, 0xFA, 0x07, 0x74, 0x36, 0x31, 0xC0, 0xEB, 0x32, 0x51, 0x0F, 0xB6, 0x56, 0x12, 0x0F, 0xB6, 0x4E, 0x11, 0xC1, 0xE2, 0x05, 0x01, 0xCA, 0x69, 0xD2, 0x48, 0x03, 0x00, 0x00,
+            0x0F, 0xB6, 0x92, .. BitConverter.GetBytes(found.Curve), 0x83, 0xE2, 0x7F, 0x59, 0x01, 0xD2, 0xF7, 0xDA, 0x81, 0xC2, 0x0C, 0x01, 0x00, 0x00,
+            0x0F, 0xB7, 0xC0, 0x0F, 0xAF, 0xC2, 0xC1, 0xE8, 0x07, 0x66, 0x89, 0x41, 0x6A, 0x8A, 0x46, 0x4C, 0xE9];
+        Assert.Equal(expectedCurl, image.Read(curl, expectedCurl.Length));
+        Assert.Equal(0x5A6333, image.Rel32Target(curl + expectedCurl.Length - 1));
 
         // it chains with the pass gauges (they hook the kick function's entry, not these sites)
         var both = ExePatcher.Build(original, options with { GroundPassCurve = true, PassPowerGauges = true });

@@ -930,13 +930,13 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>effet plus marqué</value>
   </data>
   <data name="Gameplay.StrongerCurve" xml:space="preserve">
-    <value>Effet plus marqué sur les coups francs et les frappes enroulées</value>
+    <value>Plus d'effet sur les coups francs et frappes enroulées (pas les passes)</value>
   </data>
   <data name="Log.FreeKickPower" xml:space="preserve">
     <value>Puissance des coups francs : un coup franc part à max(100, puissance de frappe + 22) % de la vitesse du jeu (120 % à 98 de puissance de frappe, celle du jeu à 78 et en dessous).</value>
   </data>
   <data name="Log.StrongerCurve" xml:space="preserve">
-    <value>Effet plus marqué : un ballon enroulé perd sa courbe à 19 % du rythme du jeu à chaque image de contact avec le sol, donc il courbe environ 2,5 fois plus (un coup franc brossé : environ 6 m à 29 m au lieu de 1,5 à 2).</value>
+    <value>Plus d'effet sur les frappes : une frappe enroulée perd sa courbe à {0} % du rythme du jeu à chaque image de contact avec le sol (19 % : elle courbe environ 2,5 fois plus, un coup franc brossé d'environ 6 m à 29 m au lieu de 1,5 à 2). Les passes gardent la courbe du jeu.</value>
   </data>
   <data name="Info.FreeKickPower" xml:space="preserve">
     <value>La vitesse d'un coup franc est multipliée par max(100, puissance de frappe + 22) / 100 : 120 % pour un tireur à 98 de puissance de frappe (un coup franc parti à 31 000 part alors vers 37 000, la vitesse de la super frappe), rien à 78 et en dessous. La jauge et la visée ne changent pas. Les crochets de tir sont ajoutés avec elle. Coups francs des humains et de l'ordinateur.</value>
@@ -945,7 +945,7 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>Coups francs plus puissants pour les bons tireurs (120 % à 98 de puissance de frappe)</value>
   </data>
   <data name="Info.StrongerCurve" xml:space="preserve">
-    <value>Le jeu courbe un ballon enroulé le long d'un arc, mais affaiblit cet arc à chaque image où le ballon touche le sol, et une frappe en compte une à quatre au départ : un coup franc brossé finit avec une courbe environ 2,5 fois plus faible que celle calculée par le jeu. Cette option ramène cette perte à 19 % de celle du jeu. La vitesse ne change pas ; le côté de la courbe suit toujours le stick et le pied. Tous les ballons enroulés, humains et ordinateur.</value>
+    <value>Le jeu courbe une balle enroulée le long d'un arc, mais affaiblit cet arc à chaque image où la balle touche le sol, et une frappe démarre avec une à quatre de ces images : un coup franc brossé finit avec une courbe environ 2,5 fois plus faible que celle calculée par le jeu. Cette perte descend au pourcentage choisi (19 % par défaut, 100 % est celle du jeu ; moins = plus de courbe). Seules les frappes (coups francs, tirs enroulés) sont modifiées : les passes gardent la courbe du jeu. La vitesse n'est pas touchée ; le côté de la courbe suit toujours le stick et le pied. Humain et ordinateur.</value>
   </data>
   <data name="Hook.FreeKickPower" xml:space="preserve">
     <value>puissance des coups francs</value>
@@ -999,15 +999,18 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>Une faute ordinaire (tacle ou contact) qui tient dans la surface du fautif est toujours sifflée : le jeu ne la laisse plus tomber par la règle de l'avantage quand le tacleur récupère le ballon. Elle vaut aussi au moins un carton jaune. Un joueur déjà averti reçoit le second jaune et est exclu. Les fautes légères réduites à rien par la règle de surface de l'arbitre (voir la coupe) sont toujours annulées d'abord. Sans effet dans le mode de jeu sans cartons.</value>
   </data>
   <data name="Log.GroundPassCurve" xml:space="preserve">
-    <value>Passes au sol courbées : R2 + croix ou triangle courbe une passe au sol (du côté que choisit le jeu) ; tes passes au sol sans R2 partent droit.</value>
+    <value>Passes au sol courbes : R2 + croix ou triangle courbe une passe au sol (du côté choisi par le jeu), plus fort pour un joueur à la stat Courbe élevée et seulement sur les passes longues ; vos passes au sol sans R2 restent droites.</value>
   </data>
   <data name="Gameplay.GroundPassCurve" xml:space="preserve">
     <value>Passes au sol courbées : R2 + le bouton de passe</value>
   </data>
   <data name="Info.GroundPassCurve" xml:space="preserve">
-    <value>Maintiens R2 avec le bouton de passe (croix, ou triangle pour la passe en profondeur) pour courber une passe au sol, du côté choisi par le jeu. Sans R2, tes passes au sol partent droit (le jeu courbait celles qui décollent un peu). L1 + triangle garde la courbe du jeu. L'ordinateur garde les passes du jeu.</value>
+    <value>Maintenez R2 avec le bouton de passe (croix, ou triangle pour la passe en profondeur) pour courber une passe au sol, du côté choisi par le jeu. La courbe est plus forte pour un passeur à la stat Courbe élevée (serrée à 99, celle du jeu à 70, large à 30) et elle suit la longueur de la passe : aucune sur une passe courte, croissante jusqu'à pleine sur une longue. Sans R2, vos passes au sol restent droites (le jeu courbait celles qui décollent un peu). L1 + triangle garde la courbe du jeu. L'ordinateur garde les passes du jeu.</value>
   </data>
   <data name="Hook.GroundPassCurve" xml:space="preserve">
     <value>passe au sol courbée</value>
+  </data>
+  <data name="Gameplay.StrongerCurvePercent" xml:space="preserve">
+    <value>% de la perte de courbe du jeu</value>
   </data>
 </root>
