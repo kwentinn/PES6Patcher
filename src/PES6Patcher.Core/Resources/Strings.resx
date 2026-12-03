@@ -998,4 +998,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Info.PenaltyYellow" xml:space="preserve">
     <value>A foul of the normal kind (a tackle or a contact) that stands in the fouler's own box is always given: the game no longer lets the advantage check drop it when the tackler gets the ball. It also gets at least a yellow card. A player who is already booked gets the second yellow and is sent off. Light fouls cut to nothing by the referee's box rule (see the box cut) are still cancelled first. Not applied in the game mode without cards.</value>
   </data>
+  <data name="Log.GroundPassCurve" xml:space="preserve">
+    <value>Curved ground passes: R2 + cross or triangle bends a ground pass (to the side the game picked); your ground passes without R2 go straight.</value>
+  </data>
+  <data name="Gameplay.GroundPassCurve" xml:space="preserve">
+    <value>Curved ground passes: R2 + the pass button</value>
+  </data>
+  <data name="Info.GroundPassCurve" xml:space="preserve">
+    <value>Hold R2 with the pass button (cross, or triangle for the through ball) to curve a ground pass, to the side the game picks. Without R2 your ground passes go straight (the game bent the ones that lift off a little). L1 + triangle keeps the game's curve. The computer keeps the game's passes.</value>
+  </data>
+  <data name="Hook.GroundPassCurve" xml:space="preserve">
+    <value>curved ground pass</value>
+  </data>
 </root>

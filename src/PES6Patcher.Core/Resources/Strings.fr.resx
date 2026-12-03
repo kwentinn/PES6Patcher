@@ -998,4 +998,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Info.PenaltyYellow" xml:space="preserve">
     <value>Une faute ordinaire (tacle ou contact) qui tient dans la surface du fautif est toujours sifflée : le jeu ne la laisse plus tomber par la règle de l'avantage quand le tacleur récupère le ballon. Elle vaut aussi au moins un carton jaune. Un joueur déjà averti reçoit le second jaune et est exclu. Les fautes légères réduites à rien par la règle de surface de l'arbitre (voir la coupe) sont toujours annulées d'abord. Sans effet dans le mode de jeu sans cartons.</value>
   </data>
+  <data name="Log.GroundPassCurve" xml:space="preserve">
+    <value>Passes au sol courbées : R2 + croix ou triangle courbe une passe au sol (du côté que choisit le jeu) ; tes passes au sol sans R2 partent droit.</value>
+  </data>
+  <data name="Gameplay.GroundPassCurve" xml:space="preserve">
+    <value>Passes au sol courbées : R2 + le bouton de passe</value>
+  </data>
+  <data name="Info.GroundPassCurve" xml:space="preserve">
+    <value>Maintiens R2 avec le bouton de passe (croix, ou triangle pour la passe en profondeur) pour courber une passe au sol, du côté choisi par le jeu. Sans R2, tes passes au sol partent droit (le jeu courbait celles qui décollent un peu). L1 + triangle garde la courbe du jeu. L'ordinateur garde les passes du jeu.</value>
+  </data>
+  <data name="Hook.GroundPassCurve" xml:space="preserve">
+    <value>passe au sol courbée</value>
+  </data>
 </root>

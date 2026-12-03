@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -1039,6 +1039,67 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(CodeCaves.CarrierTurnStep(30), other.ReadInt32(other.Rel32Target(0x4C2088) + 11));
         Assert.Equal(CodeCaves.CarrierTurnStep(30), other.ReadInt32(other.Rel32Target(0x4C25C9) + 12));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CarrierTurn = 51 }));
+    }
+
+    [Fact]
+    public void Ground_pass_curve_bends_the_rolling_ball_with_R2_and_straightens_the_humans_passes_without_it()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        var found = ExeLocator.LocateGroundPassCurve(original)!;
+        Assert.True(ExePatcher.Analyze(original).GroundPassCurve);
+        // the five sites of the reference build (research/patches.json: ground-pass-curve)
+        Assert.Equal(0x4762BF, found.Rolling);
+        Assert.Equal(0x41ACF0, found.Call);
+        Assert.Equal(0xB8AE90, found.TwoThousand);
+        Assert.Equal(0x5A6399, found.Kick);
+        Assert.Equal(0x47814D, found.Clear);
+        Assert.Equal(0x5A632C, found.Curl);
+        var plain = new PeImage(original);
+        Assert.Equal(plain.Named(".rdata")!.End - 0x108, found.Flag);
+        Assert.Equal([0x8B, 0x16, 0x33, 0xC0, 0x66, 0x8B, 0x07], plain.Read(0x4762BF, 7));
+        Assert.Equal([0xA3, 0x0C, 0x09, 0xBE, 0x03], plain.Read(0x5A6399, 5));
+        Assert.Equal([0x8B, 0x0D, 0x94, 0xCE, 0xBC, 0x00], plain.Read(0x47814D, 6));
+        Assert.Equal([0x66, 0x89, 0x41, 0x6A, 0x8A, 0x46, 0x4C], plain.Read(0x5A632C, 7));
+
+        var options = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true);
+        var built = ExePatcher.Build(original, options with { GroundPassCurve = true });
+        var image = new PeImage(built);
+        byte[] flag = BitConverter.GetBytes(found.Flag);
+        Assert.NotEqual(0, built[RdataFlagsOffset(built) + 3] & 0x80);   // .rdata is writable: the flag lives in its end
+
+        // the hooks and the caves are those validated in game on 2026-12-03 (research/patches.json: ground-pass-curve), here at other addresses
+        Assert.Equal(0xE9, image.Read(0x4762BF, 1)[0]);
+        Assert.Equal([0x90, 0x90], image.Read(0x4762C4, 2));
+        int rolling = image.Rel32Target(0x4762BF);
+        byte[] expectedRolling = [0x80, 0x3D, .. flag, 0x00, 0x74, 0x53, 0x8B, 0x4C, 0x24, 0x4C, 0x66, 0x8B, 0x01, 0x66, 0x85, 0xC0, 0x74, 0x47, 0x66, 0x3D, 0x00, 0x02, 0x77, 0x41,
+            0xDB, 0x06, 0x8B, 0x54, 0x24, 0x50, 0x80, 0x3A, 0x00, 0xD8, 0x4C, 0x24, 0x58, 0xD8, 0x0D, .. BitConverter.GetBytes(found.TwoThousand), 0x74, 0x13,
+            0x0F, 0xB7, 0xC0, 0x69, 0xC0, 0x00, 0x1C, 0x00, 0x00, 0x89, 0x44, 0x24, 0x14, 0xDA, 0x74, 0x24, 0x14, 0xEB, 0x11,
+            0x0F, 0xB7, 0xC8, 0x69, 0xC9, 0x00, 0xE4, 0xFF, 0xFF, 0x89, 0x4C, 0x24, 0x14, 0xDA, 0x74, 0x24, 0x14];
+        Assert.Equal(expectedRolling, image.Read(rolling, expectedRolling.Length));
+        Assert.Equal(0x41ACF0, image.Rel32Target(rolling + 84));                                   // float to int, as the flight code's own curve
+        Assert.Equal([0x66, 0x01, 0x07, 0x8B, 0x16, 0x33, 0xC0, 0x66, 0x8B, 0x07, 0xE9], image.Read(rolling + 89, 11));
+        Assert.Equal(0x4762C6, image.Rel32Target(rolling + 99));                                   // back after the replaced 7 bytes
+
+        int kick = image.Rel32Target(0x5A6399);
+        Assert.Equal([0xA3, 0x0C, 0x09, 0xBE, 0x03, 0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02, 0x0F, 0x95, 0xC0, 0xA2, .. flag, 0xE9], image.Read(kick, 21));
+        Assert.Equal(0x5A639E, image.Rel32Target(kick + 20));
+
+        int clear = image.Rel32Target(0x47814D);
+        Assert.Equal(0x90, image.Read(0x478152, 1)[0]);
+        Assert.Equal([0xC6, 0x05, .. flag, 0x00, 0x8B, 0x0D, 0x94, 0xCE, 0xBC, 0x00, 0xE9], image.Read(clear, 14));
+        Assert.Equal(0x478153, image.Rel32Target(clear + 13));
+
+        int curl = image.Rel32Target(0x5A632C);
+        Assert.Equal([0x90, 0x90], image.Read(0x5A6331, 2));
+        Assert.Equal([0x80, 0x7E, 0x47, 0x08, 0x73, 0x18, 0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02, 0x75, 0x0F, 0x8A, 0x56, 0x4C, 0x80, 0xFA, 0x03, 0x74, 0x07,
+            0x80, 0xFA, 0x07, 0x74, 0x02, 0x31, 0xC0, 0x66, 0x89, 0x41, 0x6A, 0x8A, 0x46, 0x4C, 0xE9], image.Read(curl, 38));
+        Assert.Equal(0x5A6333, image.Rel32Target(curl + 37));
+
+        // it chains with the pass gauges (they hook the kick function's entry, not these sites)
+        var both = ExePatcher.Build(original, options with { GroundPassCurve = true, PassPowerGauges = true });
+        Assert.Equal(0xE9, new PeImage(both).Read(0x4762BF, 1)[0]);
     }
 
     [Fact]

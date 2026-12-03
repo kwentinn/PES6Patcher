@@ -250,6 +250,15 @@ internal sealed record StickDeadZoneSites(int[] Limits, int[] Aims, int[] GoalKi
 internal sealed record CarrierTurnSites(int First, int Second, int Carrier);
 
 /// <summary>
+/// The curved ground pass (issue #91). <see cref="Rolling"/> = the instruction after the rolling ball's speed update (7 bytes: mov edx,[esi] ; xor eax,eax ;
+/// mov ax,[edi]) where the direction is read, <see cref="Call"/> = the float-to-int function the flight code ends its curve with, <see cref="TwoThousand"/> =
+/// the float 2048.0 it multiplies by, <see cref="Kick"/> = the 5 bytes after the pass kick (mov [last pass],eax), <see cref="Clear"/> = the 6 bytes inside the
+/// kick function (mov ecx,[ball pointer]), <see cref="Curl"/> = the 7 bytes where the pass code writes the curl (mov [ecx+6Ah],ax ; mov al,[esi+4Ch]),
+/// <see cref="Flag"/> = a byte of .rdata zero padding (made writable).
+/// </summary>
+internal sealed record GroundPassCurveSites(int Rolling, int Call, int TwoThousand, int Kick, int Clear, int Curl, int Flag);
+
+/// <summary>
 /// The delay before the ball carrier's next dribbling stride (the one that reads the stick), in <c>back_to_dribble_stride</c>
 /// (0x4E38B0 in the reference build): <c>Shift</c> is the shift count of the sar that divides the stat by 10, <c>Base</c> the
 /// 17 of "17 - stat / 10" (frames since the last touch).
@@ -732,6 +741,38 @@ internal sealed class ExeLocator
 
 	/// <summary>xor ecx,ecx ; cmp word [eax+0x30],0x16 ; mov al,[esi+0x63] ; setne cl ; dec ecx ; and ecx,0x80 ; add ecx,100h.</summary>
 	private const string CarrierTurnSecond = "33 C9 66 83 78 30 16 8A 46 63 0F 95 C1 49 81 E1 80 00 00 00 81 C1 00 01 00 00";
+
+	/// <summary>fiadd [ebp] ; call float-to-int ; mov [ebp],eax ; mov edx,[esi] ; xor eax,eax ; mov ax,[edi] ; push edx ; push eax ; call ; mov [esp+20h],eax ; fild [esp+20h]: the rolling ball (state 2) of the flight code, before its direction is read (0x4762BF in the reference build).</summary>
+	private const string GroundPassCurveRolling = "DA 45 00 E8 ?? ?? ?? ?? 89 45 00 8B 16 33 C0 66 8B 07 52 50 E8 ?? ?? ?? ?? 89 44 24 20 DB 44 24 20";
+
+	/// <summary>fild [esi] ; mov edx,[esp+50h] ; cmp byte [edx],0 ; fmul [esp+58h] ; fmul [2048.0] ; jz: the curve of the flying ball (0x47594D in the reference build).</summary>
+	private const string GroundPassCurveFlying = "DB 06 8B 54 24 50 80 3A 00 D8 4C 24 58 D8 0D ?? ?? ?? ?? 74";
+
+	/// <summary>mov [last pass],eax ; mov byte [ecx+62h],4 ; movzx ecx,[esi+4Ch] ; mov eax,ecx ; add esp,2Ch ; sub eax,3 ; jz near: after the kick of the ground pass code (0x5A6399).</summary>
+	private const string GroundPassCurveKick = "A3 ?? ?? ?? ?? C6 41 62 04 0F B6 4E 4C 8B C1 83 C4 2C 83 E8 03 0F 84";
+
+	/// <summary>mov [ecx+67h],bl ; mov ecx,[ball pointer] ; mov [..],bl ; jnz: inside the kick function, where it clears the ball's counters (0x47814D).</summary>
+	private const string GroundPassCurveClear = "88 59 67 8B 0D ?? ?? ?? ?? 88 1D ?? ?? ?? ?? 75";
+
+	/// <summary>mov [ecx+6Ah],ax ; mov al,[esi+4Ch] ; add esp,4 ; cmp al,3 ; jz ; cmp al,7 ; jz: the ground pass code writes the ball's curl (0x5A632C).</summary>
+	private const string GroundPassCurveCurl = "66 89 41 6A 8A 46 4C 83 C4 04 3C 03 74 ?? 3C 07 74";
+
+	public static GroundPassCurveSites? LocateGroundPassCurve(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		List<int> Find(string pattern) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(pattern).FindAll(image, s))];
+		var rolling = Find(GroundPassCurveRolling);
+		var flying = Find(GroundPassCurveFlying);
+		var kick = Find(GroundPassCurveKick);
+		var clear = Find(GroundPassCurveClear);
+		var curl = Find(GroundPassCurveCurl);
+		var rdata = image.Named(".rdata");
+		if (rolling.Count != 1 || flying.Count != 1 || kick.Count != 1 || clear.Count != 1 || curl.Count != 1 || rdata == null) return null;
+		int call = image.Rel32Target(rolling[0] + 3), two = image.ReadInt32(flying[0] + 15);
+		int flag = rdata.End - 0x108;   // below the cross gauge (0xA8 and 0x44 bytes) and the display's constants (0x100)
+		bool isData = image.Sections.Any(s => !s.IsCode && two >= s.Va && (long)two + 4 <= (long)s.Va + s.VirtualSize);
+		return isData && image.Matches(flag, new byte[8]) ? new GroundPassCurveSites(rolling[0] + 11, call, two, kick[0], clear[0] + 3, curl[0], flag) : null;
+	}
 
 	public static CarrierTurnSites? LocateCarrierTurn(byte[] exe)
 	{
