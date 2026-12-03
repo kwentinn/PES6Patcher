@@ -976,12 +976,12 @@
    {
     "address": "0x5E2A00",
     "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
-    "patched": "A3 0C 09 BE 03 F6 86 B1 00 00 00 02 0F 95 C0 A2 40 9F D5 03 E9 86 39 FC FF"
+    "patched": "A3 0C 09 BE 03 F6 86 B1 00 00 00 02 0F 95 C0 A2 40 9F D5 03 E9 85 39 FC FF"
    },
    {
     "address": "0x5E2A20",
     "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
-    "patched": "C6 05 40 9F D5 03 00 8B 0D 94 CE BC 00 E9 22 57 E9 FF"
+    "patched": "C6 05 40 9F D5 03 00 8B 0D 94 CE BC 00 E9 21 57 E9 FF"
    },
    {
     "address": "0x4762BF",
