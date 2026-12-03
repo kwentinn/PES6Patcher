@@ -890,5 +890,48 @@
         "patched": "E9 7B CA 15 00"
       }
     ]
+  },
+  "referee-ladder": {
+    "about": "#87 test (2026-12-03): the 10 menu referees ranked from soft (Mario) to strict (Kazuki), values from the reporter of #81 (issue #87 table). Table 0xBEB5C8 + id*0x68, ids 0,10,20,30,39,49,69,72,74,78. Per record: +0x3E..+0x44 and +0x46 = whistle (30,38,46,54,61,69,77,84,92,99); +0x4C..+0x4E = yellow byte, +0x4F = red byte, so that limit = base + trunc(base/4*(49.5-v)/49.5) gives yellow (first foul) 54..35 and straight red 110..71. The box byte +0x50 is left as it is (the box cut needs the 0x52BD93/0x52BDBC hooks, not in this entry). Cards only appear if the foul is not dropped by the advantage check.",
+    "bytes": [
+      { "address": "0xBEB606", "original": "3C 3C 3C 32 32 32 32", "patched": "1E 1E 1E 1E 1E 1E 1E" },
+      { "address": "0xBEB60E", "original": "32", "patched": "1E" },
+      { "address": "0xBEB614", "original": "32 32 32 32", "patched": "20 20 20 1D" },
+      { "address": "0xBEBA16", "original": "14 14 14 14 14 14 14", "patched": "26 26 26 26 26 26 26" },
+      { "address": "0xBEBA1E", "original": "14", "patched": "26" },
+      { "address": "0xBEBA24", "original": "14 14 14 14", "patched": "28 28 28 25" },
+      { "address": "0xBEBE26", "original": "46 46 46 46 46 46 46", "patched": "2E 2E 2E 2E 2E 2E 2E" },
+      { "address": "0xBEBE2E", "original": "46", "patched": "2E" },
+      { "address": "0xBEBE34", "original": "1E 1E 1E 1E", "patched": "32 32 32 2F" },
+      { "address": "0xBEC236", "original": "0F 0F 0F 0F 0F 0F 0F", "patched": "36 36 36 36 36 36 36" },
+      { "address": "0xBEC23E", "original": "0F", "patched": "36" },
+      { "address": "0xBEC244", "original": "1E 1E 1E 1E", "patched": "38 38 38 37" },
+      { "address": "0xBEC5DE", "original": "32 32 32 32 32 32 32", "patched": "3D 3D 3D 3D 3D 3D 3D" },
+      { "address": "0xBEC5E6", "original": "32", "patched": "3D" },
+      { "address": "0xBEC5EC", "original": "32 32 32 32", "patched": "44 44 44 41" },
+      { "address": "0xBEC9EE", "original": "1E 1E 1E 1E 1E 1E 1E", "patched": "45 45 45 45 45 45 45" },
+      { "address": "0xBEC9F6", "original": "1E", "patched": "45" },
+      { "address": "0xBEC9FC", "original": "32 32 32 32", "patched": "4C 4C 4C 49" },
+      { "address": "0xBED20E", "original": "3C 3C 3C 3C 3C 3C 3C", "patched": "4D 4D 4D 4D 4D 4D 4D" },
+      { "address": "0xBED216", "original": "3C", "patched": "4D" },
+      { "address": "0xBED21C", "original": "3C 3C 3C 3C", "patched": "54 54 54 51" },
+      { "address": "0xBED346", "original": "46 46 46 46 46 46 46", "patched": "54 54 54 54 54 54 54" },
+      { "address": "0xBED34E", "original": "46", "patched": "54" },
+      { "address": "0xBED354", "original": "46 46 46 46", "patched": "5C 5C 5C 5B" },
+      { "address": "0xBED416", "original": "32 32 32 32 32 32 32", "patched": "5C 5C 5C 5C 5C 5C 5C" },
+      { "address": "0xBED41E", "original": "32", "patched": "5C" },
+      { "address": "0xBED424", "original": "32 32 32 32", "patched": "67 67 67 64" },
+      { "address": "0xBED5B6", "original": "58 58 58 58 58 58 58", "patched": "63 63 63 63 63 63 63" },
+      { "address": "0xBED5BE", "original": "58", "patched": "63" },
+      { "address": "0xBED5C4", "original": "14 58 58 58", "patched": "6F 6F 6F 6C" }
+    ]
+  },
+  "force-foul-score": {
+    "about": "Research tool for #87 (2026-12-03): forces the foul score of every call of the foul function 0x52BCB0 to the dword at 0x52C2E0 (0 = off, original behaviour), for calls of type 0 (arg 3), and writes the score back into the stack slot of arg 4 (the function reads it again later) and sets arg 6 (advantage) to 0 so the foul is given at once and not dropped by the advantage check (0x4486380). The hook replaces mov edi,[esp+0x38] / xor ebp,ebp at 0x52BCBC by a jump to a cave at 0x52C2A0 (42 bytes, padding after the foul code); the cell is at 0x52C2E0, outside the cave. Set it with: pes6r code -Address 0x52C2E0 -Hex \"28 00 00 00\" (score 40). Do not write over 0x52C2A0..0x52C2C9 (a stray write there crashed the game).",
+    "bytes": [
+      { "address": "0x52C2A0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "8B 7C 24 38 83 7C 24 34 00 75 18 8B 0D E0 C2 52 00 85 C9 74 0E 8B F9 89 4C 24 38 C7 44 24 40 00 00 00 00 33 ED E9 F8 F9 FF FF" },
+      { "address": "0x52C2E0", "original": "CC CC CC CC", "patched": "00 00 00 00" },
+      { "address": "0x52BCBC", "original": "8B 7C 24 38 33 ED", "patched": "E9 DF 05 00 00 90" }
+    ]
   }
 }
