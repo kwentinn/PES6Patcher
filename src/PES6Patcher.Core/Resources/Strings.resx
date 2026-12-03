@@ -962,4 +962,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Info.AiDribble" xml:space="preserve">
     <value>The game sends the computer's dribble touches exactly along one of 8 directions (straight up the pitch, across, or at 45 degrees), so its players dribble in straight lines. With this option, such a touch follows the player's run, his target or his aim when one lies within 22.5 degrees, else it is turned towards his target by up to 11.25 degrees. The computer's choices are unchanged; human players are not affected.</value>
   </data>
+  <data name="Hook.RefereeLadder" xml:space="preserve">
+    <value>referee table</value>
+  </data>
+  <data name="Log.RefereeLadder" xml:space="preserve">
+    <value>Referees: the ten menu referees are ranked from Mario (whistle 30, first yellow at a foul total of 54, straight red from a foul score of 110) to Kazuki (whistle 99, yellow at 35, red from 71).</value>
+  </data>
+  <data name="Gameplay.RefereeLadder" xml:space="preserve">
+    <value>Referees ranked from soft to strict (Mario to Kazuki)</value>
+  </data>
+  <data name="Info.RefereeLadder" xml:space="preserve">
+    <value>The ten referees of the exhibition menu become clearly different from each other, from the softest (Mario) to the strictest (Kazuki). Whistle (how easily a contact becomes a foul) from 30 to 99. A yellow card for a first foul comes at a foul total of 54 (Mario) down to 35 (Kazuki), a straight red at a foul score of 110 down to 71. Only the referee table is changed: the advantage rule (a tackle that wins the ball is not a foul), the dice in the box and the cards of penalties stay as the game has them.</value>
+  </data>
 </root>

@@ -280,6 +280,39 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Referee_ladder_rewrites_the_foul_values_and_card_lines_of_the_ten_menu_referees()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).RefereeLadder);
+        Assert.Equal(0xBEB5C8, ExeLocator.LocateReferees(original)!.Table);   // the record of Mario, id 0
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var without = ExePatcher.Build(original, options);
+        var ladder = ExePatcher.Build(original, options with { RefereeLadder = true });
+        var image = new PeImage(ladder);
+
+        // only the foul values (+0x3E..+0x44, +0x46) and the card bytes (+0x4C..+0x4F) of the ten records change
+        var allowed = new HashSet<int>();
+        foreach (int id in RefereeLadder.Ids)
+        {
+            int record = 0xBEB5C8 + id * RefereeLadder.RecordSize;
+            foreach (int at in Enumerable.Range(0x3E, 7).Append(0x46).Concat(Enumerable.Range(0x4C, 4))) allowed.Add(image.Offset(record + at));
+        }
+        var changed = Enumerable.Range(0, ladder.Length).Where(i => ladder[i] != without[i]).ToList();
+        Assert.NotEmpty(changed);
+        Assert.All(changed, i => Assert.Contains(i, allowed));
+
+        // Mario and Kazuki, as validated in game on 2026-12-03 (research/patches.json: referee-ladder)
+        Assert.Equal([30, 30, 30, 30, 30, 30, 30], image.Read(0xBEB5C8 + 0x3E, 7).Select(b => (int)b));
+        Assert.Equal([0x20, 0x20, 0x20, 0x1D], image.Read(0xBEB5C8 + 0x4C, 4).Select(b => (int)b));
+        Assert.Equal(99, image.Read(0xBED578 + 0x46, 1)[0]);
+        Assert.Equal([0x6F, 0x6F, 0x6F, 0x6C], image.Read(0xBED578 + 0x4C, 4).Select(b => (int)b));
+        Assert.Equal(0x63, image.Read(0xBED578 + 0x45, 1)[0]);   // the byte at +0x45 is not touched
+    }
+
+    [Fact]
     public void Stronger_curl_lowers_the_curl_step_and_free_kick_power_scales_the_set_piece_speed()
     {
         var original = Load("PES6.orig.exe");

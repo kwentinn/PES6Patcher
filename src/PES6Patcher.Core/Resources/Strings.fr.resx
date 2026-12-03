@@ -962,4 +962,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Info.AiDribble" xml:space="preserve">
     <value>Le jeu envoie les touches de balle de l'ordinateur exactement selon l'une de 8 directions (dans l'axe du terrain, en travers ou à 45°) : ses joueurs dribblent en lignes droites. Avec cette option, une telle touche suit la course du joueur, son point cible ou sa visée quand l'un d'eux est à moins de 22,5°, sinon elle est tournée vers son point cible d'au plus 11,25°. Les choix de l'ordinateur ne changent pas ; les joueurs humains ne sont pas concernés.</value>
   </data>
+  <data name="Hook.RefereeLadder" xml:space="preserve">
+    <value>table des arbitres</value>
+  </data>
+  <data name="Log.RefereeLadder" xml:space="preserve">
+    <value>Arbitres : les dix arbitres du menu vont de Mario (sifflet 30, premier jaune Ã  un total de fautes de 54, rouge direct Ã  partir d'un score de faute de 110) Ã  Kazuki (sifflet 99, jaune Ã  35, rouge Ã  partir de 71).</value>
+  </data>
+  <data name="Gameplay.RefereeLadder" xml:space="preserve">
+    <value>Arbitres du plus tolÃ©rant au plus sÃ©vÃ¨re (Mario Ã  Kazuki)</value>
+  </data>
+  <data name="Info.RefereeLadder" xml:space="preserve">
+    <value>Les dix arbitres du menu exhibition deviennent nettement diffÃ©rents, du plus tolÃ©rant (Mario) au plus sÃ©vÃ¨re (Kazuki). Sifflet (la facilitÃ© avec laquelle un contact devient une faute) de 30 Ã  99. Un carton jaune pour une premiÃ¨re faute vient Ã  un total de fautes de 54 (Mario) jusqu'Ã  35 (Kazuki), un rouge direct Ã  un score de faute de 110 jusqu'Ã  71. Seule la table des arbitres change : la rÃ¨gle de l'avantage (un tacle qui gagne le ballon n'est pas une faute), le dÃ© dans la surface et les cartons des penaltys restent comme le jeu les a.</value>
+  </data>
 </root>

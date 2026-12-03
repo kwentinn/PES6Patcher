@@ -256,6 +256,9 @@ internal sealed record CarrierTurnSites(int First, int Second, int Carrier);
 /// </summary>
 internal sealed record StrideWindowSites(int Shift, int Base);
 
+/// <summary>The referee table: <see cref="Table"/> = the record of the referee with id 0 (<see cref="RefereeLadder.RecordSize"/> bytes each, the id word at +0).</summary>
+internal sealed record RefereeSites(int Table);
+
 /// <summary>
 /// Defensive line: the function computing each side's line from the ball's x (stored as a word per side, read by the
 /// positioning routines) starts from half the ball's distance to the centre and drops it by a fixed 0xA00 (2560), on top of
@@ -750,6 +753,30 @@ internal sealed class ExeLocator
 		var image = new PeImage(exe);
 		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CurveStepCode).FindAll(image, s)).ToList();
 		return hits.Count == 1 ? hits[0] + 6 : null;
+	}
+
+	/// <summary>
+	/// The first 0x3E bytes of the first referee's record (id 0, Mario): in the data, not code (0xBEB5C8 in the reference build; the
+	/// whole 0x68-byte record is unique, its foul values from +0x3E are what the option writes).
+	/// </summary>
+	private const string RefereeFirstRecord = "00 00 3A 00 0D 00 00 00 0D 00 00 00 00 00 00 00 00 00 00 00 C1 00 00 02 10 00 08 5B 08 24 50 09 07 07 02 02 63 01 00 00 10 02 03 00 08 01 03 04 03 03 05 03 02 03 04 04 03 03 03 01 05 00";
+
+	/// <summary>
+	/// The referee table, from its first record (see <see cref="RefereeFirstRecord"/>); null when it is not found exactly once or when
+	/// a menu referee's record (<see cref="RefereeLadder.Ids"/>) does not carry its id.
+	/// </summary>
+	public static RefereeSites? LocateReferees(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => !s.IsCode).SelectMany(s => new Signature(RefereeFirstRecord).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		int table = hits[0];
+		foreach (int id in RefereeLadder.Ids)
+		{
+			int record = table + id * RefereeLadder.RecordSize;
+			if (image.SectionOf(record) is not { IsCode: false } section || record + RefereeLadder.RecordSize > section.End || (image.ReadInt32(record) & 0xFFFF) != id) return null;
+		}
+		return new RefereeSites(table);
 	}
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)
