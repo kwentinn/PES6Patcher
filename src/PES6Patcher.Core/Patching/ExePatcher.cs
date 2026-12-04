@@ -63,6 +63,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="RefereeBoxCut">A light foul (score under 20) in the fouler's own box no longer goes through the game's dice: it loses a fixed cut set by the referee (9 for Mario down to 0 for Kazuki, from the referee's box byte, which the option also writes in the referee table), so a soft referee lets a light contact go and a strict one gives the penalty.</param>
 /// <param name="PenaltyYellow">A foul of type 0 that stands in the fouler's own box is always given (no advantage check) and gets at least a yellow card; a player already booked gets the second yellow and is sent off.</param>
 /// <param name="CentralWidth">Wider central players: the target z of the defenders, central midfielders and forwards (roles up to 7, 10 to 21, 0x21 and over) is multiplied by this share, in % (100 = unchanged): they stand further from the pitch's axis, with less crowding in the middle.</param>
+/// <param name="FiveSubstitutions">Five substitutions instead of three in a competition match (the limit the competition set-up writes; an exhibition match keeps the number of its match settings menu).</param>
 /// <param name="GroundPassCurve">Curved ground passes: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked (its curl and side are already written on every pass, but a rolling ball ignored them); a human's ground pass without R2 goes straight (the game bent the ones that lift off by a hair), L1 + triangle keeps the game's curve.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -74,7 +75,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -272,6 +273,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The ground passes can be curved (the rolling ball's code, the pass kick, the kick function and the curl write are found, and the flag byte is zero padding).</summary>
 	public bool GroundPassCurve { get; init; }
 
+	/// <summary>The competition match's substitution limit is found.</summary>
+	public bool FiveSubstitutions { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -286,7 +290,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve;
+	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -341,6 +345,7 @@ public static class ExePatcher
 				RefereeBoxCut = ExeLocator.LocateBoxCut(exe) != null && ExeLocator.LocateReferees(exe) != null,
 				PenaltyYellow = ExeLocator.LocatePenaltyYellow(exe) != null,
 				GroundPassCurve = ExeLocator.LocateGroundPassCurve(exe) != null,
+				FiveSubstitutions = ExeLocator.LocateSubstitutions(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -940,6 +945,13 @@ public static class ExePatcher
 		{
 			var sites = (shot == null ? null : ExeLocator.LocateShotCurve(original, shot.KickCall)) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.StrongerCurve"), 0)]);
 			ShotCurve.Plan(image, sites, options.StrongerCurvePercent, plan, Cave);
+		}
+
+		// five substitutions in a competition match: the immediate of the set-up's mov byte [limit],3
+		if (options.FiveSubstitutions)
+		{
+			var sites = ExeLocator.LocateSubstitutions(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.FiveSubstitutions"), 0)]);
+			plan.Add((sites.Limit, [5]));
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

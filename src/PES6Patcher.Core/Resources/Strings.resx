@@ -1013,4 +1013,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Gameplay.StrongerCurvePercent" xml:space="preserve">
     <value>% of the game's curve loss</value>
   </data>
+  <data name="Log.FiveSubstitutions" xml:space="preserve">
+    <value>5 substitutions: a competition match allows 5 substitutions instead of 3.</value>
+  </data>
+  <data name="Hook.FiveSubstitutions" xml:space="preserve">
+    <value>substitution limit of a competition match</value>
+  </data>
+  <data name="Info.FiveSubstitutions" xml:space="preserve">
+    <value>A competition match (league, cup) allows 5 substitutions per team instead of 3, for you and for the computer. An exhibition match is not changed: its number of substitutions is already chosen in the match settings menu.</value>
+  </data>
+  <data name="Gameplay.FiveSubstitutions" xml:space="preserve">
+    <value>5 substitutions in competitions</value>
+  </data>
 </root>

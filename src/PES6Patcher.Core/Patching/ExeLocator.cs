@@ -284,6 +284,9 @@ internal sealed record BoxCutSites(int Entry);
 /// the foul <see cref="Type"/>, the <see cref="Advantage"/> and <see cref="Given"/> flags, the foul point <see cref="FoulX"/> / <see cref="FoulZ"/> and
 /// <see cref="BoxTest"/> (the game's function telling which box a point is in).
 /// </summary>
+/// <summary>The substitution limit of a competition match: <see cref="Limit"/> = the immediate of <c>mov byte [limit],3</c> (the last of the three writes of the competition set-up).</summary>
+internal sealed record SubstitutionSites(int Limit);
+
 internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Advantage, int Given, int FoulX, int FoulZ, int BoxTest);
 
 /// <summary>
@@ -915,6 +918,22 @@ internal sealed class ExeLocator
 		return new PenaltyYellowSites(card, mode, typeAddress, advantage, given, x, z, box + 15 + image.ReadInt32(box + 11));
 	}
 
+	/// <summary>
+	/// The competition match set-up's substitution limit: cmp al,2Eh ; mov byte [limit],6 ; jz +7 ; mov byte [limit],3 (0x6B789D in the reference build;
+	/// an exhibition match takes its limit from the match settings menu instead).
+	/// </summary>
+	private const string SubstitutionLimit = "3C 2E C6 05 ?? ?? ?? ?? 06 74 07 C6 05 ?? ?? ?? ?? 03";
+
+	/// <summary>The write of 3 substitutions in a competition match. Null when the signature is not found exactly once, when the two writes are not the same byte or when it is not in a data section.</summary>
+	public static SubstitutionSites? LocateSubstitutions(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(SubstitutionLimit).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		int limit = image.ReadInt32(hits[0] + 4);
+		if (image.ReadInt32(hits[0] + 13) != limit || !image.Sections.Any(s => !s.IsCode && limit >= s.Va && (long)limit + 1 <= (long)s.Va + s.VirtualSize)) return null;
+		return new SubstitutionSites(hits[0] + 17);
+	}
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)
 	{

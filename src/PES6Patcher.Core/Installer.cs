@@ -39,6 +39,7 @@ namespace PES6Patcher.Core;
 /// <param name="PenaltyYellow">A foul that stands in the fouler's own box is always given and gets at least a yellow card; a booked player is sent off.</param>
 /// <param name="GroundPassCurve">R2 held with the pass button (cross or triangle) bends a ground pass; the human's ground passes without R2 go straight.</param>
 /// <param name="StrongerCurve">Stronger curl on the shots (not the passes): a curled ball (brushed free kick, wrapped shot) keeps more of its curve on the ground.</param>
+/// <param name="FiveSubstitutions">Five substitutions instead of three in a competition match (an exhibition match keeps its menu setting).</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
 /// <param name="AiDribble">AI dribbling in 360 degrees: the computer's dribble touches leave the game's 8 directions.</param>
@@ -140,7 +141,8 @@ public sealed record InstallSettings(
     bool RefereeBoxCut = false,
     bool PenaltyYellow = false,
     bool GroundPassCurve = false,
-    int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve
+    int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve,
+    bool FiveSubstitutions = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -198,6 +200,7 @@ public static class Installer
         bool refereeBoxCut = settings.Gameplay && settings.RefereeBoxCut;
         bool penaltyYellow = settings.Gameplay && settings.PenaltyYellow;
         bool groundPassCurve = settings.Gameplay && settings.GroundPassCurve;
+        bool fiveSubstitutions = settings.Gameplay && settings.FiveSubstitutions;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -242,6 +245,7 @@ public static class Installer
             || refereeBoxCut
             || penaltyYellow
             || groundPassCurve
+            || fiveSubstitutions
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -313,7 +317,8 @@ public static class Installer
                         refereeBoxCut,
                         penaltyYellow,
                         groundPassCurve,
-                        settings.StrongerCurvePercent
+                        settings.StrongerCurvePercent,
+                        fiveSubstitutions
                     )
                 )
                 : original;
@@ -399,6 +404,8 @@ public static class Installer
             log(Loc.T("Log.PenaltyYellow"));
         if (groundPassCurve)
             log(Loc.T("Log.GroundPassCurve"));
+        if (fiveSubstitutions)
+            log(Loc.T("Log.FiveSubstitutions"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

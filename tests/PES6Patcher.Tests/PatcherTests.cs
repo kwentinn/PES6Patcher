@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -277,6 +277,26 @@ public class PatcherTests(ITestOutputHelper output)
         var changed = Enumerable.Range(0, with.Length).Where(i => with[i] != without[i]).ToList();
         Assert.Equal(sites.Shifts.Select(image.Offset).Order(), changed);
         Assert.All(sites.Shifts, s => Assert.Equal((0xC1, 0xFA, 1), (with[image.Offset(s) - 2], with[image.Offset(s) - 1], with[image.Offset(s)])));
+    }
+
+    [Fact]
+    public void Five_substitutions_changes_only_the_limit_of_a_competition_match()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).FiveSubstitutions);
+        Assert.Equal(0x6B78AE, ExeLocator.LocateSubstitutions(original)!.Limit);   // the immediate of mov byte [0x3BE0953],3 at 0x6B78A8
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var without = ExePatcher.Build(original, options);
+        var built = ExePatcher.Build(original, options with { FiveSubstitutions = true });
+        var image = new PeImage(built);
+
+        // validated in game on 2026-12-04 (research/patches.json: five-subs): C6 05 53 09 BE 03 03 -> ... 05, five substitutions in a competition match
+        Assert.Equal([0xC6, 0x05, 0x53, 0x09, 0xBE, 0x03, 0x05], image.Read(0x6B78A8, 7));
+        var changed = Enumerable.Range(0, built.Length).Where(i => built[i] != without[i]).ToList();
+        Assert.Equal([image.Offset(0x6B78AE)], changed);
     }
 
     [Fact]

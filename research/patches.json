@@ -1,4 +1,10 @@
 {
+  "five-subs": {
+    "about": "#88 (2026-12-04, from the #81 contributor's v39, #87 comment of 2026-12-01): at match set-up 0x6B78A8 writes the substitution limit byte 0x3BE0953 = 3 (mov byte [0x3BE0953],3); 5 instead. Special modes write 6 and 7 elsewhere (per the contributor). Read 2026-12-04 (Ghidra): this write is in the competition set-up 0x6B7840 (3 by default; 7 or 6 for some competition codes); an exhibition match takes the limit from its match settings menu instead (0x9F35A0, value 0x3A7D9D4), so this patch does nothing in exhibition (byte read 7 in an unattended exhibition with the patch applied). Validated 2026-12-04 at the pad in a competition match (hud -GuideSubs): limit 5, used count 0x3BE0A78 went 3 -> 4 -> 5 and stayed at 5 on a 6th try. Must be applied before the match starts.",
+    "bytes": [
+      { "address": "0x6B78A8", "original": "C6 05 53 09 BE 03 03", "patched": "C6 05 53 09 BE 03 05" }
+    ]
+  },
   "lofted-through-backspin": {
     "about": "#67 test (2026-11-25, user: the L1 + triangle ball should slow down when it comes down, a kind of backspin): the ball's spin is +0x74 (int; a rolling ball has spin = speed +0x50; a kick gives it a negative value, -3514 for an L1 + triangle at speed 20334, memlog 2026-11-25). At a bounce the flight code 0x475810 pulls the speed towards spin: the more negative the spin, the more the bounce brakes (and below about -speed the ball comes back). After the ground pass kick, kinds 3 and 7 have their own branch (0x5A64B0, call 0x474F10) that joins the others at 0x5A64DA: those 9 bytes (push 3 / mov byte [0x3BE0A9A],0; the target of 3 jumps, none inside) jump to a cave at 0x5E2B30 (47 bytes) that replays them and, for kinds 3 and 7, writes spin = speed * -30 / 128 (V1 at -51 made the ball too high and too long: the spin also lifts the ball in flight, the Magnus term of 0x475810, and it braked too much at the bounce), then goes back to 0x5A64E3.",
     "bytes": [

@@ -1013,4 +1013,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Gameplay.StrongerCurvePercent" xml:space="preserve">
     <value>% de la perte de courbe du jeu</value>
   </data>
+  <data name="Log.FiveSubstitutions" xml:space="preserve">
+    <value>5 remplacements : un match de compétition permet 5 remplacements au lieu de 3.</value>
+  </data>
+  <data name="Hook.FiveSubstitutions" xml:space="preserve">
+    <value>limite de remplacements d'un match de compétition</value>
+  </data>
+  <data name="Info.FiveSubstitutions" xml:space="preserve">
+    <value>Un match de compétition (ligue, coupe) permet 5 remplacements par équipe au lieu de 3, pour vous comme pour l'ordinateur. Un match amical n'est pas modifié : son nombre de remplacements se choisit déjà dans le menu des réglages du match.</value>
+  </data>
+  <data name="Gameplay.FiveSubstitutions" xml:space="preserve">
+    <value>5 remplacements en compétition</value>
+  </data>
 </root>
