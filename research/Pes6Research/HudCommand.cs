@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-CurlLog] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-GuideSubs] [-CurlLog] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
@@ -52,7 +52,8 @@ static class HudCommand
         var guideLofted = o.Flag("GuideLofted");
         var guideAgility = o.Flag("GuideAgility");
         var guideDefend = o.Flag("GuideDefend");
-        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend;
+        var guideSubs = o.Flag("GuideSubs");
+        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs;
         var log = Path.GetFullPath(o.String("Log") ?? Path.Combine(AppContext.BaseDirectory, "hud-events.log"));
         o.CheckAllUsed();
         using var game = GameProcess.Open(processName, write: guideAgility);
@@ -105,7 +106,7 @@ static class HudCommand
             }
             Application.EnableVisualStyles();
             Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass, guideLofted, guidePassTypes,
-                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record) : null, guideShotTypes, guideDefend ? "defend" : setPiece));
+                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : setPiece));
             return 0;
         }
         finally { stop.Cancel(); debugger?.Join(); }   // the debugger must detach cleanly, or the game crashes on the leftover breakpoint
@@ -691,6 +692,30 @@ sealed class HudForm : Form
         ("STICK seul : suis le porteur, aucun bouton", 12), ("R2 tenu + STICK : suis le porteur", 12),
         ("FINI, merci", 5),
     ];
+    // -GuideSubs (issue #88): substitutions in a competition match with the memory patch five-subs; SampleSubs logs the limit byte 0x3BE0953
+    // and the per-team bytes 0x3BE0A74..0x3BE0A7B (read against the limit by the bench code) whenever they change.
+    static readonly (string Label, int Seconds)[] SubsSteps =
+    [
+        ("Lance un match de LIGUE ou de COUPE (pas un amical), puis regarde la ligne LIMITE", 240),
+        ("Fais 3 REMPLACEMENTS dans ton equipe", 150),
+        ("Essaie un 4e REMPLACEMENT", 60),
+        ("Essaie un 5e REMPLACEMENT", 60),
+        ("Essaie un 6e REMPLACEMENT (devrait etre refuse)", 60),
+        ("FINI, merci", 5),
+    ];
+    readonly bool subsProbe;
+    string subsLine = "", subsLast = "";
+
+    void SampleSubs()
+    {
+        var limit = game.ReadOrZero(0x3BE0953, 1)[0];
+        var teams = game.ReadOrZero(0x3BE0A74, 8);
+        subsLine = $"LIMITE={limit}  0x3BE0A74..7B = {Convert.ToHexString(teams)}";
+        if (subsLine == subsLast) return;
+        subsLast = subsLine;
+        tracker.Mark($"SUBS {subsLine} | etape: {guideText}", clock.ElapsedMilliseconds);
+    }
+
     // -GuidePass (issue #49): ground passes held for set times, to find what the game counts while the pass button is down.
     static readonly (string Label, int Seconds)[] PassSteps =
     [
@@ -1042,9 +1067,9 @@ sealed class HudForm : Form
 
     public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false, bool loftedSteps = false, bool passTypeSteps = false, AgilityTrial? agility = null, bool shotTypeSteps = false, string? setPiece = null)
     {
-        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; passTypeProbe = passTypeSteps;
+        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
@@ -1089,6 +1114,7 @@ sealed class HudForm : Form
         tracker.Update(game, clock.ElapsedMilliseconds);
         if (crossProbe) SampleCross();
         if (steerProbe) SampleSteer();
+        if (subsProbe) SampleSubs();
         if (passTypeProbe) SamplePassTypes();
         Guide();
         if (!shown) return;
@@ -1106,9 +1132,10 @@ sealed class HudForm : Form
         if (guide)
         {
             // big, wrapped text: the step must be readable from the sofa (14 pt was too small on a large screen)
-            using var big = new Font("Consolas", 28f, FontStyle.Bold); using var lime = new SolidBrush(Color.LimeGreen);
+            using var big = new Font("Consolas", 28f, FontStyle.Bold); using var bold14 = new Font("Consolas", 14f, FontStyle.Bold); using var lime = new SolidBrush(Color.LimeGreen);
             g.DrawString(guideText, big, lime, new RectangleF(4, y, ClientSize.Width - 8, 150)); y += 154;
-            if (steerProbe)
+            if (subsProbe) { g.DrawString(subsLine, bold14, Brushes.Gold, 4, y); y += 26; }
+            else if (steerProbe)
                 foreach (var l in steerLines) { g.DrawString(l.Length > 95 ? l[..95] : l, font, Brushes.Gold, 4, y); y += 15; }
             else if (crossProbe)
                 foreach (var l in CrossLines()) { g.DrawString(l, font, Brushes.Gold, 4, y); y += 15; }
