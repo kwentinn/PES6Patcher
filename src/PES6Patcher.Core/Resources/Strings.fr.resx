@@ -966,13 +966,13 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>table des arbitres</value>
   </data>
   <data name="Log.RefereeLadder" xml:space="preserve">
-    <value>Arbitres : les dix arbitres du menu vont de Mario (sifflet 30, premier jaune Ã  un total de fautes de 54, rouge direct Ã  partir d'un score de faute de 110) Ã  Kazuki (sifflet 99, jaune Ã  35, rouge Ã  partir de 71).</value>
+    <value>Arbitres : les dix arbitres du menu vont de Mario (sifflet 30, premier jaune à un total de fautes de 54, rouge direct à partir d'un score de faute de 110) à Kazuki (sifflet 99, jaune à 35, rouge à partir de 71).</value>
   </data>
   <data name="Gameplay.RefereeLadder" xml:space="preserve">
-    <value>Arbitres du plus tolÃ©rant au plus sÃ©vÃ¨re (Mario Ã  Kazuki)</value>
+    <value>Arbitres du plus tolérant au plus sévère (Mario à Kazuki)</value>
   </data>
   <data name="Info.RefereeLadder" xml:space="preserve">
-    <value>Les dix arbitres du menu exhibition deviennent nettement diffÃ©rents, du plus tolÃ©rant (Mario) au plus sÃ©vÃ¨re (Kazuki). Sifflet (la facilitÃ© avec laquelle un contact devient une faute) de 30 Ã  99. Un carton jaune pour une premiÃ¨re faute vient Ã  un total de fautes de 54 (Mario) jusqu'Ã  35 (Kazuki), un rouge direct Ã  un score de faute de 110 jusqu'Ã  71. Seule la table des arbitres change : la rÃ¨gle de l'avantage (un tacle qui gagne le ballon n'est pas une faute), le dÃ© dans la surface et les cartons des penaltys restent comme le jeu les a.</value>
+    <value>Les dix arbitres du menu exhibition deviennent nettement différents, du plus tolérant (Mario) au plus sévère (Kazuki). Sifflet (la facilité avec laquelle un contact devient une faute) de 30 à 99. Un carton jaune pour une première faute vient à un total de fautes de 54 (Mario) jusqu'à 35 (Kazuki), un rouge direct à un score de faute de 110 jusqu'à 71. Seule la table des arbitres change : la règle de l'avantage (un tacle qui gagne le ballon n'est pas une faute), le dé dans la surface et les cartons des penaltys restent comme le jeu les a.</value>
   </data>
   <data name="Info.RefereeBoxCut" xml:space="preserve">
     <value>Une faute légère (score inférieur à 20) dans la surface du fautif se jouait aux dés contre la valeur de surface de l'arbitre : les scores inférieurs à 9 étaient toujours annulés, les autres perdaient 10 sauf coup de dé contraire. Avec cette option, la faute perd une coupe fixe fixée par l'arbitre : 9 pour Mario (un contact léger dans la surface passe souvent) jusqu'à 0 pour Kazuki (toute faute tient, donc c'est un penalty). Les dix arbitres du menu reçoivent leur valeur de surface dans la table des arbitres.</value>
