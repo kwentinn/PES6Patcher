@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -359,6 +359,55 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0x5B7BC0, both.Rel32Target(both.Rel32Target(0x5A6376)));
         Assert.Equal(0xE9, both.Read(0x5A6399, 1)[0]);
         Assert.Equal(0xE9, both.Read(0x5A632C, 1)[0]);
+    }
+
+    [Fact]
+    public void Box_rush_sends_the_forwards_and_attacking_midfielders_to_the_posts_on_wing_attacks()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).BoxRush);
+        var sites = ExeLocator.LocateBoxRush(original)!;
+        Assert.Equal((0x4C9DC0, 0x3BE0AA4, 0x3BE09E7, 0xBCCE94, 0x3BE0A10), (sites.Entry, sites.RestartState, sites.OtherSideHasBall, sites.Ball, sites.OffsideLine));
+
+        // alone: the place setter's start jumps to the cave, which replays that start (push esi ; mov esi,[esp+8]) and jumps back
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true, BoxRush: true);
+        var image = new PeImage(ExePatcher.Build(original, options));
+        Assert.Equal(0xE9, image.Read(0x4C9DC0, 1)[0]);
+        int cave = image.Rel32Target(0x4C9DC0);
+
+        // validated in game on 2026-12-05 (research/patches.json: box-rush-am), up to its popad
+        byte[] validated = [
+            0x60, 0x8B, 0x74, 0x24, 0x24, 0x80, 0x7E, 0x16, 0x07, 0x0F, 0x85, 0xEA, 0x00, 0x00, 0x00, 0x80,
+            0x7E, 0x10, 0x18, 0x0F, 0x82, 0xE0, 0x00, 0x00, 0x00, 0x80, 0xBE, 0xDD, 0x01, 0x00, 0x00, 0x0F,
+            0x0F, 0x84, 0xD3, 0x00, 0x00, 0x00, 0x80, 0x3D, 0xA4, 0x0A, 0xBE, 0x03, 0x00, 0x0F, 0x85, 0xC6,
+            0x00, 0x00, 0x00, 0x0F, 0xB6, 0x46, 0x12, 0x80, 0xB8, 0xE7, 0x09, 0xBE, 0x03, 0x00, 0x0F, 0x85,
+            0xB5, 0x00, 0x00, 0x00, 0x8B, 0x0D, 0x94, 0xCE, 0xBC, 0x00, 0x85, 0xC9, 0x0F, 0x84, 0xA7, 0x00,
+            0x00, 0x00, 0x83, 0xEC, 0x10, 0xD9, 0x41, 0x10, 0xDE, 0x4E, 0x14, 0xDB, 0x1C, 0x24, 0xD9, 0x41,
+            0x18, 0xDB, 0x5C, 0x24, 0x04, 0x0F, 0xB6, 0x46, 0x13, 0x35, 0x01, 0x00, 0x00, 0x00, 0xD9, 0x04,
+            0x85, 0x10, 0x0A, 0xBE, 0x03, 0xDE, 0x4E, 0x14, 0xDB, 0x5C, 0x24, 0x08, 0x8B, 0x04, 0x24, 0x3D,
+            0x80, 0x11, 0x00, 0x00, 0x7E, 0x70, 0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2, 0x79, 0x02, 0xF7, 0xDA,
+            0x81, 0xFA, 0x29, 0x14, 0x00, 0x00, 0x7E, 0x5E, 0x8B, 0x5C, 0x24, 0x08, 0x39, 0xC3, 0x7D, 0x02,
+            0x89, 0xC3, 0x81, 0xEB, 0x00, 0x01, 0x00, 0x00, 0xD9, 0x86, 0xE8, 0x00, 0x00, 0x00, 0xDB, 0x5C,
+            0x24, 0x0C, 0x8B, 0x54, 0x24, 0x04, 0xBF, 0xE8, 0x03, 0x00, 0x00, 0x85, 0xD2, 0x79, 0x02, 0xF7,
+            0xDF, 0xB9, 0x00, 0x2F, 0x00, 0x00, 0x8B, 0x44, 0x24, 0x0C, 0x31, 0xD0, 0x79, 0x07, 0xF7, 0xDF,
+            0xB9, 0x00, 0x2C, 0x00, 0x00, 0x39, 0xCB, 0x7E, 0x02, 0x89, 0xCB, 0x89, 0x5C, 0x24, 0x0C, 0xDB,
+            0x44, 0x24, 0x0C, 0xDE, 0x4E, 0x14, 0xD9, 0x5C, 0x24, 0x38, 0x89, 0x7C, 0x24, 0x0C, 0xDB, 0x44,
+            0x24, 0x0C, 0xD9, 0x5C, 0x24, 0x3C, 0x83, 0xC4, 0x10, 0x61
+        ];
+        Assert.Equal(validated, image.Read(cave, validated.Length));
+        Assert.Equal([0x56, 0x8B, 0x74, 0x24, 0x08, 0xE9], image.Read(cave + validated.Length, 6));
+        Assert.Equal(0x4C9DC5, image.Rel32Target(cave + validated.Length + 5));
+
+        // with the spread, which hooks the same start: the box rush runs first, then goes on to the spread's cave
+        var spread = new PeImage(ExePatcher.Build(original, options with { Spread = 20 }));
+        var alone = new PeImage(ExePatcher.Build(original, options with { BoxRush = false, Spread = 20 }));
+        int spreadCave = alone.Rel32Target(0x4C9DC0);
+        int both = spread.Rel32Target(0x4C9DC0);
+        Assert.NotEqual(spreadCave, both);
+        Assert.Equal(validated, spread.Read(both, validated.Length));
+        Assert.Equal(spreadCave, spread.Rel32Target(both + validated.Length));
     }
 
     [Fact]

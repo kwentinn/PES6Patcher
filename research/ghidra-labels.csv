@@ -111,3 +111,6 @@ f,4CD500,sprint_meter_update,"every frame, 22 players: sprint meter stats +0x78 
 f,4B92A0,energy_drain,"(player, amount): the only writer that lowers energy (109 callers); a loss (amount < 0) is scaled by (100 + x) / 100 at 0x4B9315, x = clamp((global float 0x0101750C - 60) / 5, 0, 10), then times float [0xBD7A50]; energy stats +0x70 += it, floored at 0, and stats +0x74 += it; read 2026-12-04"
 f,4B93D0,fatigue_factor,"(player) = (meter +0x78 / byte 0x3BE12A4) * (energy +0x70 / 1000); called at 0x57E749 / 0x57E951: at 0 (meter or energy empty) an action with animation 0x39B can start; read 2026-12-04"
 f,4632A0,energy_percent,"(player) = energy +0x70 * 100 / max energy; read 2026-12-04"
+f,6171A0,mode1C_positioning,"mode 0x1C: support beside the carrier, z = ball +-1024, x <= offside line - 2048 and |x| <= 8217 (never in the box)"
+f,617BE0,mode20_positioning,"mode 0x20: striker on the opponents' offside line - 1024; sub-mode 3 pulls x to (9241 + line) / 2"
+f,614F50,mode0C_positioning,"mode 0x0C: JMP [0x0446D848], protected body"

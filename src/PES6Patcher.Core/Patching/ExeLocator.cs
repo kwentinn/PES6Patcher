@@ -303,6 +303,14 @@ internal sealed record FastTiringSites(int Scale, int Back, int TopSpeed)
 /// <param name="Back">The instruction after it, the first push of the kick (the physics mod of Kitserver hooks it in memory).</param>
 internal sealed record GroundPassLiftSites(int Call, int Direction, int Back);
 
+/// <summary>The box rush on wing attacks: where a player's place is set, and the match data the cave reads.</summary>
+/// <param name="Entry">The function setting where a player places himself (player, x, z) (see <see cref="SpreadSites"/>).</param>
+/// <param name="RestartState">The restart state byte (0 in play; see <see cref="OffBallPaceSites"/>).</param>
+/// <param name="OtherSideHasBall">The byte per team that is 0 while that team has the ball (see <see cref="OffBallPaceSites"/>).</param>
+/// <param name="Ball">The pointer to the ball (x +0x10, height +0x14, growing downwards, z +0x18).</param>
+/// <param name="OffsideLine">The offside line of each camp, a float per camp (the last defender), indexed by the player's camp (+0x13).</param>
+internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHasBall, int Ball, int OffsideLine);
+
 internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Advantage, int Given, int FoulX, int FoulZ, int BoxTest);
 
 /// <summary>
@@ -982,6 +990,24 @@ internal sealed class ExeLocator
 		int direction = image.Rel32Target(hits[0] + 14);
 		if (!image.Sections.Any(s => s.IsCode && direction >= s.Va && direction < s.Va + s.VirtualSize)) return null;
 		return new GroundPassLiftSites(hits[0] + 14, direction, hits[0] + 19);
+	}
+
+	/// <summary>movzx edx,byte [esi+0x13] ; fld [base target direction] ; fmul [1024] ; xor edx,1 ; push esi ; fsubr dword [edx*4+offside line] (the mode 0x20 routine, 0x617C3A in the reference build).</summary>
+	private const string BoxRushOffsideLine = "0F B6 56 13 D9 05 ?? ?? ?? ?? D8 0D ?? ?? ?? ?? 83 F2 01 56 D8 2C 95 ?? ?? ?? ??";
+
+	/// <summary>The sites of the box rush. Null when one of them is not found exactly once, or when the offside line is not in a data section.</summary>
+	public static BoxRushSites? LocateBoxRush(byte[] exe)
+	{
+		var pace = LocateOffBallPace(exe);
+		if (pace == null) return null;
+		var spread = LocateSpread(exe);
+		if (spread == null) return null;
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(BoxRushOffsideLine).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		int line = image.ReadInt32(hits[0] + 23);
+		if (!image.Sections.Any(s => !s.IsCode && line >= s.Va && (long)line + 8 <= (long)s.Va + s.VirtualSize)) return null;
+		return new BoxRushSites(spread.Entry, pace.RestartState, pace.OtherSideHasBall, pace.Ball, line);
 	}
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)
