@@ -1,4 +1,40 @@
 {
+  "ground-pass-lift-12-soft": {
+    "about": "#97 (2026-12-05): ground-pass-lift-12 plus a softer kick. The user found lift 12 \"pas mal\" at the pad but the passes \"un peu fortes\": a lifted ball is not braked like a rolling one (speed kept at 0.5 s: 0.69-0.71 against 0.59 on the ground). When the cave raises EBP to 12, it also multiplies the speed EDI by 218/256 (0.85, so the speed at 0.5 s comes back to the game's); passes already 12 or higher keep their speed. EDI is not read after the kick (next use: pop edi at 0x5A650A); the physics mod reads EDI and EBP itself. Cave 29 bytes at 0x5D97A0.",
+    "bytes": [
+      { "address": "0x5D97A0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "E8 1B E4 FD FF 83 FD 0C 7D 0E BD 0C 00 00 00 69 FF DA 00 00 00 C1 FF 08 E9 BE CB FC FF" },
+      { "address": "0x5A6376", "original": "E8 45 18 01 00", "patched": "E9 25 34 03 00" }
+    ]
+  },
+  "ground-pass-lift-12": {
+    "about": "#97 (2026-12-05): ground passes leave the ground a little, so they stop rolling like billiard balls. The ground-pass kick 0x478020(player, dir, speed EDI, height EBP, 0) is called at 0x5A6381; vertical speed = -height x 188, and short ground passes get height 1-2 (measured: vy0 -188/-376). The physics mod owns 0x5A637B (a jump into its DLL, which reads EBP), so the hook replaces the direction call at 0x5A6376: the cave makes that call 0x5B7BC0 with the game's height, then raises EBP to 12 when lower and goes back to 0x5A637B. EBP is not read after the kick (next use: pop ebp at 0x5A651A). Cave 20 bytes in the padding at 0x5D97A0 (free after the energy cave). Every call of this path: human and computer, ground, through and one-two passes. Lift 12 tried after the user's pad tests of 6 and 8 (\"no huge difference\").",
+    "bytes": [
+      { "address": "0x5D97A0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "E8 1B E4 FD FF 83 FD 0C 7D 05 BD 0C 00 00 00 E9 C7 CB FC FF" },
+      { "address": "0x5A6376", "original": "E8 45 18 01 00", "patched": "E9 25 34 03 00" }
+    ]
+  },
+  "ground-pass-lift-8": {
+    "about": "#97 (2026-12-05): ground passes leave the ground a little, so they stop rolling like billiard balls. The ground-pass kick 0x478020(player, dir, speed EDI, height EBP, 0) is called at 0x5A6381; vertical speed = -height x 188, and short ground passes get height 1-2 (measured: vy0 -188/-376). The physics mod owns 0x5A637B (a jump into its DLL, which reads EBP), so the hook replaces the direction call at 0x5A6376: the cave makes that call 0x5B7BC0 with the game's height, then raises EBP to 8 when lower and goes back to 0x5A637B. EBP is not read after the kick (next use: pop ebp at 0x5A651A). Cave 20 bytes in the padding at 0x5D97A0 (free after the energy cave). Every call of this path: human and computer, ground, through and one-two passes. Measured (CPU match, 90 s each, logs/2026-12-05-pass-bounce): peak above the ground game 4-9 units, lift 4: 9-22, 6: 14-32, 8: 23-38; speed kept at 0.5 s game 0.58, lift 4: 0.64, 6: 0.70, 8: 0.70 (a ball in the air is not braked like a rolling one, so lifted passes arrive harder). Not tried with a pad yet.",
+    "bytes": [
+      { "address": "0x5D97A0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "E8 1B E4 FD FF 83 FD 08 7D 05 BD 08 00 00 00 E9 C7 CB FC FF" },
+      { "address": "0x5A6376", "original": "E8 45 18 01 00", "patched": "E9 25 34 03 00" }
+    ]
+  },
+  "ground-pass-lift-6": {
+    "about": "#97 (2026-12-05): ground passes leave the ground a little, so they stop rolling like billiard balls. The ground-pass kick 0x478020(player, dir, speed EDI, height EBP, 0) is called at 0x5A6381; vertical speed = -height x 188, and short ground passes get height 1-2 (measured: vy0 -188/-376). The physics mod owns 0x5A637B (a jump into its DLL, which reads EBP), so the hook replaces the direction call at 0x5A6376: the cave makes that call 0x5B7BC0 with the game's height, then raises EBP to 6 when lower and goes back to 0x5A637B. EBP is not read after the kick (next use: pop ebp at 0x5A651A). Cave 20 bytes in the padding at 0x5D97A0 (free after the energy cave). Every call of this path: human and computer, ground, through and one-two passes. Measured (CPU match, 90 s each, logs/2026-12-05-pass-bounce): peak above the ground game 4-9 units, lift 4: 9-22, 6: 14-32, 8: 23-38; speed kept at 0.5 s game 0.58, lift 4: 0.64, 6: 0.70, 8: 0.70 (a ball in the air is not braked like a rolling one, so lifted passes arrive harder). Not tried with a pad yet.",
+    "bytes": [
+      { "address": "0x5D97A0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "E8 1B E4 FD FF 83 FD 06 7D 05 BD 06 00 00 00 E9 C7 CB FC FF" },
+      { "address": "0x5A6376", "original": "E8 45 18 01 00", "patched": "E9 25 34 03 00" }
+    ]
+  },
+  "ground-pass-lift-4": {
+    "about": "#97 (2026-12-05): ground passes leave the ground a little, so they stop rolling like billiard balls. The ground-pass kick 0x478020(player, dir, speed EDI, height EBP, 0) is called at 0x5A6381; vertical speed = -height x 188, and short ground passes get height 1-2 (measured: vy0 -188/-376). The physics mod owns 0x5A637B (a jump into its DLL, which reads EBP), so the hook replaces the direction call at 0x5A6376: the cave makes that call 0x5B7BC0 with the game's height, then raises EBP to 4 when lower and goes back to 0x5A637B. EBP is not read after the kick (next use: pop ebp at 0x5A651A). Cave 20 bytes in the padding at 0x5D97A0 (free after the energy cave). Every call of this path: human and computer, ground, through and one-two passes. Measured (CPU match, 90 s each, logs/2026-12-05-pass-bounce): peak above the ground game 4-9 units, lift 4: 9-22, 6: 14-32, 8: 23-38; speed kept at 0.5 s game 0.58, lift 4: 0.64, 6: 0.70, 8: 0.70 (a ball in the air is not braked like a rolling one, so lifted passes arrive harder). Not tried with a pad yet.",
+    "bytes": [
+      { "address": "0x5D97A0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "E8 1B E4 FD FF 83 FD 04 7D 05 BD 04 00 00 00 E9 C7 CB FC FF" },
+      { "address": "0x5A6376", "original": "E8 45 18 01 00", "patched": "E9 25 34 03 00" }
+    ]
+  },
+
   "ground-pass-curve-auto": {
     "about": "#91 (2026-12-05, forum kanzi123 and Tinker): automatic curve on ground passes, no R2, for the human and the computer. Installed exe only (GroundPassCurve on, built 2026-12-03): its caves are at 0x411CD0 (after the pass kick) and 0x412200 (where the pass code writes the curl). In the kick cave, the R2 test (test byte [esi+0xB1],2) becomes mov al,1 ; test al,al, so the rolling-curve flag is set on every pass, and the human-only jae before the speed rescaling is nopped (the computer's passes also follow the pass length: none at 3500 or less, full from 7000). In the curl cave, the computer's jae keep is nopped and the R2 jnz stat becomes jmp stat: every pass gets the game's curl scaled by the passer's Curve stat, (268 - 2 x stat) / 128, the L1 + triangle kinds 3 and 7 included.",
     "bytes": [

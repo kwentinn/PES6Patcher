@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-GuideSubs] [-CurlLog] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-GuideSubs] [-CurlLog] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
@@ -38,7 +38,7 @@ static class HudCommand
         if (at != null) { var a = at.Split(','); HudForm.At = new Point(int.Parse(a[0]), int.Parse(a[1])); }
         if (size != null) { var z = size.Split(','); HudForm.OverlaySize = new Size(int.Parse(z[0]), int.Parse(z[1])); }
         var every = o.Int("Every", 15);
-        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : o.Flag("GuideSuper") ? "super" : o.Flag("GuideAim") ? "aim" : o.Flag("GuideGroundCurve") ? "groundcurve" : o.Flag("GuideCurl") ? "curl" : o.Flag("GuideFinesse") ? "finesse" : null;
+        var setPiece = o.Flag("GuideFreeKicks") ? "freekick" : o.Flag("GuidePenalties") ? "penalty" : o.Flag("GuideCorners") ? "corner" : o.Flag("GuideFirstTime") ? "firsttime" : o.Flag("GuideSuper") ? "super" : o.Flag("GuideAim") ? "aim" : o.Flag("GuideGroundCurve") ? "groundcurve" : o.Flag("GuideGroundLift") ? "groundlift" : o.Flag("GuideCurl") ? "curl" : o.Flag("GuideFinesse") ? "finesse" : null;
         HudTracker.LogBallEffect = setPiece is "curl" or "finesse" or "groundcurve" || o.Flag("CurlLog");
         var guideShotTypes = o.Flag("GuideShotTypes") || setPiece != null;
         var guidePassTypes = o.Flag("GuidePassTypes") || guideShotTypes;
@@ -851,6 +851,16 @@ sealed class HudForm : Form
         ("R2 TENU, puis TRIANGLE, 3 fois", 30),
         ("FINI, merci", 5),
     ];
+    // -GuideGroundLift (issue #97): ground passes without and with the ground-pass-lift patch; a script switches the patch on the step labels (SANS LEVEE / AVEC LEVEE) of the log
+    static readonly (string Label, int Seconds)[] GroundLiftSteps =
+    [
+        ("PREPARE-TOI : balle au pied, des coequipiers a 10-25 m", 10),
+        ("SANS LEVEE (jeu) : passes au sol (CROIX), 5 fois", 40),
+        ("AVEC LEVEE : passes au sol (CROIX), 5 fois", 40),
+        ("SANS LEVEE (jeu) : passes appuyees et en profondeur (TRIANGLE)", 40),
+        ("AVEC LEVEE : passes appuyees et en profondeur (TRIANGLE)", 40),
+        ("FINI, merci", 5),
+    ];
     // -GuideFinesse (issue #90): wrapped shots in open play (square + stick, then R2) against a plain shot, to read the ball's effect fields (FX lines)
     static readonly (string Label, int Seconds)[] FinesseSteps =
     [
@@ -1069,7 +1079,7 @@ sealed class HudForm : Form
     {
         this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
