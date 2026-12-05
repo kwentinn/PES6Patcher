@@ -1025,4 +1025,19 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Gameplay.FiveSubstitutions" xml:space="preserve">
     <value>5 substitutions in competitions</value>
   </data>
+  <data name="Hook.FastTiring" xml:space="preserve">
+    <value>fast players tire faster</value>
+  </data>
+  <data name="Gameplay.FastTiring" xml:space="preserve">
+    <value>Fast players tire faster (energy loss by top speed)</value>
+  </data>
+  <data name="Gameplay.FastTiringPercent" xml:space="preserve">
+    <value>% more energy lost per top speed point over 75</value>
+  </data>
+  <data name="Log.FastTiring" xml:space="preserve">
+    <value>Fast players tire faster: every energy loss of a player grows by {0} % per point of top speed over 75 (4 %: x1.96 at 99, x1.40 at 85, unchanged at 75 and below). Below half of his energy, the game lowers a player's top speed and acceleration.</value>
+  </data>
+  <data name="Info.FastTiring" xml:space="preserve">
+    <value>In the game, a fast player tires no faster than a slow one: energy goes by stamina and effort only. This makes every energy loss of a player with more than 75 in top speed bigger, by the percentage you set per point over 75 (4 % by default: x1.16 at 79, x1.40 at 85, x1.76 at 94, x1.96 at 99). The game only slows a player once his energy is below half: over whole 5-minute CPU matches at 4 %, the fast players with little stamina got there from the 4th minute and lost 4 to 5 points of top speed, while the fast players with a lot of stamina only got there at the very end. Human and computer.</value>
+  </data>
 </root>

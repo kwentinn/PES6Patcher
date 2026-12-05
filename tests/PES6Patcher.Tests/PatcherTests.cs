@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -297,6 +297,39 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal([0xC6, 0x05, 0x53, 0x09, 0xBE, 0x03, 0x05], image.Read(0x6B78A8, 7));
         var changed = Enumerable.Range(0, built.Length).Where(i => built[i] != without[i]).ToList();
         Assert.Equal([image.Offset(0x6B78AE)], changed);
+    }
+
+    [Fact]
+    public void Fast_tiring_hooks_the_scaling_of_an_energy_loss()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).FastTiring);
+        var sites = ExeLocator.LocateFastTiring(original)!;
+        Assert.Equal((0x4B9315, 0x4B931B, 0x3BCF5AE), (sites.Scale, sites.Back, sites.TopSpeed));   // lea ecx,[edi+0x64] ; imul ecx,ebx in the energy drain 0x4B92A0; stats 0x3BCF5A8 + 6
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true, FastTiring: true);
+        var image = new PeImage(ExePatcher.Build(original, options));
+        var hook = image.Read(0x4B9315, 6);
+        Assert.Equal(0xE9, hook[0]);
+        Assert.Equal(0x90, hook[5]);
+        int cave = 0x4B931A + BitConverter.ToInt32(hook, 1);
+
+        // validated in game on 2026-12-04 (research/patches.json: energy-drain-k4), up to the jump back
+        byte[] validated = [0x0F, 0xB6, 0x46, 0x12, 0xC1, 0xE0, 0x05, 0x0F, 0xB6, 0x56, 0x11, 0x03, 0xC2, 0x69, 0xC0, 0x48, 0x03, 0x00, 0x00,
+            0x0F, 0xB6, 0x80, 0xAE, 0xF5, 0xBC, 0x03, 0x83, 0xE0, 0x7F, 0x83, 0xE8, 0x4B, 0x7F, 0x02, 0x33, 0xC0, 0x6B, 0xC0, 0x04,
+            0x8D, 0x4C, 0x07, 0x64, 0x0F, 0xAF, 0xCB];
+        Assert.Equal(validated, image.Read(cave, validated.Length));
+        Assert.Equal(0xE9, image.Read(cave + validated.Length, 1)[0]);
+        Assert.Equal(0x4B931B, cave + validated.Length + 5 + image.ReadInt32(cave + validated.Length + 1));
+
+        // the setting is the imul's immediate; out of its range it throws
+        var two = new PeImage(ExePatcher.Build(original, options with { FastTiringPercent = 2 }));
+        int caveTwo = 0x4B931A + two.ReadInt32(0x4B9316);
+        Assert.Equal([0x6B, 0xC0, 0x02], two.Read(caveTwo + 36, 3));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { FastTiringPercent = PatchOptions.MinFastTiring - 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { FastTiringPercent = PatchOptions.MaxFastTiring + 1 }));
     }
 
     [Fact]

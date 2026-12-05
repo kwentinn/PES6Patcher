@@ -1025,4 +1025,19 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Gameplay.FiveSubstitutions" xml:space="preserve">
     <value>5 remplacements en compétition</value>
   </data>
+  <data name="Hook.FastTiring" xml:space="preserve">
+    <value>fatigue des joueurs rapides</value>
+  </data>
+  <data name="Gameplay.FastTiring" xml:space="preserve">
+    <value>Les joueurs rapides se fatiguent plus vite (perte d'énergie selon la vitesse)</value>
+  </data>
+  <data name="Gameplay.FastTiringPercent" xml:space="preserve">
+    <value>% d'énergie perdue en plus par point de vitesse au-dessus de 75</value>
+  </data>
+  <data name="Log.FastTiring" xml:space="preserve">
+    <value>Les joueurs rapides se fatiguent plus vite : chaque perte d'énergie d'un joueur augmente de {0} % par point de vitesse au-dessus de 75 (4 % : x1,96 à 99, x1,40 à 85, sans changement à 75 et moins). Sous la moitié de son énergie, le jeu baisse la vitesse maximale et l'accélération d'un joueur.</value>
+  </data>
+  <data name="Info.FastTiring" xml:space="preserve">
+    <value>Dans le jeu, un joueur rapide ne se fatigue pas plus vite qu'un lent : l'énergie ne dépend que de l'endurance et de l'effort. Ce réglage augmente chaque perte d'énergie d'un joueur qui a plus de 75 en vitesse, du pourcentage choisi par point au-dessus de 75 (4 % par défaut : x1,16 à 79, x1,40 à 85, x1,76 à 94, x1,96 à 99). Le jeu ne ralentit un joueur que sous la moitié de son énergie : sur des matchs complets de 5 minutes entre ordinateurs à 4 %, les rapides peu endurants y sont arrivés dès la 4e minute et ont perdu 4 à 5 points de vitesse maximale, les rapides très endurants seulement en toute fin de match. Humain et ordinateur.</value>
+  </data>
 </root>

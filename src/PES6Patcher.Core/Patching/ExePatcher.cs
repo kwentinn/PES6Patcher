@@ -64,6 +64,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="PenaltyYellow">A foul of type 0 that stands in the fouler's own box is always given (no advantage check) and gets at least a yellow card; a player already booked gets the second yellow and is sent off.</param>
 /// <param name="CentralWidth">Wider central players: the target z of the defenders, central midfielders and forwards (roles up to 7, 10 to 21, 0x21 and over) is multiplied by this share, in % (100 = unchanged): they stand further from the pitch's axis, with less crowding in the middle.</param>
 /// <param name="FiveSubstitutions">Five substitutions instead of three in a competition match (the limit the competition set-up writes; an exhibition match keeps the number of its match settings menu).</param>
+/// <param name="FastTiring">Fast players tire faster: every energy loss of a player whose top speed is over 75 grows by <paramref name="FastTiringPercent"/> % per point over 75.</param>
+/// <param name="FastTiringPercent">The share added to an energy loss per point of top speed over 75, in %.</param>
 /// <param name="GroundPassCurve">Curved ground passes: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked (its curl and side are already written on every pass, but a rolling ball ignored them); a human's ground pass without R2 goes straight (the game bent the ones that lift off by a hair), L1 + triangle keeps the game's curve.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -75,7 +77,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -175,6 +177,9 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 
 	/// <summary>Stronger curl on the shots: the curve lost at each frame of ground contact, in % of the game's (tuned in game: 19 %, a step of 12 instead of 64).</summary>
 	public const int DefaultStrongerCurve = 19, MinStrongerCurve = 5, MaxStrongerCurve = 100;
+
+	/// <summary>Fast players tire faster: the share added to an energy loss per point of top speed over 75, in % (measured over whole CPU matches: at 2 % the fast players only crossed half of their energy in the last 40 s, at 4 % the fast ones with little stamina from 4 min 15 s).</summary>
+	public const int DefaultFastTiring = 4, MinFastTiring = 1, MaxFastTiring = 8;
 
 	/// <summary>Team spread across the pitch, in % away from the centre of the team: default and limits (tuned in game).</summary>
 	public const int DefaultSpread = 20, MinSpread = 10, MaxSpread = 40;
@@ -276,6 +281,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The competition match's substitution limit is found.</summary>
 	public bool FiveSubstitutions { get; init; }
 
+	/// <summary>The energy drain's scaling of a loss is found.</summary>
+	public bool FastTiring { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -290,7 +298,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions;
+	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -346,6 +354,7 @@ public static class ExePatcher
 				PenaltyYellow = ExeLocator.LocatePenaltyYellow(exe) != null,
 				GroundPassCurve = ExeLocator.LocateGroundPassCurve(exe) != null,
 				FiveSubstitutions = ExeLocator.LocateSubstitutions(exe) != null,
+				FastTiring = ExeLocator.LocateFastTiring(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -952,6 +961,14 @@ public static class ExePatcher
 		{
 			var sites = ExeLocator.LocateSubstitutions(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.FiveSubstitutions"), 0)]);
 			plan.Add((sites.Limit, [5]));
+		}
+
+		// fast players tire faster (allocated last, so the other caves stay where they were): the energy drain's scaling of a loss goes through
+		// a cave that adds a share per point of top speed over 75
+		if (options.FastTiring)
+		{
+			var sites = ExeLocator.LocateFastTiring(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.FastTiring"), 0)]);
+			FastTiring.Plan(sites, options, plan, Cave);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

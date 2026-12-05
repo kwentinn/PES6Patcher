@@ -1,4 +1,25 @@
 {
+  "energy-drain-k4": {
+    "about": "#84 (2026-12-04): energy-drain with K = 4 instead of 2 (the imm8 at 0x5D9766), after K = 2 made fast players lose 10-13 more points of energy but only crossed 50 percent (where the game starts slowing) in the last 40 s of a 5-minute match. Factor (100 + x + (top speed - 75) * 4) / 100: x1.96 at 99, x1.76 at 94, x1.16 at 79. Same hook 0x4B9315 and cave 0x5D9740 as energy-drain and sprint-drain: apply only one of the three.",
+    "bytes": [
+      { "address": "0x5D9740", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "0F B6 46 12 C1 E0 05 0F B6 56 11 03 C2 69 C0 48 03 00 00 0F B6 80 AE F5 BC 03 83 E0 7F 83 E8 4B 7F 02 33 C0 6B C0 04 8D 4C 07 64 0F AF CB E9 A8 FB ED FF" },
+      { "address": "0x4B9315", "original": "8D 4F 64 0F AF CB", "patched": "E9 26 04 12 00 90" }
+    ]
+  },
+  "energy-drain": {
+    "about": "#84 (2026-12-04), after sprint-drain barely moved energy over a whole match: fast players lose more energy on every loss. energy_drain 0x4B92A0 (player, amount) is the only function that lowers energy (stats +0x70; 109 callers: sprint meter, actions...); for a loss (amount < 0) it scales the amount by (100 + x) / 100, x = 0..10 from a global (0x0101750C, (value - 60) / 5), with LEA ECX,[EDI+0x64] ; IMUL ECX,EBX at 0x4B9315. Those 6 bytes jump to a 51-byte cave at 0x5D9740 (0xCC padding, the same cave as sprint-drain: do not apply both) that adds (top speed - 75) * K when top speed (stats +0x06, 7 bits) is over 75, so the factor becomes (100 + x + (top speed - 75) * K) / 100, then goes back to 0x4B931B. K = 2 (the imm8 at 0x5D9766): x1.48 at 99, x1.38 at 94, x1.08 at 79.",
+    "bytes": [
+      { "address": "0x5D9740", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "0F B6 46 12 C1 E0 05 0F B6 56 11 03 C2 69 C0 48 03 00 00 0F B6 80 AE F5 BC 03 83 E0 7F 83 E8 4B 7F 02 33 C0 6B C0 02 8D 4C 07 64 0F AF CB E9 A8 FB ED FF" },
+      { "address": "0x4B9315", "original": "8D 4F 64 0F AF CB", "patched": "E9 26 04 12 00 90" }
+    ]
+  },
+  "sprint-drain": {
+    "about": "#84 (2026-12-04, method of the #81 contributor): fast players tire faster. 0x4CD500 moves each player's sprint meter (stats +0x78, int, capped at byte 0x3BE12A4 * 1000) by a delta that meets at 0x4CD6A4 in EAX (sprint: (Stamina - 100)/6 - 39, i.e. -39 at 99). The 7 bytes there (movzx ecx,[esi] team ; movzx edx,[esi-1] slot) jump to a 64-byte cave at 0x5D9740 (0xCC padding) that replays them and, for a negative delta, multiplies it by (1000 + (top speed - 75) * K) / 1000 when top speed (stats +0x06, 7 bits) is over 75, then goes back to 0x4CD6AB. K = 15 (the imm8 at cave+41, 0x5D9769): x1.36 at 99. A meter under 91 percent also drains energy (0x4B92A0), so the player tires sooner.",
+    "bytes": [
+      { "address": "0x5D9740", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "0F B6 0E 0F B6 56 FF 85 C0 7D 30 51 52 C1 E1 05 03 CA 69 C9 48 03 00 00 0F B6 89 AE F5 BC 03 83 E1 7F 83 E9 4B 7E 12 6B C9 0F 81 C1 E8 03 00 00 F7 E9 B9 E8 03 00 00 F7 F9 5A 59 E9 2B 3F EF FF" },
+      { "address": "0x4CD6A4", "original": "0F B6 0E 0F B6 56 FF", "patched": "E9 97 C0 10 00 90 90" }
+    ]
+  },
   "five-subs": {
     "about": "#88 (2026-12-04, from the #81 contributor's v39, #87 comment of 2026-12-01): at match set-up 0x6B78A8 writes the substitution limit byte 0x3BE0953 = 3 (mov byte [0x3BE0953],3); 5 instead. Special modes write 6 and 7 elsewhere (per the contributor). Read 2026-12-04 (Ghidra): this write is in the competition set-up 0x6B7840 (3 by default; 7 or 6 for some competition codes); an exhibition match takes the limit from its match settings menu instead (0x9F35A0, value 0x3A7D9D4), so this patch does nothing in exhibition (byte read 7 in an unattended exhibition with the patch applied). Validated 2026-12-04 at the pad in a competition match (hud -GuideSubs): limit 5, used count 0x3BE0A78 went 3 -> 4 -> 5 and stayed at 5 on a 6th try. Must be applied before the match starts.",
     "bytes": [

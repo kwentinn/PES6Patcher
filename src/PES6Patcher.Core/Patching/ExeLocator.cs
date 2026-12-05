@@ -287,6 +287,16 @@ internal sealed record BoxCutSites(int Entry);
 /// <summary>The substitution limit of a competition match: <see cref="Limit"/> = the immediate of <c>mov byte [limit],3</c> (the last of the three writes of the competition set-up).</summary>
 internal sealed record SubstitutionSites(int Limit);
 
+/// <summary>The energy drain's scaling of a loss (<c>lea ecx,[edi+0x64] ; imul ecx,ebx</c>, ESI the player, EDI 0 to 10, EBX the loss).</summary>
+/// <param name="Scale">The 6 bytes <c>lea ecx,[edi+0x64] ; imul ecx,ebx</c>.</param>
+/// <param name="Back">The instruction after them.</param>
+/// <param name="TopSpeed">The first player's top speed in the stats records (7 bits; record (team * 32 + slot) * 0x348).</param>
+internal sealed record FastTiringSites(int Scale, int Back, int TopSpeed)
+{
+	/// <summary>Offsets of the energy and of the top speed in a stats record.</summary>
+	public const int EnergyOffset = 0x70, TopSpeedOffset = 0x06;
+}
+
 internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Advantage, int Given, int FoulX, int FoulZ, int BoxTest);
 
 /// <summary>
@@ -933,6 +943,25 @@ internal sealed class ExeLocator
 		int limit = image.ReadInt32(hits[0] + 4);
 		if (image.ReadInt32(hits[0] + 13) != limit || !image.Sections.Any(s => !s.IsCode && limit >= s.Va && (long)limit + 1 <= (long)s.Va + s.VirtualSize)) return null;
 		return new SubstitutionSites(hits[0] + 17);
+	}
+
+	/// <summary>
+	/// The scaling of an energy loss in the energy drain (0x4B9305 in the reference build): jns +4 ; xor edi,edi ; jmp +10 ; cmp edi,10 ; jle +5 ;
+	/// mov edi,10 ; lea ecx,[edi+0x64] ; imul ecx,ebx ; mov eax,0x51EB851F ; imul ecx ; sar edx,5 ; mov ecx,edx ; shr ecx,31 ; add ecx,edx ;
+	/// mov [esp+0x14],ecx ; pop edi ; fild [esp+0x10] ; mov edx,[factor] ; fmul [edx] ; call round ; movzx ecx,[esi+0x12] ; movzx edx,[esi+0x11] ;
+	/// shl ecx,5 ; add ecx,edx ; imul ecx,ecx,0x348 ; mov edx,[ecx+energy].
+	/// </summary>
+	private const string FastTiringCode = "79 04 33 FF EB 0A 83 FF 0A 7E 05 BF 0A 00 00 00 8D 4F 64 0F AF CB B8 1F 85 EB 51 F7 E9 C1 FA 05 8B CA C1 E9 1F 03 CA 89 4C 24 14 5F DB 44 24 10 8B 15 ?? ?? ?? ?? D8 0A E8 ?? ?? ?? ?? 0F B6 4E 12 0F B6 56 11 C1 E1 05 03 CA 69 C9 48 03 00 00 8B 91 ?? ?? ?? ??";
+
+	/// <summary>The scaling of an energy loss and the player stats. Null when the signature is not found exactly once or when the stats are not in a data section.</summary>
+	public static FastTiringSites? LocateFastTiring(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(FastTiringCode).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		int topSpeed = image.ReadInt32(hits[0] + 82) - FastTiringSites.EnergyOffset + FastTiringSites.TopSpeedOffset;
+		if (!image.Sections.Any(s => !s.IsCode && topSpeed >= s.Va && (long)topSpeed + 1 <= (long)s.Va + s.VirtualSize)) return null;
+		return new FastTiringSites(hits[0] + 16, hits[0] + 22, topSpeed);
 	}
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)
