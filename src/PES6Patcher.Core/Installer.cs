@@ -42,6 +42,8 @@ namespace PES6Patcher.Core;
 /// <param name="FiveSubstitutions">Five substitutions instead of three in a competition match (an exhibition match keeps its menu setting).</param>
 /// <param name="FastTiring">Fast players tire faster: an energy loss grows by <paramref name="FastTiringPercent"/> % per point of top speed over 75.</param>
 /// <param name="FastTiringPercent">The share added to an energy loss per point of top speed over 75, in %.</param>
+/// <param name="GroundPassCurveAuto">With GroundPassCurve: every human ground pass curves, R2 held or not.</param>
+/// <param name="GroundPassCurveComputer">With GroundPassCurve: the computer's ground passes curve too.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
 /// <param name="AiDribble">AI dribbling in 360 degrees: the computer's dribble touches leave the game's 8 directions.</param>
@@ -146,7 +148,9 @@ public sealed record InstallSettings(
     int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve,
     bool FiveSubstitutions = false,
     bool FastTiring = false,
-    int FastTiringPercent = PatchOptions.DefaultFastTiring
+    int FastTiringPercent = PatchOptions.DefaultFastTiring,
+    bool GroundPassCurveAuto = false,
+    bool GroundPassCurveComputer = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -326,7 +330,9 @@ public static class Installer
                         settings.StrongerCurvePercent,
                         fiveSubstitutions,
                         fastTiring,
-                        settings.FastTiringPercent
+                        settings.FastTiringPercent,
+                        groundPassCurve && settings.GroundPassCurveAuto,
+                        groundPassCurve && settings.GroundPassCurveComputer
                     )
                 )
                 : original;
@@ -412,6 +418,10 @@ public static class Installer
             log(Loc.T("Log.PenaltyYellow"));
         if (groundPassCurve)
             log(Loc.T("Log.GroundPassCurve"));
+        if (groundPassCurve && settings.GroundPassCurveAuto)
+            log(Loc.T("Log.GroundPassCurveAuto"));
+        if (groundPassCurve && settings.GroundPassCurveComputer)
+            log(Loc.T("Log.GroundPassCurveComputer"));
         if (fiveSubstitutions)
             log(Loc.T("Log.FiveSubstitutions"));
         if (fastTiring)

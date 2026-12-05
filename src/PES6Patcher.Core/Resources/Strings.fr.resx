@@ -1005,7 +1005,7 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>Passes au sol courbées : R2 + le bouton de passe</value>
   </data>
   <data name="Info.GroundPassCurve" xml:space="preserve">
-    <value>Maintenez R2 avec le bouton de passe (croix, ou triangle pour la passe en profondeur) pour courber une passe au sol, du côté choisi par le jeu. La courbe est plus forte pour un passeur à la stat Courbe élevée (serrée à 99, celle du jeu à 70, large à 30) et elle suit la longueur de la passe : aucune sur une passe courte, croissante jusqu'à pleine sur une longue. Sans R2, vos passes au sol restent droites (le jeu courbait celles qui décollent un peu). L1 + triangle garde la courbe du jeu. L'ordinateur garde les passes du jeu.</value>
+    <value>Maintenez R2 avec le bouton de passe (croix, ou triangle pour la passe en profondeur) pour courber une passe au sol, du côté choisi par le jeu. La courbe est plus forte pour un passeur à la stat Courbe élevée (serrée à 99, celle du jeu à 70, large à 30) et elle suit la longueur de la passe : aucune sur une passe courte, croissante jusqu'à pleine sur une longue. Sans R2, vos passes au sol restent droites (le jeu courbait celles qui décollent un peu). L1 + triangle garde la courbe du jeu. L'ordinateur garde les passes du jeu. Deux cases en dessous : « Sans R2 » fait courber toutes vos passes au sol comme si R2 était tenu (L1 + triangle compris) ; « Les passes au sol de l'ordinateur courbent aussi » donne la même courbe aux passes de l'ordinateur, selon la stat Courbe du passeur et la longueur de la passe.</value>
   </data>
   <data name="Hook.GroundPassCurve" xml:space="preserve">
     <value>passe au sol courbée</value>
@@ -1039,5 +1039,17 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   </data>
   <data name="Info.FastTiring" xml:space="preserve">
     <value>Dans le jeu, un joueur rapide ne se fatigue pas plus vite qu'un lent : l'énergie ne dépend que de l'endurance et de l'effort. Ce réglage augmente chaque perte d'énergie d'un joueur qui a plus de 75 en vitesse, du pourcentage choisi par point au-dessus de 75 (4 % par défaut : x1,16 à 79, x1,40 à 85, x1,76 à 94, x1,96 à 99). Le jeu ne ralentit un joueur que sous la moitié de son énergie : sur des matchs complets de 5 minutes entre ordinateurs à 4 %, les rapides peu endurants y sont arrivés dès la 4e minute et ont perdu 4 à 5 points de vitesse maximale, les rapides très endurants seulement en toute fin de match. Humain et ordinateur.</value>
+  </data>
+  <data name="Gameplay.GroundPassCurveAuto" xml:space="preserve">
+    <value>Sans R2 : toutes mes passes au sol courbent (selon la stat Courbe et la longueur)</value>
+  </data>
+  <data name="Gameplay.GroundPassCurveComputer" xml:space="preserve">
+    <value>Les passes au sol de l'ordinateur courbent aussi</value>
+  </data>
+  <data name="Log.GroundPassCurveAuto" xml:space="preserve">
+    <value>Passes au sol courbes sans R2 : chaque passe au sol humaine courbe comme si R2 était tenu (selon la stat Courbe du passeur et la longueur de la passe ; une passe très courte reste droite).</value>
+  </data>
+  <data name="Log.GroundPassCurveComputer" xml:space="preserve">
+    <value>Passes au sol courbes pour l'ordinateur : ses passes au sol courbent de la même façon (selon la stat Courbe du passeur et la longueur de la passe).</value>
   </data>
 </root>

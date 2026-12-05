@@ -1,4 +1,14 @@
 {
+  "ground-pass-curve-auto": {
+    "about": "#91 (2026-12-05, forum kanzi123 and Tinker): automatic curve on ground passes, no R2, for the human and the computer. Installed exe only (GroundPassCurve on, built 2026-12-03): its caves are at 0x411CD0 (after the pass kick) and 0x412200 (where the pass code writes the curl). In the kick cave, the R2 test (test byte [esi+0xB1],2) becomes mov al,1 ; test al,al, so the rolling-curve flag is set on every pass, and the human-only jae before the speed rescaling is nopped (the computer's passes also follow the pass length: none at 3500 or less, full from 7000). In the curl cave, the computer's jae keep is nopped and the R2 jnz stat becomes jmp stat: every pass gets the game's curl scaled by the passer's Curve stat, (268 - 2 x stat) / 128, the L1 + triangle kinds 3 and 7 included.",
+    "bytes": [
+      { "address": "0x411CD5", "original": "F6 86 B1 00 00 00 02", "patched": "B0 01 84 C0 90 90 90" },
+      { "address": "0x411CEA", "original": "73 43", "patched": "90 90" },
+      { "address": "0x412204", "original": "73 4C", "patched": "90 90" },
+      { "address": "0x41220D", "original": "75 11", "patched": "EB 11" }
+    ]
+  },
+
   "energy-drain-k4": {
     "about": "#84 (2026-12-04): energy-drain with K = 4 instead of 2 (the imm8 at 0x5D9766), after K = 2 made fast players lose 10-13 more points of energy but only crossed 50 percent (where the game starts slowing) in the last 40 s of a 5-minute match. Factor (100 + x + (top speed - 75) * 4) / 100: x1.96 at 99, x1.76 at 94, x1.16 at 79. Same hook 0x4B9315 and cave 0x5D9740 as energy-drain and sprint-drain: apply only one of the three.",
     "bytes": [

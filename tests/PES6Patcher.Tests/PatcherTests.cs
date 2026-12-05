@@ -1205,6 +1205,48 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Ground_pass_curve_modes_curve_the_humans_passes_without_R2_and_the_computers()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        var found = ExeLocator.LocateGroundPassCurve(original)!;
+        byte[] flag = BitConverter.GetBytes(found.Flag);
+        var options = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, GroundPassCurve: true);
+        var plain = new PeImage(ExePatcher.Build(original, options));
+        int plainKick = plain.Rel32Target(0x5A6399), plainCurl = plain.Rel32Target(0x5A632C);
+        byte[] scaling = plain.Read(plainKick + 28, 68);   // push eax ; push edx ; push ebx ... pop eax (the curl by the ball's speed), up to the jump back
+        byte[] stat = plain.Read(plainCurl + 32, 50);      // push ecx ... shr eax,7 (the curl by the Curve stat)
+        byte[] keep = [0x66, 0x89, 0x41, 0x6A, 0x8A, 0x46, 0x4C, 0xE9];
+        byte[] head = [0xA3, 0x0C, 0x09, 0xBE, 0x03];      // the replaced mov [last pass],eax
+
+        (int Kick, int Curl, PeImage Image) Build(bool auto, bool computer)
+        {
+            var image = new PeImage(ExePatcher.Build(original, options with { GroundPassCurveAuto = auto, GroundPassCurveComputer = computer }));
+            return (image.Rel32Target(0x5A6399), image.Rel32Target(0x5A632C), image);
+        }
+
+        // both (research/patches.json: ground-pass-curve-auto, validated in game on 2026-12-05): every pass sets the flag and is scaled by the speed and the stat
+        var (kick, curl, image) = Build(true, true);
+        Assert.Equal([.. head, 0xB0, 0x01, 0x84, 0xC0, 0xA2, .. flag, 0x74, 0x43, .. scaling], image.Read(kick, 16 + 68));   // mov al,1 ; test al,al ; no human-only jae
+        Assert.Equal(0x5A639E, image.Rel32Target(kick + 16 + 68 - 1));
+        Assert.Equal([0x80, 0x7E, 0x47, 0x08, 0x73, 0x02, 0xEB, 0x00, .. stat, .. keep], image.Read(curl, 8 + 50 + 8));        // the computer and the human both go to the stat
+        Assert.Equal(0x5A6333, image.Rel32Target(curl + 8 + 50 + 7));
+
+        // without R2 for the human only: R2 or a human sets the flag (setb), the computer keeps the game's curl
+        (kick, curl, image) = Build(true, false);
+        byte[] humanFlag = [0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02, 0x75, 0x09, 0x80, 0x7E, 0x47, 0x08, 0x0F, 0x92, 0xC0, 0xEB, 0x02, 0xB0, 0x01, 0x84, 0xC0];
+        Assert.Equal([.. head, .. humanFlag, 0xA2, .. flag, 0x74, 0x49, 0x80, 0x7E, 0x47, 0x08, 0x73, 0x43, .. scaling], image.Read(kick, 5 + 22 + 7 + 6 + 68));
+        Assert.Equal([0x80, 0x7E, 0x47, 0x08, 0x73, 0x34, 0xEB, 0x00, .. stat, .. keep], image.Read(curl, 8 + 50 + 8));        // jae keep, jmp stat
+
+        // the computer only: R2 or the computer sets the flag (setae), a human's pass without R2 stays straight
+        (kick, curl, image) = Build(false, true);
+        humanFlag[14] = 0x93;
+        Assert.Equal([.. head, .. humanFlag, 0xA2, .. flag, 0x74, 0x43, .. scaling], image.Read(kick, 5 + 22 + 7 + 68));
+        Assert.Equal([0x80, 0x7E, 0x47, 0x08, 0x73, 0x1A, .. plain.Read(plainCurl + 6, 26), .. stat, .. keep], image.Read(curl, 6 + 26 + 50 + 8));   // jae stat
+    }
+
+    [Fact]
     public void Forward_runs_send_roles_24_and_over_to_the_runner_pick()
     {
         var original = Load("PES6.orig.exe");

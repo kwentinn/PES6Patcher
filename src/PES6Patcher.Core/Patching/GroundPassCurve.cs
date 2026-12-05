@@ -2,7 +2,8 @@ namespace PES6Patcher.Core.Patching;
 
 /// <summary>
 /// Curved ground passes, issue #91: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked; the
-/// human's ground passes without R2 go straight.
+/// human's ground passes without R2 go straight. Two modes on top: without R2 (every human pass curves, as if R2 were held) and the
+/// computer's passes (they curve the same way, from the passer's Curve stat and the pass length).
 /// </summary>
 /// <remarks>
 /// <para>The game writes a curl (the ball's +0x6A, 88 to 127) and a side (+0x6C) on every ground pass. The flight code turns the ball's
@@ -21,7 +22,9 @@ namespace PES6Patcher.Core.Patching;
 /// <para>And the curve follows the length of the pass: after the kick, the curl of a human R2 pass is rescaled by the ball's speed (+0x50): none at 3500 or
 /// less, growing between 3500 and 7000 (curl x 3500 / (speed - 3500)), the stat-scaled curl from 7000. A short pass does not curve, a long one does.</para>
 /// <para>Validated in game on 2026-12-03 (research/patches.json: ground-pass-curve, ground-pass-curve-stat, ground-pass-curve-distance), with the guide
-/// <c>pes6r hud -GuideGroundCurve</c>.</para>
+/// <c>pes6r hud -GuideGroundCurve</c>. The two modes were validated together on 2026-12-05 (research/patches.json: ground-pass-curve-auto): the human's passes
+/// without R2 turned 2 to 6 degrees between 100 and 500 ms, the very short ones stayed straight, and in a CPU match the rolling-curve flag was set on the
+/// computer's passes (11 times in 40 s, never without the mode).</para>
 /// </remarks>
 internal static class GroundPassCurve
 {
@@ -34,7 +37,9 @@ internal static class GroundPassCurve
 	/// <summary>Largest curl that still bends a rolling ball.</summary>
 	private const ushort MaxCurl = 0x200;
 
-	internal static void Plan(PeImage image, GroundPassCurveSites sites, List<(int Va, byte[] Bytes)> plan, Func<int, int> cave)
+	/// <param name="humanAuto">Every human pass curves, R2 held or not.</param>
+	/// <param name="computer">The computer's passes curve too (it never holds R2), scaled like a human's.</param>
+	internal static void Plan(PeImage image, GroundPassCurveSites sites, List<(int Va, byte[] Bytes)> plan, Func<int, int> cave, bool humanAuto = false, bool computer = false)
 	{
 		image.MakeWritable(image.SectionOf(sites.Flag)!);
 		byte[] Read(int va, int length) => image.Bytes[image.Offset(va)..(image.Offset(va) + length)];
@@ -48,10 +53,10 @@ internal static class GroundPassCurve
 
 		Place(sites.Rolling, 7, at => Rolling(at, sites));
 		var kick = Read(sites.Kick, 5);
-		Place(sites.Kick, 5, at => Kick(at, sites, kick));
+		Place(sites.Kick, 5, at => Kick(at, sites, kick, humanAuto, computer));
 		var clear = Read(sites.Clear, 6);
 		Place(sites.Clear, 6, at => Clear(at, sites, clear));
-		Place(sites.Curl, 7, at => Curl(at, sites));
+		Place(sites.Curl, 7, at => Curl(at, sites, humanAuto, computer));
 	}
 
 	/// <summary>The flying ball's curve step for a rolling ball: esi = speed, edi = direction, [esp+4Ch] = curl, [esp+50h] = side, [esp+58h] = the frame's time.</summary>
@@ -90,15 +95,37 @@ internal static class GroundPassCurve
 		.JumpTo(sites.Rolling + 7)                                  // jmp back
 		.Build();
 
-	/// <summary>After the pass kick (ecx = the ball, esi = the passer): the flag = the passer holds R2, and the curl of a human R2 pass follows the ball's speed.</summary>
-	private static byte[] Kick(int at, GroundPassCurveSites sites, byte[] replaced) => new CodeBuilder(at)
-		.Bytes(replaced)                                            // original: mov [last pass],eax
-		.Bytes(0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02)            // test byte [esi+0B1h],2   ; +0xB0 bit 0x200 = R2
-		.Bytes(0x0F, 0x95, 0xC0)                                    // setnz al
-		.Bytes([0xA2], sites.Flag)                                  // mov [flag],al
-		.Jump(0x74, "done")                                         // jz done                  ; no R2: nothing to scale
-		.Bytes(0x80, 0x7E, 0x47, 0x08)                              // cmp byte [esi+47h],8     ; the pad's index
-		.Jump(0x73, "done")                                         // jae done                 ; the computer: the game's curl
+	/// <summary>
+	/// After the pass kick (ecx = the ball, esi = the passer): the flag = the pass curves (the passer holds R2, or a mode makes his passes curve), and the curl of
+	/// a curving human pass (and the computer's, with <paramref name="computer"/>) follows the ball's speed.
+	/// </summary>
+	private static byte[] Kick(int at, GroundPassCurveSites sites, byte[] replaced, bool humanAuto, bool computer)
+	{
+		var code = new CodeBuilder(at).Bytes(replaced);             // original: mov [last pass],eax
+		if (!humanAuto && !computer)
+			code.Bytes(0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02)    // test byte [esi+0B1h],2   ; +0xB0 bit 0x200 = R2
+				.Bytes(0x0F, 0x95, 0xC0);                           // setnz al
+		else
+		{
+			if (humanAuto && computer)
+				code.Bytes(0xB0, 0x01);                             // mov al,1                 ; every pass curves
+			else
+				code.Bytes(0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02) // test byte [esi+0B1h],2  ; R2
+					.Jump(0x75, "curves")                           // jnz curves
+					.Bytes(0x80, 0x7E, 0x47, 0x08)                  // cmp byte [esi+47h],8     ; the pad's index: 8 or more is the computer
+					.Bytes(0x0F, humanAuto ? (byte)0x92 : (byte)0x93, 0xC0) // setb al (a human) / setae al (the computer)
+					.Jump(0xEB, "flag")                             // jmp flag
+					.Mark("curves")
+					.Bytes(0xB0, 0x01)                              // mov al,1
+					.Mark("flag");
+			code.Bytes(0x84, 0xC0);                                 // test al,al
+		}
+		code.Bytes([0xA2], sites.Flag)                              // mov [flag],al
+			.Jump(0x74, "done");                                    // jz done                  ; a straight pass: nothing to scale
+		if (!computer)
+			code.Bytes(0x80, 0x7E, 0x47, 0x08)                      // cmp byte [esi+47h],8     ; the pad's index
+				.Jump(0x73, "done");                                // jae done                 ; the computer: the game's curl
+		return code
 		.Bytes(0x50, 0x52, 0x53)                                    // push eax ; push edx ; push ebx
 		.Bytes(0x0F, 0xB7, 0x41, 0x6A)                              // movzx eax,word [ecx+6Ah] ; the curl
 		.Bytes(0x85, 0xC0)                                          // test eax,eax
@@ -124,6 +151,7 @@ internal static class GroundPassCurve
 		.Mark("done")
 		.JumpTo(sites.Kick + 5)                                     // jmp back
 		.Build();
+	}
 
 	/// <summary>Inside the kick function: the flag is cleared at every kick (the flags are those of an earlier compare: a mov does not touch them).</summary>
 	private static byte[] Clear(int at, GroundPassCurveSites sites, byte[] replaced) => new CodeBuilder(at)
@@ -134,18 +162,25 @@ internal static class GroundPassCurve
 
 	/// <summary>
 	/// Where the pass code writes the curl (ax) into the ball (ecx), the passer being esi: no curl for a human's pass without R2 (kinds 3 and 7 excepted), and
-	/// for a human's R2 pass the curl scaled by the passer's Curve stat: (268 - 2 x stat) / 128.
+	/// for a human's R2 pass the curl scaled by the passer's Curve stat: (268 - 2 x stat) / 128. With <paramref name="humanAuto"/> every human pass is scaled,
+	/// with <paramref name="computer"/> the computer's passes too (otherwise they keep the game's curl).
 	/// </summary>
-	private static byte[] Curl(int at, GroundPassCurveSites sites) => new CodeBuilder(at)
-		.Bytes(0x80, 0x7E, 0x47, 0x08)                              // cmp byte [esi+47h],8   ; the pad's index: 8 or more is the computer
-		.Jump(0x73, "keep")                                         // jae keep
-		.Bytes(0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02)            // test byte [esi+0B1h],2 ; R2
-		.Jump(0x75, "stat")                                         // jnz stat
-		.Bytes(0x8A, 0x56, 0x4C)                                    // mov dl,[esi+4Ch]       ; the pass kind
-		.Bytes(0x80, 0xFA, 0x03).Jump(0x74, "keep")                 // cmp dl,3 ; je keep     ; L1 + triangle
-		.Bytes(0x80, 0xFA, 0x07).Jump(0x74, "keep")                 // cmp dl,7 ; je keep
-		.Bytes(0x31, 0xC0)                                          // xor eax,eax            ; no curl
-		.Jump(0xEB, "keep")                                         // jmp keep
+	private static byte[] Curl(int at, GroundPassCurveSites sites, bool humanAuto, bool computer)
+	{
+		var code = new CodeBuilder(at)
+			.Bytes(0x80, 0x7E, 0x47, 0x08)                          // cmp byte [esi+47h],8   ; the pad's index: 8 or more is the computer
+			.Jump(0x73, computer ? "stat" : "keep");                // jae stat / keep
+		if (humanAuto)
+			code.Jump(0xEB, "stat");                                // jmp stat               ; every human pass
+		else
+			code.Bytes(0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x02)    // test byte [esi+0B1h],2 ; R2
+				.Jump(0x75, "stat")                                 // jnz stat
+				.Bytes(0x8A, 0x56, 0x4C)                            // mov dl,[esi+4Ch]       ; the pass kind
+				.Bytes(0x80, 0xFA, 0x03).Jump(0x74, "keep")         // cmp dl,3 ; je keep     ; L1 + triangle
+				.Bytes(0x80, 0xFA, 0x07).Jump(0x74, "keep")         // cmp dl,7 ; je keep
+				.Bytes(0x31, 0xC0)                                  // xor eax,eax            ; no curl
+				.Jump(0xEB, "keep");                                // jmp keep
+		return code
 		.Mark("stat")
 		.Bytes(0x51)                                                // push ecx               ; the ball
 		.Bytes(0x0F, 0xB6, 0x56, 0x12)                              // movzx edx,byte [esi+12h] ; team
@@ -167,4 +202,5 @@ internal static class GroundPassCurve
 		.Bytes(0x8A, 0x46, 0x4C)                                    // original: mov al,[esi+4Ch]
 		.JumpTo(sites.Curl + 7)                                     // jmp back
 		.Build();
+	}
 }
