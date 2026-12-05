@@ -13,9 +13,11 @@ namespace Pes6Research;
 /// </summary>
 static class ExeVariantCommand
 {
-    public const string Usage = "exevariant -Set SpeedGap=100,AccelerationGap=False [-Name name] [-About text] [-Folder game folder]\n" +
+    public const string Usage = "exevariant -Set SpeedGap=100,AccelerationGap=False [-Add] [-Name name] [-About text] [-Folder game folder]\n" +
                                 "                                                 patches.json entry turning the installed exe into the same build with some\n" +
-                                "                                                 options changed (PatchOptions names), checked against the installed exe";
+                                "                                                 options changed (PatchOptions names), checked against the installed exe;\n" +
+                                "                                                 -Add: for an option turned on, also its hooks over game bytes no other\n" +
+                                "                                                 option touched and its caves in padding still free in the installed exe";
 
     public static int Run(Options o, string _)
     {
@@ -23,6 +25,7 @@ static class ExeVariantCommand
         var name = o.String("Name") ?? "variant";
         var about = o.String("About") ?? "";
         var folder = o.String("Folder") ?? InstalledFolder();
+        var add = o.Flag("Add");
         o.CheckAllUsed();
         if (sets.Count == 0) throw new ToolException("-Set is required (PatchOptions names, e.g. SpeedGap=100)");
 
@@ -56,8 +59,14 @@ static class ExeVariantCommand
             // when one is left out, and rewriting them in the running game is not needed for an A/B
             // (padding 0xCC in the original exe is cave space: another option's code may sit there in the installed exe)
             // (beyond the original's end: the section the patcher adds for its caves)
-            if (end > original.Length || !variant.AsSpan(start, end - start).SequenceEqual(original.AsSpan(start, end - start)) ||
-                original.AsSpan(start, end - start).IndexOfAnyExcept((byte)0xCC) < 0) { moved++; i = end; continue; }
+            // -Add: an option turned on writes its hook over game bytes no other option touched (installed = original), and its cave
+            // (allocated last, so the other caves stay) in padding still free in the installed exe
+            bool inFile = end <= original.Length;
+            bool padding = inFile && original.AsSpan(start, end - start).IndexOfAnyExcept((byte)0xCC) < 0;
+            bool takenOut = inFile && !padding && variant.AsSpan(start, end - start).SequenceEqual(original.AsSpan(start, end - start));
+            bool added = add && inFile && (padding ? installed.AsSpan(start, end - start).IndexOfAnyExcept((byte)0xCC) < 0
+                : installed.AsSpan(start, end - start).SequenceEqual(original.AsSpan(start, end - start)));
+            if (!takenOut && !added) { moved++; i = end; continue; }
             var s = pe.SectionAtOffset(start) ?? throw new ToolException($"offset 0x{start:X} is outside the sections");
             if (count++ > 0) entries.Append(",\n");
             entries.Append($"      {{ \"address\": \"0x{pe.VirtualAddress(s, start):X}\", \"original\": \"{Hex(installed, start, end)}\", \"patched\": \"{Hex(variant, start, end)}\" }}");
