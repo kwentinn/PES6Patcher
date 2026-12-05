@@ -1,4 +1,9 @@
+using System.Globalization;
 using Pes6Research;
+
+// numbers and dates printed the same on every machine; the real cultures stay available (exevariant rebuilds an exe in the
+// patcher's languages, whose texts need them: accents folded by Normalize)
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
 // pes6r <command> [options]. Every command takes -Process <name> (PES6 by default).
 var commands = new Dictionary<string, (Func<Options, string, int> Run, string[] Switches, string Usage)>(StringComparer.OrdinalIgnoreCase)

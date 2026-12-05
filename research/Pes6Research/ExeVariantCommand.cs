@@ -31,8 +31,12 @@ static class ExeVariantCommand
         var installed = File.ReadAllBytes(game.Exe);
         var record = ReadRecord(game.PatchRecordFile);
         var options = OptionsFrom(record);
-        var rebuilt = ExePatcher.Build(original, options);
-        if (!rebuilt.AsSpan().SequenceEqual(installed))
+        // some options write the patcher's texts into the exe (the close dribbling switch's message): rebuild in each of its languages
+        if (!Languages().Any(language =>
+            {
+                CultureInfo.CurrentUICulture = language;
+                return ExePatcher.Build(original, options).AsSpan().SequenceEqual(installed);
+            }))
             throw new ToolException("the exe rebuilt from the saved settings differs from the installed exe: settings mapping out of date?");
 
         var variant = ExePatcher.Build(original, With(options, sets));
@@ -65,6 +69,12 @@ static class ExeVariantCommand
         return 0;
     }
 
+    /// <summary>English, then every language the patcher has a translation for (a satellite folder next to pes6r).</summary>
+    static IEnumerable<CultureInfo> Languages() =>
+        new[] { "en" }.Concat(Directory.GetDirectories(AppContext.BaseDirectory)
+            .Where(d => File.Exists(Path.Combine(d, "PES6Patcher.Core.resources.dll"))).Select(Path.GetFileName)!)
+        .Select(name => CultureInfo.GetCultureInfo(name!));
+
     static string Hex(byte[] b, int from, int to) => string.Join(" ", b[from..to].Select(x => x.ToString("X2")));
 
     static Dictionary<string, string> ReadRecord(string path)
@@ -80,7 +90,7 @@ static class ExeVariantCommand
         return values;
     }
 
-    /// <summary>The PatchOptions the patcher builds from these settings (Gameplay on): each parameter by its name, Half from the resolution;
+    /// <summary>The PatchOptions the patcher builds from these settings (Gameplay on): each parameter by its name, Half from the resolution, the team shape factors from Spread;
     /// a Debug flag only counts when its option changes something, as in Installer.Apply. The byte check against the installed exe
     /// catches any difference.</summary>
     static PatchOptions OptionsFrom(Dictionary<string, string> r)
@@ -90,6 +100,11 @@ static class ExeVariantCommand
         {
             if (p.Name == "Half") return (object?)(int)Math.Round(224.0 * int.Parse(r["Width"], CultureInfo.InvariantCulture) / int.Parse(r["Height"], CultureInfo.InvariantCulture));
             if (p.Name == "LobPower") return int.Parse(r["ShotAccuracy"], CultureInfo.InvariantCulture) < 100 ? Parse(r["LobPower"], p.ParameterType) : 100;
+            // the spread option also sets the team shape factors (Installer.Apply: spacing)
+            bool spacing = int.Parse(r["Spread"], CultureInfo.InvariantCulture) > 0;
+            if (p.Name == "CentralWidth") return spacing ? PatchOptions.DefaultCentralWidth : 100;
+            if (p.Name == "FullbackWidth") return spacing ? PatchOptions.DefaultFullbackWidth : 100;
+            if (p.Name == "MarkingWidth") return spacing ? PatchOptions.DefaultMarkingWidth : 100;
             return r.TryGetValue(p.Name!, out var text) ? Parse(text, p.ParameterType) : p.DefaultValue;
         }).ToArray();
         return Normalize((PatchOptions)ctor.Invoke(args));
