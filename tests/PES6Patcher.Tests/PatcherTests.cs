@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -330,6 +330,35 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal([0x6B, 0xC0, 0x02], two.Read(caveTwo + 36, 3));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { FastTiringPercent = PatchOptions.MinFastTiring - 1 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { FastTiringPercent = PatchOptions.MaxFastTiring + 1 }));
+    }
+
+    [Fact]
+    public void Ground_pass_lift_raises_the_height_of_the_ground_pass_kick()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).GroundPassLift);
+        var sites = ExeLocator.LocateGroundPassLift(original)!;
+        Assert.Equal((0x5A6376, 0x5B7BC0, 0x5A637B), (sites.Call, sites.Direction, sites.Back));   // call direction, then the kick's pushes (kick at 0x5A6381)
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true, GroundPassLift: true);
+        var image = new PeImage(ExePatcher.Build(original, options));
+        Assert.Equal(0xE9, image.Read(0x5A6376, 1)[0]);
+        int cave = image.Rel32Target(0x5A6376);
+        Assert.Equal(0x5B7BC0, image.Rel32Target(cave));
+
+        // validated in game on 2026-12-05 (research/patches.json: ground-pass-lift-12-soft), between the call and the jump back
+        byte[] validated = [0x83, 0xFD, 0x0C, 0x7D, 0x0E, 0xBD, 0x0C, 0x00, 0x00, 0x00, 0x69, 0xFF, 0xDA, 0x00, 0x00, 0x00, 0xC1, 0xFF, 0x08];
+        Assert.Equal(validated, image.Read(cave + 5, validated.Length));
+        Assert.Equal(0xE9, image.Read(cave + 5 + validated.Length, 1)[0]);
+        Assert.Equal(0x5A637B, image.Rel32Target(cave + 5 + validated.Length));
+
+        // with the curved ground passes, which hook the same code nearby, both hooks are in place
+        var both = new PeImage(ExePatcher.Build(original, options with { GroundPassCurve = true }));
+        Assert.Equal(0x5B7BC0, both.Rel32Target(both.Rel32Target(0x5A6376)));
+        Assert.Equal(0xE9, both.Read(0x5A6399, 1)[0]);
+        Assert.Equal(0xE9, both.Read(0x5A632C, 1)[0]);
     }
 
     [Fact]

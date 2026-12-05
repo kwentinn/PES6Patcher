@@ -1052,4 +1052,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Log.GroundPassCurveComputer" xml:space="preserve">
     <value>Passes au sol courbes pour l'ordinateur : ses passes au sol courbent de la même façon (selon la stat Courbe du passeur et la longueur de la passe).</value>
   </data>
+  <data name="Info.GroundPassLift" xml:space="preserve">
+    <value>Dans le jeu, une passe au sol saute de quelques millimètres au départ, puis roule au sol comme une boule de billard. Avec cette option, toutes les passes au sol (croix, triangle, une-deux, les vôtres et celles de l'ordinateur) décollent un peu : environ 20 cm, puis 1 à 4 petits rebonds avant de rouler. Un ballon en l'air n'est pas freiné comme un ballon qui roule : une passe relevée est donc aussi frappée 15 % moins fort, et elle arrive au receveur à peu près à la même allure qu'avant. Les passes que le jeu frappe déjà plus haut gardent leur hauteur et leur vitesse.</value>
+  </data>
+  <data name="Gameplay.GroundPassLift" xml:space="preserve">
+    <value>Les passes au sol décollent un peu</value>
+  </data>
+  <data name="Log.GroundPassLift" xml:space="preserve">
+    <value>Les passes au sol décollent un peu (hauteur d'au moins 12, 15 % moins vite quand elle est relevée)</value>
+  </data>
+  <data name="Hook.GroundPassLift" xml:space="preserve">
+    <value>hauteur des passes au sol</value>
+  </data>
 </root>

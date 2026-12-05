@@ -44,6 +44,7 @@ namespace PES6Patcher.Core;
 /// <param name="FastTiringPercent">The share added to an energy loss per point of top speed over 75, in %.</param>
 /// <param name="GroundPassCurveAuto">With GroundPassCurve: every human ground pass curves, R2 held or not.</param>
 /// <param name="GroundPassCurveComputer">With GroundPassCurve: the computer's ground passes curve too.</param>
+/// <param name="GroundPassLift">Ground passes leave the ground a little (a higher kick, a little slower).</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
 /// <param name="AiDribble">AI dribbling in 360 degrees: the computer's dribble touches leave the game's 8 directions.</param>
@@ -150,7 +151,8 @@ public sealed record InstallSettings(
     bool FastTiring = false,
     int FastTiringPercent = PatchOptions.DefaultFastTiring,
     bool GroundPassCurveAuto = false,
-    bool GroundPassCurveComputer = false
+    bool GroundPassCurveComputer = false,
+    bool GroundPassLift = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -210,6 +212,7 @@ public static class Installer
         bool groundPassCurve = settings.Gameplay && settings.GroundPassCurve;
         bool fiveSubstitutions = settings.Gameplay && settings.FiveSubstitutions;
         bool fastTiring = settings.Gameplay && settings.FastTiring;
+        bool groundPassLift = settings.Gameplay && settings.GroundPassLift;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -256,6 +259,7 @@ public static class Installer
             || groundPassCurve
             || fiveSubstitutions
             || fastTiring
+            || groundPassLift
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -332,7 +336,8 @@ public static class Installer
                         fastTiring,
                         settings.FastTiringPercent,
                         groundPassCurve && settings.GroundPassCurveAuto,
-                        groundPassCurve && settings.GroundPassCurveComputer
+                        groundPassCurve && settings.GroundPassCurveComputer,
+                        groundPassLift
                     )
                 )
                 : original;
@@ -426,6 +431,8 @@ public static class Installer
             log(Loc.T("Log.FiveSubstitutions"));
         if (fastTiring)
             log(Loc.T("Log.FastTiring", settings.FastTiringPercent));
+        if (groundPassLift)
+            log(Loc.T("Log.GroundPassLift"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

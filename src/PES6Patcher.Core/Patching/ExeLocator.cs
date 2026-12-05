@@ -297,6 +297,12 @@ internal sealed record FastTiringSites(int Scale, int Back, int TopSpeed)
 	public const int EnergyOffset = 0x70, TopSpeedOffset = 0x06;
 }
 
+/// <summary>The ground pass code's direction call before its kick (<c>push ebp(height) ; push edi(speed) ; push ebx ; push esi ; call direction</c>, then the kick's pushes).</summary>
+/// <param name="Call">The 5 bytes of <c>call direction</c>.</param>
+/// <param name="Direction">The direction function it calls.</param>
+/// <param name="Back">The instruction after it, the first push of the kick (the physics mod of Kitserver hooks it in memory).</param>
+internal sealed record GroundPassLiftSites(int Call, int Direction, int Back);
+
 internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Advantage, int Given, int FoulX, int FoulZ, int BoxTest);
 
 /// <summary>
@@ -962,6 +968,20 @@ internal sealed class ExeLocator
 		int topSpeed = image.ReadInt32(hits[0] + 82) - FastTiringSites.EnergyOffset + FastTiringSites.TopSpeedOffset;
 		if (!image.Sections.Any(s => !s.IsCode && topSpeed >= s.Va && (long)topSpeed + 1 <= (long)s.Va + s.VirtualSize)) return null;
 		return new FastTiringSites(hits[0] + 16, hits[0] + 22, topSpeed);
+	}
+
+	/// <summary>mov eax,[esp+14h] ; mov edx,eax ; imul edx,eax ; push edx ; push ebp ; push edi ; push ebx ; push esi ; call direction ; push 0 ; push ebp ; push edi ; push eax ; push esi ; call kick: the ground pass code before its kick (0x5A6368 in the reference build, the call at 0x5A6376).</summary>
+	private const string GroundPassLiftCode = "8B 44 24 14 8B D0 0F AF D0 52 55 57 53 56 E8 ?? ?? ?? ?? 6A 00 55 57 50 56 E8";
+
+	/// <summary>The ground pass code's direction call before its kick. Null when the signature is not found exactly once or when the call does not lead into code.</summary>
+	public static GroundPassLiftSites? LocateGroundPassLift(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(GroundPassLiftCode).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		int direction = image.Rel32Target(hits[0] + 14);
+		if (!image.Sections.Any(s => s.IsCode && direction >= s.Va && direction < s.Va + s.VirtualSize)) return null;
+		return new GroundPassLiftSites(hits[0] + 14, direction, hits[0] + 19);
 	}
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)

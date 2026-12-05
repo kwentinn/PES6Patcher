@@ -67,6 +67,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="FastTiring">Fast players tire faster: every energy loss of a player whose top speed is over 75 grows by <paramref name="FastTiringPercent"/> % per point over 75.</param>
 /// <param name="FastTiringPercent">The share added to an energy loss per point of top speed over 75, in %.</param>
 /// <param name="GroundPassCurveAuto">With <paramref name="GroundPassCurve"/>: every human ground pass curves, R2 held or not (from the passer's Curve stat and the pass length).</param>
+/// <param name="GroundPassLift">Ground passes leave the ground a little: the ground pass kick gets a height of at least 12 (about 20 cm), and when it was lower the speed drops by 15 %, since a ball in the air is not braked like a rolling one.</param>
 /// <param name="GroundPassCurveComputer">With <paramref name="GroundPassCurve"/>: the computer's ground passes curve too, the same way.</param>
 /// <param name="GroundPassCurve">Curved ground passes: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked (its curl and side are already written on every pass, but a rolling ball ignored them); a human's ground pass without R2 goes straight (the game bent the ones that lift off by a hair), L1 + triangle keeps the game's curve.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
@@ -79,7 +80,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -286,6 +287,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The energy drain's scaling of a loss is found.</summary>
 	public bool FastTiring { get; init; }
 
+	/// <summary>The ground pass code's direction call before its kick is found.</summary>
+	public bool GroundPassLift { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -300,7 +304,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring;
+	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -357,6 +361,7 @@ public static class ExePatcher
 				GroundPassCurve = ExeLocator.LocateGroundPassCurve(exe) != null,
 				FiveSubstitutions = ExeLocator.LocateSubstitutions(exe) != null,
 				FastTiring = ExeLocator.LocateFastTiring(exe) != null,
+				GroundPassLift = ExeLocator.LocateGroundPassLift(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -971,6 +976,14 @@ public static class ExePatcher
 		{
 			var sites = ExeLocator.LocateFastTiring(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.FastTiring"), 0)]);
 			FastTiring.Plan(sites, options, plan, Cave);
+		}
+
+		// ground passes leave the ground a little (allocated last): the direction call before the ground pass kick goes through a cave that
+		// raises the kick's height (EBP) and lowers its speed (EDI) when the height was low
+		if (options.GroundPassLift)
+		{
+			var sites = ExeLocator.LocateGroundPassLift(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.GroundPassLift"), 0)]);
+			GroundPassLift.Plan(sites, plan, Cave);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

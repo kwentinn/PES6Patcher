@@ -1052,4 +1052,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Log.GroundPassCurveComputer" xml:space="preserve">
     <value>Curved ground passes for the computer: its ground passes curve the same way (by the passer's Curve stat and the pass length).</value>
   </data>
+  <data name="Info.GroundPassLift" xml:space="preserve">
+    <value>In the game a ground pass hops a few millimetres at the kick, then rolls on the ground like a billiard ball. With this option every ground pass (cross, triangle, one-two, by you and by the computer) leaves the ground a little: about 20 cm, then 1 to 4 small bounces before it rolls. A ball in the air is not braked like a rolling one, so a pass whose height is raised is also kicked 15 % softer: it reaches the receiver at about the same pace as before. Passes the game already kicks higher keep their height and speed.</value>
+  </data>
+  <data name="Gameplay.GroundPassLift" xml:space="preserve">
+    <value>Ground passes leave the ground a little</value>
+  </data>
+  <data name="Log.GroundPassLift" xml:space="preserve">
+    <value>Ground passes leave the ground a little (height of at least 12, 15 % slower when raised)</value>
+  </data>
+  <data name="Hook.GroundPassLift" xml:space="preserve">
+    <value>ground pass height</value>
+  </data>
 </root>
