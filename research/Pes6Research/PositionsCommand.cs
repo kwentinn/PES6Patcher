@@ -74,9 +74,11 @@ static class PositionsCommand
         ",restart,camp,lvl0,lvl1,def0,def1,line0,line1,offside0,offside1,home_goals,away_goals,match_timer,half,zone,anim,aframe," +
         "bspeed,bdir,bvy,keys,energy,s74,sprint";
 
-    /// <summary>The end-of-match summary: restart 7 and the scene counters on 04 0C 01 08 (only at the final whistle).</summary>
+    /// <summary>The end-of-match summary: restart 7 and the scene counters on 04 0C 01 08, in the second half (the half-time summary
+    /// shows the same counters: seen 2026-12-06, a recorded match cut in two at half-time).</summary>
     public static bool IsMatchEnd(IGameMemory game) =>
-        game.ReadOrZero(RestartState, 1)[0] == 7 && game.ReadOrZero(MenuView.SceneCounters, 4) is [4, 0x0C, 1, 8];
+        game.ReadOrZero(RestartState, 1)[0] == 7 && game.ReadOrZero(MenuView.SceneCounters, 4) is [4, 0x0C, 1, 8] &&
+        game.ReadOrZero(MatchHalf, 1)[0] == 1;
 
     /// <summary>Writes one sample (22 lines) from the players already read into <paramref name="all"/>.</summary>
     public static void WriteSample(IGameMemory game, TextWriter w, long ms, byte[] all, string phase = "")
