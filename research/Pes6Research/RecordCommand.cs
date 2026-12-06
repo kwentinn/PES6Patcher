@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using static Pes6Research.GameLayout;
@@ -6,10 +7,11 @@ using static Pes6Research.GameLayout;
 namespace Pes6Research;
 
 /// <summary>
-/// Records every match played while it runs, one file per match, without being told when a match starts: the same CSV as
-/// <c>positions</c> (so the analysis scripts read it), gzip, plus a text file beside it with what produced the match (date,
-/// SHA-256 of the exe, the patcher's options from PES6.exe.patcher.ini) and the moments marked with F9 during the match, and a
-/// -players.csv with the two squads as the match has them (names and stats: many players use patches that change the players).
+/// Records every match played while it runs, one zip per match (a single file to send), without being told when a match starts:
+/// positions.csv (the same CSV as <c>positions</c>), match.txt with what produced the match (date, SHA-256 of the exe, the patcher's
+/// options from PES6.exe.patcher.ini) and the moments marked with F9 during the match, and players.csv with the two squads as the
+/// match has them (names and stats: many players use patches that change the players). The files are written into a folder of
+/// the match's name, zipped and removed when the match is closed: a recording killed halfway leaves the folder, still readable.
 /// Read-only, no debugger: it can be stopped any time (Ctrl+C, or closing the game ends it).
 /// A match is recorded while the match timer moves; a file is closed at the end-of-match summary, or when the timer goes back
 /// (a new match after one left halfway). Samples are only written while the timer moves or within 2 s of its last move, so a long
@@ -18,9 +20,8 @@ namespace Pes6Research;
 static class RecordCommand
 {
     public const string Usage = "record [-Folder research/logs/matches] [-Every 100] [-Seconds 0]\n" +
-                                "                                                 records every match (positions CSV, gzip) into its own file, with a .txt beside it:\n" +
-                                "                                                 date, exe SHA-256, the patcher's options, and the moments marked with F9 (beep),\n" +
-                                "                                                 and a -players.csv with both squads (name, stats)";
+                                "                                                 records every match into its own zip: positions.csv, players.csv (both squads: name, stats),\n" +
+                                "                                                 match.txt (date, exe SHA-256, the patcher's options, the moments marked with F9, beep)";
 
     /// <summary>The columns of the squads file after team, slot, name, foot: the stats at +0x2 to +0x19, in the order of the player screen.</summary>
     static readonly string[] StatNames = ["attack", "defence", "balance", "stamina", "top_speed", "acceleration", "response", "agility",
@@ -68,7 +69,7 @@ static class RecordCommand
                 {
                     match = new Match(folder, exe, ms, game);
                     matches++;
-                    Console.WriteLine($"match {matches}: {match.CsvPath}");
+                    Console.WriteLine($"match {matches}: {match.ZipPath}");
                 }
                 if (match != null && inMatch && ms - lastMove <= 2000)
                 {
@@ -91,11 +92,12 @@ static class RecordCommand
         return 0;
     }
 
-    /// <summary>One match being recorded: the CSV and the text file beside it.</summary>
+    /// <summary>One match being recorded: its folder (positions.csv, players.csv, match.txt), zipped when it is closed.</summary>
     sealed class Match
     {
-        public readonly string CsvPath;
+        public readonly string ZipPath;
         public readonly StreamWriter Csv;
+        readonly string dir;
         public readonly long StartMs;
         public int Samples;
         readonly StreamWriter info;
@@ -105,12 +107,14 @@ static class RecordCommand
         {
             StartMs = startMs;
             var name = $"match-{DateTime.Now:yyyy-MM-dd-HHmmss}";
-            CsvPath = Path.Combine(folder, name + ".csv.gz");
-            Csv = LogFile.CreateText(CsvPath);
+            ZipPath = Path.Combine(folder, name + ".zip");
+            dir = Directory.CreateDirectory(Path.Combine(folder, name)).FullName;
+            Csv = new StreamWriter(Path.Combine(dir, "positions.csv"));
             Csv.WriteLine(PositionsCommand.Header(false));
-            using (var squads = new StreamWriter(Path.Combine(folder, name + "-players.csv"))) WriteSquads(game, squads);
-            info = new StreamWriter(Path.Combine(folder, name + ".txt"));
-            info.WriteLine("# PES6 match recording, format 1: the CSV beside this file has 22 lines per sample (positions columns, ms from the start of the match)");
+            using (var squads = new StreamWriter(Path.Combine(dir, "players.csv"))) WriteSquads(game, squads);
+            info = new StreamWriter(Path.Combine(dir, "match.txt"));
+            info.WriteLine("# PES6 match recording, format 2: positions.csv has 22 lines per sample (positions columns, ms from the start of the match), " +
+                           "players.csv both squads (team and slot as in positions.csv)");
             info.WriteLine($"started={DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             if (exe != null && File.Exists(exe))
             {
@@ -141,6 +145,12 @@ static class RecordCommand
             info.Dispose();
             Csv.Dispose();
             Console.WriteLine($"  {why}: {Samples} samples, {marks} marks");
+            try
+            {
+                ZipFile.CreateFromDirectory(dir, ZipPath, CompressionLevel.SmallestSize, includeBaseDirectory: false);
+                Directory.Delete(dir, recursive: true);
+            }
+            catch (IOException e) { Console.WriteLine($"  not zipped, the files stay in {dir}: {e.Message}"); }
         }
     }
 
