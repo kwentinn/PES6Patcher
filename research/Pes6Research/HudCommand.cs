@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-GuideSubs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-GuideSubs] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
@@ -55,7 +55,10 @@ static class HudCommand
         var guideAgility = o.Flag("GuideAgility");
         var guideDefend = o.Flag("GuideDefend");
         var guideSubs = o.Flag("GuideSubs");
-        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs;
+        var guideStepOver = o.Flag("GuideStepOver");
+        var guideStepOverRs = o.Flag("GuideStepOverRs");
+        HudTracker.AnimLog = guideStepOver || guideStepOverRs;
+        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs || guideStepOver || guideStepOverRs;
         var log = Path.GetFullPath(o.String("Log") ?? Path.Combine(AppContext.BaseDirectory, "hud-events.log"));
         o.CheckAllUsed();
         using var game = GameProcess.Open(processName, write: guideAgility);
@@ -72,6 +75,7 @@ static class HudCommand
         tracker.RunLogged += line => Record("run " + line);
         tracker.RunLog = guideRun;
         tracker.PassLogged += line => Record("pass " + line);
+        tracker.AnimLogged += line => Record("anim " + line);
         tracker.PassLog = guidePass;
         tracker.DefendLogged += line => Record("def " + line);
         tracker.DefendLog = guideDefend;
@@ -108,7 +112,7 @@ static class HudCommand
             }
             Application.EnableVisualStyles();
             Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass, guideLofted, guidePassTypes,
-                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : setPiece));
+                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
             return 0;
         }
         finally { stop.Cancel(); debugger?.Join(); }   // the debugger must detach cleanly, or the game crashes on the leftover breakpoint
@@ -468,6 +472,21 @@ sealed class HudTracker
         }
     }
 
+    /// <summary>-GuideStepOver: one line each time the carrier's animation id changes (id, state +0x16, facing +0x26, run +0x28), to see which moves the pad commands start.</summary>
+    public static bool AnimLog;
+    public event Action<string>? AnimLogged;
+    int loggedAnimCarrier, loggedAnim = -1;
+    void LogCarrierAnim(IGameMemory game)
+    {
+        if (Carrier is < 1 or > 22) return;
+        var o = (Carrier - 1) * PlayerSize;
+        var a = game.ReadOrZero(BitConverter.ToUInt32(Data, o + 4) + 0x30, 2);
+        int id = BitConverter.ToUInt16(a, 0);
+        if (id == loggedAnim && Carrier == loggedAnimCarrier) return;
+        loggedAnim = id; loggedAnimCarrier = Carrier;
+        AnimLogged?.Invoke($"{TimeSpan.FromMilliseconds(Ms):mm\\:ss\\.ff} [{Label}] P{Carrier} anim={id} etat={Data[o + 0x16]} face={BitConverter.ToUInt16(Data, o + 0x26):X4} cap={BitConverter.ToUInt16(Data, o + 0x28):X4}");
+    }
+
     public void Update(IGameMemory game, long ms)
     {
         Ms = ms;
@@ -496,6 +515,7 @@ sealed class HudTracker
         Track(); TrackFlights();
         if (RunLog) { gameForRun = game; LogRun(); }
         if (DefendLog) { gameForRun = game; LogDefend(); }
+        if (AnimLog) LogCarrierAnim(game);
         Fouls.Update(game, ms, Data);
         if (refereeAt <= ms) { Referee = FoulWatcher.Referee(game); refereeAt = ms + 2000; }
     }
@@ -698,6 +718,34 @@ sealed class HudForm : Form
         ("en courant: stick DROIT dans la MEME direction (3 fois)", 14),
         ("en courant: stick DROIT dans la direction OPPOSEE (3 fois)", 14),
         ("en courant: stick DROIT sur le COTE (3 fois)", 14),
+        ("FINI, merci", 5),
+    ];
+    // -GuideStepOver: the game's own step-over commands, running and standing, with the carrier's animations logged (anim lines), before a right-stick gesture is added.
+    static readonly (string Label, int Seconds)[] StepOverSteps =
+    [
+        ("PREPARE-TOI : balle au pied, en entrainement", 10),
+        ("en COURANT (sans R1) : R2 deux fois vite, 3 fois de suite", 15),
+        ("joueur ARRETE : R2 deux fois vite, 3 fois de suite", 15),
+        ("en COURANT : stick DROIT deux fois VERS L'ARRIERE, 3 fois", 15),
+        ("en COURANT : stick DROIT deux fois VERS L'AVANT, 3 fois", 15),
+        ("en COURANT : L1 deux fois vite, 3 fois de suite", 15),
+        ("en COURANT : R2 deux fois, stick GAUCHE a 45 deg a GAUCHE", 15),
+        ("en COURANT : R2 deux fois, stick GAUCHE a 45 deg a DROITE", 15),
+        ("en SPRINT (R1 tenu) : R2 deux fois vite, 3 fois", 15),
+        ("FINI, merci", 5),
+    ];
+    // -GuideStepOverRs: the right-stick gesture prototype (patch stepover-rs): from the front of the player, sweep to a side (step-over) or a full turn (roulette); a forward flick alone pushes the ball on release.
+    static readonly (string Label, int Seconds)[] StepOverRsSteps =
+    [
+        ("PREPARE-TOI : balle au pied, en entrainement", 10),
+        ("en COURANT : stick DROIT de l'AVANT vers la GAUCHE, 4 fois", 20),
+        ("en COURANT : stick DROIT de l'AVANT vers la DROITE, 4 fois", 20),
+        ("joueur ARRETE : stick DROIT de l'AVANT vers un COTE, 4 fois", 20),
+        ("en COURANT : stick DROIT vers l'AVANT puis RELACHE (poussee), 4 fois", 20),
+        ("en SPRINT (R1 tenu) : stick DROIT de l'AVANT vers un COTE, 4 fois", 20),
+        ("en COURANT : stick DROIT, un TOUR COMPLET (roulette), 4 fois", 20),
+        ("joueur ARRETE : stick DROIT, un TOUR COMPLET, 4 fois", 20),
+        ("LIBRE : joue avec, dribble comme tu veux", 30),
         ("FINI, merci", 5),
     ];
     // -GuideRun (bugs #58 and #59): run with the left stick, let go, again; then the same with R1 (sprint).
@@ -1111,7 +1159,7 @@ sealed class HudForm : Form
     {
         this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "stepover" ? StepOverSteps : setPiece == "stepoverrs" ? StepOverRsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
