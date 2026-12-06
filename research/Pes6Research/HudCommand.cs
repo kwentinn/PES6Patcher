@@ -14,14 +14,14 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-GuideSubs] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility [-Trial a,b]] [-GuideDefend] [-GuideSubs] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
                                 "                                                 -GuideShotTypes: one shot gesture per step (implies -Calls), same log as -GuidePassTypes plus one SHOT line per call of the shot function 0x5B9130 (return address = which shot type, phase +0x18);\n" +
                                 "                                                 -GuideFreeKicks / -GuidePenalties / -GuideCorners: -GuideShotTypes for the training mode's free kicks, penalties or corners (one at a time); -GuideFirstTime: first-time shots on a received pass (types 0x18 / 0x1B);\n" +
                                 "                                                 -GuideCurl: two free kicks and two wrapped shots (short), each kick logs the ball's curl +0x6A, side +0x6C and spin +0x74 and, 100 ms later, the flight copy (+0x144C, +0x144E, +0x1440);\n" +
-                                "                                                 -GuideAgility: blind A/B by feel of the reaction and agility memory patches (react-window, agility-window, agility-stride), toggled by the guide;\n" +
+                                "                                                 -GuideAgility: blind A/B by feel of the reaction and agility memory patches (react-window, agility-window, agility-stride, or the patches.json names given to -Trial), toggled by the guide;\n" +
                                 "                                                 -GuideDefend: X, R2 + X, stick alone and R2 alone against the CPU carrier, logs pad 0's player every 45 ms (state, +0x3A, speed, directions, buttons, stick, carrier, interception point);\n" +
                                 "                                                 -At X,Y puts the overlay at those screen coordinates (a second screen, say), -Beside just to the right of the game window, -Size W,H sets its size (640,560 by default);\n" +
                                 "                                                 -Calls attaches the debugger to the ball kick function 0x478020 and adds the Ctrl+K page: every call with its callers";
@@ -53,6 +53,7 @@ static class HudCommand
         var guidePass = o.Flag("GuidePass");
         var guideLofted = o.Flag("GuideLofted");
         var guideAgility = o.Flag("GuideAgility");
+        var trial = o.String("Trial")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var guideDefend = o.Flag("GuideDefend");
         var guideSubs = o.Flag("GuideSubs");
         var guideStepOver = o.Flag("GuideStepOver");
@@ -112,7 +113,7 @@ static class HudCommand
             }
             Application.EnableVisualStyles();
             Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass, guideLofted, guidePassTypes,
-                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
+                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record, trial) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
             return 0;
         }
         finally { stop.Cancel(); debugger?.Join(); }   // the debugger must detach cleanly, or the game crashes on the leftover breakpoint
@@ -1306,16 +1307,16 @@ sealed class HudForm : Form
 }
 
 /// <summary>-GuideAgility: the patches tried by feel, "A" and "B" drawn at random as with or without, applied at each step of the guide.</summary>
-sealed class AgilityTrial(PatchSet patches, Action<string> record)
+sealed class AgilityTrial(PatchSet patches, Action<string> record, string[]? names = null)
 {
-    static readonly string[] Names = ["react-window", "agility-window", "agility-stride"];
+    readonly string[] Names = names is { Length: > 0 } ? names : ["react-window", "agility-window", "agility-stride"];
     readonly bool aIsWith = Random.Shared.Next(2) == 0;
     bool drawLogged;
 
     /// <summary>Sets the patches for the step (at the last step, puts the game back); returns a note for the overlay when a patch fails.</summary>
     public string? Step(IGameMemory game, string label, bool last)
     {
-        if (!drawLogged) { record($"# agility A = {(aIsWith ? "AVEC" : "SANS")} les essais, B = {(aIsWith ? "SANS" : "AVEC")}"); drawLogged = true; }
+        if (!drawLogged) { record($"# agility essais {string.Join(",", Names)} ; A = {(aIsWith ? "AVEC" : "SANS")} les essais, B = {(aIsWith ? "SANS" : "AVEC")}"); drawLogged = true; }
         if (last) { Off(game); return null; }   // the draw stays in the log: told only after the player's answer
         bool? on = label.StartsWith("ESSAI A") ? aIsWith : label.StartsWith("ESSAI B") ? !aIsWith : null;
         if (on is not { } want) return null;
