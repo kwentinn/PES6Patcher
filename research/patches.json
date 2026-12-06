@@ -1,4 +1,19 @@
 {
+  "close-dribble-turns": {
+    "about": "PROTOTYPE 2026-12-06 (#58): the close dribbling leaves a sharp turn's touch alone. For the exe applied by the patcher 1.42+/main 708992a (close dribbling on): the relay cave 0x5513000 (from the hook at 0x4781F0) reaches its scaling at 0x5513220 for a run or sprint touch; this jumps first to a cave in free padding (0x439BA0) that compares the touch direction (relay arg 2, [esp+8]) with the carrier's run +0x28: a turn of 45 degrees (0x2000, the dword at 0x439BB8, tunable live) or more goes to the game's touch (0x551320D, the cave's 'original'), so the ball is not pulled back under the feet in a tight turn; under that, the shortened touch as before (replays mov eax,[esp+4] ; movzx edx,byte [eax+0x12], back to 0x5513228). Addresses of the cave depend on the installed patcher build.",
+    "bytes": [
+      {
+        "address": "0x439BA0",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 0F B7 50 28 0F B7 44 24 08 2B C2 0F BF C0 99 33 C2 2B C2 3D 00 20 00 00 0F 83 4B 96 0D 05 8B 44 24 04 0F B6 50 12 E9 59 96 0D 05"
+      },
+      {
+        "address": "0x5513220",
+        "original": "8B 44 24 04 0F B6 50 12",
+        "patched": "E9 7B 69 F2 FA 90 90 90"
+      }
+    ]
+  },
   "stepover-rs": {
     "about": "PROTOTYPE 2026-12-06 (v2): right-stick gestures (FIFA-like), for the exe applied with the patcher's BallPush (pad reader 0x8B7D10 -> cave 0x40F738, state 0xBC3FA0): its final jmp 0x8B7D17 (0x40F828) goes to this cave first. Pad 0, carrier of team 0. A gesture starts when BallPush arms the stick push this frame with the stick within 45 deg of forward (left stick angle if pushed, else +0x26); from then the real right stick is hidden from the game (raw axes 0x3A5C392/93 set to 0x80) and tracked here (fpatan, turn accumulated). Released with under 79 deg turned (within 40 frames): BallPush push re-armed (push on release). 79-203 deg turned then stopped (5 frames under 2.8 deg) or released: step-over = R2 (raw word bit 0x200, active low) down frames 1-4 and 9-12. 315 deg turned (full turn): roulette = a synthetic 135 deg arc of the raw right stick over 8 frames in the same direction (the game's own quarter-turn roulette, anim 89). Then the stick stays hidden until released, 30 frames of cooldown. v1 (R2 on a 79 deg sweep) gave the game's roulette (anim 89) 18 times out of 21: a quarter turn of the right stick is the game's roulette. State 0x34 bytes at 0xBC3C80 (.rdata zero padding, constants K, 127, 1/K at +0x24). Cave in free padding (CaveAllocator's 0x439BA0). Source: research/logs/2026-12-06-stepover/asm_gesture2.py (git-excluded).",
     "bytes": [

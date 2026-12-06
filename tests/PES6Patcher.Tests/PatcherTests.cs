@@ -225,6 +225,16 @@ public class PatcherTests(ITestOutputHelper output)
         int size = CodeCaves.KickRelaySize(direction: true, closeDribble: true);
         Assert.True(built.AsSpan(cave, size).IndexOf(read) >= 0);
 
+        // a touch turning 45 degrees or more from the player's run goes to the game's touch: the turn check validated at the pad on
+        // 2026-12-06 (research/patches.json: close-dribble-turns), jae to the replayed bytes, then the scaling as before
+        byte[] turn = [0x8B, 0x44, 0x24, 0x04, 0x0F, 0xB7, 0x50, 0x28, 0x0F, 0xB7, 0x44, 0x24, 0x08, 0x2B, 0xC2, 0x0F, 0xBF, 0xC0,
+            0x99, 0x33, 0xC2, 0x2B, 0xC2, 0x3D, 0x00, 0x20, 0x00, 0x00, 0x73];
+        int check = built.AsSpan(cave, size).IndexOf(turn);
+        Assert.True(check >= 0);
+        int target = cave + check + turn.Length + 1 + (sbyte)built[cave + check + turn.Length];
+        Assert.Equal(new byte[] { 0x8B, 0x4C, 0x24, 0x0C, 0x8B, 0xC1, 0xE9 }, built.AsSpan(target, 7).ToArray());
+        Assert.Equal(new byte[] { 0x8B, 0x44, 0x24, 0x04, 0x0F, 0xB6, 0x50, 0x12 }, built.AsSpan(cave + check + turn.Length + 1, 8).ToArray());
+
         var report = ExePatcher.Analyze(built);
         Assert.True(report.AlreadyPatched);
     }

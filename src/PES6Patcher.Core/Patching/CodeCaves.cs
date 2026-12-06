@@ -12,7 +12,7 @@ internal static class CodeCaves
 	public const int ClipSize = 60, CursorSize = 19, FreeDirectionSize = 156, ForwardRunsSize = 25;
 
 	/// <summary>Kick relay cave: dribble direction part, close dribbling part, replayed bytes and jump back.</summary>
-	public const int RelayDirectionSize = 79, RelayCloseDribbleSize = 184, RelayStrengthKeySize = 13, RelayTailSize = 11, RelayStickScanSize = 48;
+	public const int RelayDirectionSize = 79, RelayCloseDribbleSize = 217, RelayStrengthKeySize = 13, RelayTailSize = 11, RelayStickScanSize = 48;
 
 	/// <summary>Key that switches close dribbling on and off in game.</summary>
 	public const byte CloseDribbleSwitchKey = 0x70;   // VK_F1
@@ -37,6 +37,13 @@ internal static class CodeCaves
 	/// (the game's own touches), full from <see cref="MaxAccuracy"/>, in proportion between.
 	/// </summary>
 	public const byte MinAccuracy = 65, MaxAccuracy = 95;
+
+	/// <summary>
+	/// Close dribbling leaves alone a touch that turns this much or more from the carrier's run +0x28 (0x2000 = 45 degrees): the
+	/// shortened touches of a tight turn brought the ball back under his feet (#58). Validated at the pad on 2026-12-06
+	/// (research/patches.json: close-dribble-turns): "le joueur ne marche plus sur le ballon".
+	/// </summary>
+	public const int CloseDribbleTurn = 0x2000;
 
 	/// <summary>Acceleration gap: the shift count of "sar edx,2" (/10 with the multiply before it) becomes 1 (/5).</summary>
 	public const byte AccelerationGapShift = 1;
@@ -319,7 +326,7 @@ internal static class CodeCaves
 	/// (or its opposite: attacking side), the cave adds back what the rounding removed. The AI's touches
 	/// match no pad, so they are left alone.</item>
 	/// <item>close dribbling: for the dribble touches, scales the speed argument down (shorter touches), by
-	/// <paramref name="strength"/> % of the reduction (or the F10 value read at <paramref name="strengthState"/>, when not 0).</item>
+	/// <paramref name="strength"/> % of the reduction (or the F10 value read at <paramref name="strengthState"/>, when not 0). A touch that turns <see cref="CloseDribbleTurn"/> or more from the player's run is left as the game's.</item>
 	/// </list>
 	/// Then it replays the 6 replaced bytes (mov ecx,[esp+0xC] ; mov eax,ecx). Passes and shots are left alone.
 	/// </summary>
@@ -457,6 +464,13 @@ internal static class CodeCaves
 				.Bytes(0x6A, 16 - SprintTouchSixteenths, 0x59)      // push ; pop ecx
 				.Mark("scale")
 				.Bytes(0x8B, 0x44, 0x24, 0x04)                      // mov eax,[esp+4]      ; player
+				.Bytes(0x0F, 0xB7, 0x50, 0x28)                      // movzx edx,word [eax+0x28]  ; his run
+				.Bytes(0x0F, 0xB7, 0x44, 0x24, 0x08)                // movzx eax,word [esp+8]     ; the touch's direction
+				.Bytes(0x2B, 0xC2, 0x0F, 0xBF, 0xC0)                // sub eax,edx ; movsx eax,ax
+				.Bytes(0x99, 0x33, 0xC2, 0x2B, 0xC2)                // cdq ; xor eax,edx ; sub eax,edx   ; the turn
+				.Bytes([0x3D], CloseDribbleTurn)                    // cmp eax,turn
+				.Jump(0x73, "original")                              // jae original         ; a sharp turn: game's touch
+				.Bytes(0x8B, 0x44, 0x24, 0x04)                      // mov eax,[esp+4]      ; player
 				.Bytes(0x0F, 0xB6, 0x50, 0x12)                      // movzx edx,byte [eax+0x12]
 				.Bytes(0x0F, 0xB6, 0x40, 0x11)                      // movzx eax,byte [eax+0x11]
 				.Bytes(0xC1, 0xE2, 0x05, 0x03, 0xC2)                // shl edx,5 ; add eax,edx
@@ -483,7 +497,7 @@ internal static class CodeCaves
 				.Bytes([0xB9], 16 * (MaxAccuracy - MinAccuracy) * 100)   // mov ecx,16*(max-min)*100
 				.Bytes(0xF7, 0xF9)                                  // idiv ecx
 				.Bytes(0x29, 0x44, 0x24, 0x0C)                      // sub [esp+0xC],eax
-				.Jump(0xEB, "original");                            // jmp original
+				.JumpTo("original");                                // jmp original         ; near: out of short reach since the turn check
 		}
 		else Original(code);
 		return new Hook("Hook.Dribble", sites.Relay, CodeBuilder.JumpPatch(sites.Relay, cave, 6), cave, code.Build());
