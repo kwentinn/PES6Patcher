@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-GuideSubs] [-CurlLog] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility] [-GuideDefend] [-GuideSubs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
@@ -35,6 +35,8 @@ static class HudCommand
         var seconds = o.Int("Seconds", 0);
         var at = o.String("At"); var size = o.String("Size");
         HudForm.Beside = o.Flag("Beside");
+        HudForm.BoxRushOnly = o.Flag("BoxRush");   // only the SURFACE line (the BoxRush option at work), in a small overlay
+        if (HudForm.BoxRushOnly) HudForm.OverlaySize = new Size(560, 30);
         if (at != null) { var a = at.Split(','); HudForm.At = new Point(int.Parse(a[0]), int.Parse(a[1])); }
         if (size != null) { var z = size.Split(','); HudForm.OverlaySize = new Size(int.Parse(z[0]), int.Parse(z[1])); }
         var every = o.Int("Every", 15);
@@ -138,6 +140,7 @@ sealed class HudTracker
     public readonly byte[] Words = new byte[0x20];
     public readonly byte[] Offside = new byte[8];
     public readonly byte[] Attack = new byte[2];
+    public readonly byte[] OtherSideHasBall = new byte[2];   // 0x3BE09E7 + team: 0 = that team has the ball
     public byte Carrier, Restart;
     public bool Ok, BallOk;
     public long Ms;
@@ -479,6 +482,7 @@ sealed class HudTracker
         game.TryRead(PlacementWords, Words);
         game.TryRead(OffsideLines, Offside);
         game.TryRead(AttackLevels, Attack);
+        game.TryRead(0x3BE09E7, OtherSideHasBall);
         var bp = BallAddress(game);
         ballAddress = bp;
         BallOk = bp != 0 && game.TryRead(bp, Ball);
@@ -589,6 +593,28 @@ sealed class HudTracker
         _ => Kicks,
     };
 
+    /// <summary>
+    /// The BoxRush option's conditions, read the way its cave reads them: in play, the team has the ball, the ball more than 4480 into the half the
+    /// team attacks and wider than 5161. Then the players it moves (role 0x18 and up, placing themselves, not the runner), with a * on those whose
+    /// target is at a post now (z = ±1000). Null when no team qualifies.
+    /// </summary>
+    string? BoxRushLine()
+    {
+        if (Restart != 0 || !BallOk) return null;
+        for (int team = 0; team < 2; team++)
+        {
+            if (OtherSideHasBall[team] != 0) continue;
+            var mates = Enumerable.Range(1, PlayerCount).Where(i => Byte(i, 0x12) == team).ToList();
+            if (mates.Count == 0) continue;
+            int dir = BitConverter.ToInt16(Data, (mates[0] - 1) * PlayerSize + 0x14);
+            if (BallX * dir <= 4480 || Math.Abs(BallZ) <= 5161) continue;
+            var movers = mates.Where(i => Byte(i, 0x10) >= 0x18 && Byte(i, State) == 7 && Byte(i, PlacementMode) != 0xF)
+                .Select(i => $"P{i}{(Math.Abs(Math.Abs(Float(i, 0x70)) - 1000) < 1 ? "*" : "")}");
+            return $"SURFACE equipe {team} : {string.Join(" ", movers)}  (* = cible au poteau)";
+        }
+        return null;
+    }
+
     /// <summary>The text of the live panel for a page (the kicks follow it).</summary>
     public List<string> LiveLines(HudPage page)
     {
@@ -634,7 +660,9 @@ sealed class HudTracker
                 break;
         }
         var up = Enumerable.Range(1, PlayerCount).Where(i => Byte(i, PlacementMode) == 0xF).Select(i => $"P{i} (camp {(i <= 11 ? 0 : 1)})").ToList();
-        if (up.Count > 0) l.Insert(0, "MONTE : " + string.Join("  ", up));   // the forward runner (placement mode 0x0F), drawn in magenta by the overlay
+        if (up.Count > 0) l.Insert(0, "MONTE : " + string.Join("  ", up));
+        if (BoxRushLine() is { } rush) l.Insert(0, rush);
+   // the forward runner (placement mode 0x0F), drawn in magenta by the overlay
         return l;
     }
 }
@@ -645,7 +673,7 @@ enum HudPage { All, Shots, Passes, Lines, Ball, Calls }
 sealed class HudForm : Form
 {
     /// <summary>Where the overlay goes instead of over the game window: screen coordinates (-At), or just right of the game window (-Beside); size (-Size).</summary>
-    public static Point? At; public static bool Beside; public static Size? OverlaySize;
+    public static Point? At; public static bool Beside, BoxRushOnly; public static Size? OverlaySize;
     const int WsExLayered = 0x80000, WsExTransparent = 0x20, WsExNoActivate = 0x08000000, WsExToolWindow = 0x80;
     const int VkInsert = 0x2D, VkDelete = 0x2E;
     readonly GameProcess game;
@@ -1139,6 +1167,12 @@ sealed class HudForm : Form
         var g = e.Graphics;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         var y = 4f;
+        if (BoxRushOnly)
+        {
+            var rush = tracker.LiveLines(page).FirstOrDefault(l => l.StartsWith("SURFACE"));
+            if (rush != null) { using var mid = new Font("Consolas", 12f, FontStyle.Bold); g.DrawString(rush.Replace("  (* = cible au poteau)", ""), mid, Brushes.Cyan, 4, y); }
+            return;
+        }
         if (guide)
         {
             // big, wrapped text: the step must be readable from the sofa (14 pt was too small on a large screen)
@@ -1154,7 +1188,7 @@ sealed class HudForm : Form
         }
         using var white = new SolidBrush(Color.White); using var yellow = new SolidBrush(Color.Gold); using var grey = new SolidBrush(Color.LightGray);
         using var magenta = new SolidBrush(Color.Magenta); using var bold = new Font(font, FontStyle.Bold);
-        foreach (var line in tracker.LiveLines(page)) { if (line.StartsWith("MONTE")) g.DrawString(line, bold, magenta, 4, y); else g.DrawString(line, font, white, 4, y); y += 15; }
+        foreach (var line in tracker.LiveLines(page)) { if (line.StartsWith("SURFACE")) { using var big = new Font("Consolas", 16f, FontStyle.Bold); g.DrawString(line, big, Brushes.Cyan, 4, y); y += 14; } else if (line.StartsWith("MONTE")) g.DrawString(line, bold, magenta, 4, y); else g.DrawString(line, font, white, 4, y); y += 15; }
         using var orange = new SolidBrush(Color.Orange);
         if (tracker.Referee.Length > 0) { g.DrawString(tracker.Referee.Length > 112 ? tracker.Referee[..112] : tracker.Referee, small, orange, 4, y); y += 14; }
         foreach (var l in tracker.Fouls.Lines.TakeLast(4)) { g.DrawString(l.Length > 112 ? l[..112] : l, small, orange, 4, y); y += 14; }
