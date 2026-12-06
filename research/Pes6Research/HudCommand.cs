@@ -596,8 +596,11 @@ sealed class HudTracker
     /// <summary>
     /// The BoxRush option's conditions, read the way its cave reads them: in play, the team has the ball, the ball more than 4480 into the half the
     /// team attacks and wider than 5161. Then the players it moves (role 0x18 and up, placing themselves, not the runner), with a * on those whose
-    /// target is at a post now (z = ±1000). Null when no team qualifies.
+    /// target is at a post now (z = ±1000), and the team's attack level (below 2: cut, as box-rush-level does). Null when no team qualifies.
     /// </summary>
+    /// <summary>The lowest attack level (0x3BE0A6E + team, 0 defensive to 4 offensive) at which the box-rush-level prototype acts.</summary>
+    const int BoxRushMinLevel = 2;
+
     string? BoxRushLine()
     {
         if (Restart != 0 || !BallOk) return null;
@@ -610,7 +613,8 @@ sealed class HudTracker
             if (BallX * dir <= 4480 || Math.Abs(BallZ) <= 5161) continue;
             var movers = mates.Where(i => Byte(i, 0x10) >= 0x18 && Byte(i, State) == 7 && Byte(i, PlacementMode) != 0xF)
                 .Select(i => $"P{i}{(Math.Abs(Math.Abs(Float(i, 0x70)) - 1000) < 1 ? "*" : "")}");
-            return $"SURFACE equipe {team} : {string.Join(" ", movers)}  (* = cible au poteau)";
+            if (Attack[team] < BoxRushMinLevel) return $"SURFACE equipe {team} : coupee (strategie {Attack[team]})";
+            return $"SURFACE equipe {team} (strategie {Attack[team]}) : {string.Join(" ", movers)}  (* = cible au poteau)";
         }
         return null;
     }
