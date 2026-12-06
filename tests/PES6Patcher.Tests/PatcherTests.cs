@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -448,6 +448,41 @@ public class PatcherTests(ITestOutputHelper output)
             BitConverter.GetBytes(target - (cave + end)).CopyTo(validated, end - 4);
         }
         Assert.Equal(validated, image.Read(cave, validated.Length));
+    }
+
+    [Fact]
+    public void Stick_skills_follow_the_ball_push_pad_cave_and_go_back_to_the_pad_reader()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).StickSkills);
+        var sites = ExeLocator.LocateStickSkills(original)!;
+        Assert.Equal((0x8B7D10, 0x3A5C390, 0x10165A0, 0x1016680, 0x3BE09CC, 0x3BDC980, 0xBC3EC0),
+            (sites.Push.PadEntry, sites.Push.PadBase, sites.Push.RightStick, sites.Push.LeftStick, sites.Carrier, sites.Players, sites.State));
+        Assert.Equal(ExeLocator.Locate(original).Shot!.HumanScores, sites.HumanScores);
+
+        // without the ball push the option does nothing
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        Assert.Equal(ExePatcher.Build(original, options), ExePatcher.Build(original, options with { StickSkills = true }));
+
+        // with it: the pad cave's last jump (back to the reader) goes to the gesture cave instead, which goes back to the reader
+        var push = new PeImage(ExePatcher.Build(original, options with { BallPush = true }));
+        var image = new PeImage(ExePatcher.Build(original, options with { BallPush = true, StickSkills = true }));
+        int padCave = image.Rel32Target(0x8B7D10);
+        Assert.Equal(push.Rel32Target(0x8B7D10), padCave);
+        int padSize = CodeCaves.BallPushPad(padCave, ExeLocator.LocateBallPush(original)!).CaveBytes.Length;
+        Assert.Equal(push.Read(padCave, padSize - 5), image.Read(padCave, padSize - 5));
+        Assert.Equal(0x8B7D17, push.Rel32Target(padCave + padSize - 5));
+        int cave = image.Rel32Target(padCave + padSize - 5);
+        byte[] code = StickSkills.Code(cave, sites);
+        Assert.Equal(code, image.Read(cave, code.Length));
+        Assert.Equal(0x60, code[0]);                                       // pushad
+        int back = Enumerable.Range(0, code.Length - 5).Single(i => code[i] == 0x61 && code[i + 1] == 0xE9);
+        Assert.Equal(0x8B7D17, image.Rel32Target(cave + back + 1));        // popad ; jmp the reader after the replayed bytes
+        Assert.Equal(StickSkills.Constants(), image.Read(0xBC3EC0 + 0x24, 12));
+        Assert.Equal(new byte[0x24], image.Read(0xBC3EC0, 0x24));
+        Assert.Equal(65536 / (2 * Math.PI), BitConverter.ToSingle(StickSkills.Constants(), 0), 2);
     }
 
     [Fact]

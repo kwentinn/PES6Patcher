@@ -321,6 +321,14 @@ internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHa
 /// <param name="Threshold">The immediate of cmp word [esp+0x28],0x32 that sends turns of 70 degrees and more to the fallback path.</param>
 internal sealed record StrideTurnSites(int Gate, int Ten, int IndexTable, int Continue, int Exit, int Threshold);
 
+/// <summary>Step-overs and roulettes on the right stick: the ball push's sites, the ball carrier's id byte, the player array, the human team scores and a state.</summary>
+/// <param name="Push">The ball push (its pad cave goes on to the gesture cave; its state is read and set).</param>
+/// <param name="Carrier">The byte of the ball carrier's id (see <see cref="CarrierTurnSites"/>).</param>
+/// <param name="Players">The player array (0x240 bytes each; see <see cref="SpreadSites"/>).</param>
+/// <param name="HumanScores">The score per team the shot hook learns (32 and up: a human team; see <see cref="ShotSites"/>).</param>
+/// <param name="State">0x38 bytes of .rdata zero padding (see <see cref="StickSkills.StateSize"/>), below the display's flags (End - 0x108).</param>
+internal sealed record StickSkillsSites(BallPushSites Push, int Carrier, int Players, int HumanScores, int State);
+
 internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Advantage, int Given, int FoulX, int FoulZ, int BoxTest);
 
 /// <summary>
@@ -1052,6 +1060,22 @@ internal sealed class ExeLocator
 			|| !image.Sections.Any(s => !s.IsCode && ten >= s.Va && (long)ten + 4 <= (long)s.Va + s.VirtualSize)) return null;
 		if (!image.Matches(indexes, StrideTurnIndexes) || image.ReadInt32(table) != gate || image.ReadInt32(table + 4) != exit || image.ReadInt32(table + 8) != next) return null;
 		return new StrideTurnSites(gate, ten, indexes, next, exit, thresholds[0] + 5);
+	}
+
+	/// <summary>The sites of the step-overs and roulettes on the right stick. Null when the ball push, the carrier byte, the player array or the
+	/// human team scores are not found, or when the state's padding is not zero.</summary>
+	public static StickSkillsSites? LocateStickSkills(byte[] exe)
+	{
+		var push = LocateBallPush(exe);
+		var carrier = LocateCarrierTurn(exe);
+		var spread = LocateSpread(exe);
+		var shot = Locate(exe).Shot;
+		var image = new PeImage(exe);
+		var rdata = image.Named(".rdata");
+		if (push == null || carrier == null || spread == null || shot == null || rdata == null) return null;
+		int state = rdata.End - 0x140;   // below the display's flags (End - 0x108 and - 0x107)
+		if (!image.Matches(state, new byte[StickSkills.StateSize])) return null;
+		return new StickSkillsSites(push, carrier.Carrier, spread.Players, shot.HumanScores, state);
 	}
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)

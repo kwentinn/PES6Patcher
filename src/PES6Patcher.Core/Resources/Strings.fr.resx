@@ -1088,4 +1088,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Log.StrideTurns" xml:space="preserve">
     <value>Virages plus vifs avec le ballon : les virages de 70 à 112° prennent le chemin rapide de la foulée, derrière une porte « image 10 » élargie.</value>
   </data>
+  <data name="Gameplay.StickSkills" xml:space="preserve">
+    <value>Passements de jambes et roulettes au stick droit</value>
+  </data>
+  <data name="Log.StickSkills" xml:space="preserve">
+    <value>Passements et roulettes au stick droit : depuis l'avant du joueur, un balayage vers un côté puis un arrêt fait un passement, un tour complet une roulette ; un coup vers l'avant pousse le ballon au relâchement.</value>
+  </data>
+  <data name="Hook.StickSkills" xml:space="preserve">
+    <value>passements et roulettes au stick droit</value>
+  </data>
+  <data name="Info.StickSkills" xml:space="preserve">
+    <value>Avec la poussée de balle. Le stick droit fait les gestes techniques, comme dans les jeux de foot récents. Partez du stick vers l'avant du joueur (là où il court) : balayez vers un côté puis arrêtez (ou relâchez) pour un passement de jambes, faites un tour complet pour une roulette. Un coup vers l'avant seul, relâché, pousse toujours le ballon devant. Pendant un geste, le jeu ne voit pas le stick droit : dans PES6, un quart de tour suffisait déjà pour une roulette, on ne pouvait donc pas distinguer le passement. Manette 1 seulement ; comme dans le jeu, le passement ne sort presque pas en sprint.</value>
+  </data>
 </root>

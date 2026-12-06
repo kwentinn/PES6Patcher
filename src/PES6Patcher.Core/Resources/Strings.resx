@@ -1088,4 +1088,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Log.StrideTurns" xml:space="preserve">
     <value>Sharper turns with the ball: the turns of 70 to 112 degrees take the quick stride path, behind a wider frame-10 gate.</value>
   </data>
+  <data name="Gameplay.StickSkills" xml:space="preserve">
+    <value>Step-overs and roulettes on the right stick</value>
+  </data>
+  <data name="Log.StickSkills" xml:space="preserve">
+    <value>Step-overs and roulettes on the right stick: from the front of the player, a sweep to a side then a stop is a step-over, a full turn a roulette; a flick to the front pushes the ball on release.</value>
+  </data>
+  <data name="Hook.StickSkills" xml:space="preserve">
+    <value>step-overs and roulettes on the right stick</value>
+  </data>
+  <data name="Info.StickSkills" xml:space="preserve">
+    <value>With the ball push. The right stick does the dribbling moves, as in recent football games. Start with the stick to the front of the player (where he runs): sweep it to a side and stop (or let go) for a step-over, turn it a full circle for a roulette. A flick to the front alone, let go, still pushes the ball ahead. During a move the game does not see the right stick: in PES6 a quarter turn of it was already a roulette, so the step-over could not be told apart. Pad 1 only; the step-over, as in the game, hardly happens in a sprint.</value>
+  </data>
 </root>
