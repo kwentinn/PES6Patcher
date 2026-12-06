@@ -33,10 +33,7 @@ static class PositionsCommand
         using var run = new Sampling();
         run.Start(startDelay, beep: startDelay > 0);
         using var w = LogFile.CreateText(outPath);
-        // lvl/def by team (the team column), line/offside by camp (the camp column), goals by side (home = ids 1-11), match timer
-        // (about 3.35 per game second) and half (0, 1)
-        w.WriteLine("ms,carrier,bx,bz,id,team,slot,state,px,pz,tx,tz,speed,role,mode,facing,run,heading,by" + (patchName != null ? ",patch" : "") +
-                    ",restart,camp,lvl0,lvl1,def0,def1,line0,line1,offside0,offside1,home_goals,away_goals,match_timer,half,zone,anim,aframe");
+        w.WriteLine(Header(patchName != null));
         var all = new byte[PlayerCount * PlayerSize];
         var samples = 0;
         while (run.Running(game, seconds))
@@ -46,41 +43,16 @@ static class PositionsCommand
             // unreadable, as the ball does before a match (null pointer).
             if (game.TryRead(Players, all))
             {
-                var carrier = game.ReadOrZero(Carrier, 1)[0];
-                var (bx, by, bz) = Ball(game);
-                var restart = game.ReadOrZero(RestartState, 1)[0];   // 0 in play, 2 free kick, 6 throw-in, 7 goal / half-time ...
                 // end of the match: restart 7 and the scene counters on 04 0C 01 08, the summary screen (only at the final whistle,
                 // measured 2026-11-29 on a demo; the demo then stays on a black screen)
-                if (stopAtEnd && restart == 7 && game.ReadOrZero(MenuView.SceneCounters, 4) is [4, 0x0C, 1, 8])
+                if (stopAtEnd && IsMatchEnd(game))
                 {
                     Console.WriteLine("the match ended");
                     break;
                 }
                 // A: the patch is off, B: it is on (for an A/B run beside pes6r ab)
                 var phase = patchName == null ? "" : patches!.State(game, patchName) == "applied" ? ",B" : ",A";
-                var lvl = game.ReadOrZero(AttackLevel, 2);
-                var def = game.ReadOrZero(Defending, 2);
-                var line = game.ReadOrZero(LineWords, 4);
-                var offside = game.ReadOrZero(OffsideLines, 8);
-                var shared = $"{lvl[0]},{lvl[1]},{def[0]},{def[1]},{BitConverter.ToInt16(line, 0)},{BitConverter.ToInt16(line, 2)}," +
-                             $"{BitConverter.ToSingle(offside, 0):F0},{BitConverter.ToSingle(offside, 4):F0}";
-                var goals = game.ReadOrZero(Goals, 4);
-                shared += $",{BitConverter.ToInt16(goals, 0)},{BitConverter.ToInt16(goals, 2)}," +
-                          $"{BitConverter.ToInt32(game.ReadOrZero(MatchTimer, 4))},{game.ReadOrZero(MatchHalf, 1)[0]}";
-                for (var i = 0; i < PlayerCount; i++)
-                {
-                    var p = i * PlayerSize;
-                    // the animation the player plays: id (16 bits) and current frame (0x7FFF = finished), -1 when unreadable
-                    var anim = game.ReadOrZero(BitConverter.ToUInt32(all, p + AnimationPointer) + AnimationId, 8);
-                    var animText = BitConverter.ToUInt32(all, p + AnimationPointer) == 0 ? "-1,-1"
-                        : $"{BitConverter.ToUInt16(anim, 0)},{BitConverter.ToInt32(anim, 4)}";
-                    w.WriteLine($"{ms},{carrier},{bx:F0},{bz:F0},{i + 1},{all[p + Team]},{all[p + Slot]},{all[p + State]}," +
-                                $"{BitConverter.ToSingle(all, p + X):F0},{BitConverter.ToSingle(all, p + Z):F0}," +
-                                $"{BitConverter.ToSingle(all, p + TargetX):F0},{BitConverter.ToSingle(all, p + TargetZ):F0}," +
-                                $"{BitConverter.ToInt32(all, p + Speed)},{all[p + Role]},{all[p + PlacementMode]}," +
-                                $"{Degrees(BitConverter.ToUInt16(all, p + Facing))},{Degrees(BitConverter.ToUInt16(all, p + Move))}," +
-                                $"{Degrees(BitConverter.ToUInt16(all, p + Heading))},{by:F0}{phase},{restart},{all[p + Camp]},{shared},{all[p + 0x20D]},{animText}");
-                }
+                WriteSample(game, w, ms, all, phase);
                 if (++samples % 10 == 0) w.Flush();
             }
             run.Pace(every, ms);
@@ -89,5 +61,46 @@ static class PositionsCommand
         if (startDelay > 0) Sampling.End();
         Console.WriteLine($"{samples} samples -> {outPath}");
         return 0;
+    }
+
+    /// <summary>The CSV header (the patch column only for an A/B run). lvl/def by team (the team column), line/offside by camp (the camp
+    /// column), goals by side (home = ids 1-11), match timer (about 3.35 per game second) and half (0, 1).</summary>
+    public static string Header(bool patch) =>
+        "ms,carrier,bx,bz,id,team,slot,state,px,pz,tx,tz,speed,role,mode,facing,run,heading,by" + (patch ? ",patch" : "") +
+        ",restart,camp,lvl0,lvl1,def0,def1,line0,line1,offside0,offside1,home_goals,away_goals,match_timer,half,zone,anim,aframe";
+
+    /// <summary>The end-of-match summary: restart 7 and the scene counters on 04 0C 01 08 (only at the final whistle).</summary>
+    public static bool IsMatchEnd(IGameMemory game) =>
+        game.ReadOrZero(RestartState, 1)[0] == 7 && game.ReadOrZero(MenuView.SceneCounters, 4) is [4, 0x0C, 1, 8];
+
+    /// <summary>Writes one sample (22 lines) from the players already read into <paramref name="all"/>.</summary>
+    public static void WriteSample(IGameMemory game, TextWriter w, long ms, byte[] all, string phase = "")
+    {
+        var carrier = game.ReadOrZero(Carrier, 1)[0];
+        var (bx, by, bz) = Ball(game);
+        var restart = game.ReadOrZero(RestartState, 1)[0];   // 0 in play, 2 free kick, 6 throw-in, 7 goal / half-time ...
+        var lvl = game.ReadOrZero(AttackLevel, 2);
+        var def = game.ReadOrZero(Defending, 2);
+        var line = game.ReadOrZero(LineWords, 4);
+        var offside = game.ReadOrZero(OffsideLines, 8);
+        var shared = $"{lvl[0]},{lvl[1]},{def[0]},{def[1]},{BitConverter.ToInt16(line, 0)},{BitConverter.ToInt16(line, 2)}," +
+                     $"{BitConverter.ToSingle(offside, 0):F0},{BitConverter.ToSingle(offside, 4):F0}";
+        var goals = game.ReadOrZero(Goals, 4);
+        shared += $",{BitConverter.ToInt16(goals, 0)},{BitConverter.ToInt16(goals, 2)}," +
+                  $"{BitConverter.ToInt32(game.ReadOrZero(MatchTimer, 4))},{game.ReadOrZero(MatchHalf, 1)[0]}";
+        for (var i = 0; i < PlayerCount; i++)
+        {
+            var p = i * PlayerSize;
+            // the animation the player plays: id (16 bits) and current frame (0x7FFF = finished), -1 when unreadable
+            var anim = game.ReadOrZero(BitConverter.ToUInt32(all, p + AnimationPointer) + AnimationId, 8);
+            var animText = BitConverter.ToUInt32(all, p + AnimationPointer) == 0 ? "-1,-1"
+                : $"{BitConverter.ToUInt16(anim, 0)},{BitConverter.ToInt32(anim, 4)}";
+            w.WriteLine($"{ms},{carrier},{bx:F0},{bz:F0},{i + 1},{all[p + Team]},{all[p + Slot]},{all[p + State]}," +
+                        $"{BitConverter.ToSingle(all, p + X):F0},{BitConverter.ToSingle(all, p + Z):F0}," +
+                        $"{BitConverter.ToSingle(all, p + TargetX):F0},{BitConverter.ToSingle(all, p + TargetZ):F0}," +
+                        $"{BitConverter.ToInt32(all, p + Speed)},{all[p + Role]},{all[p + PlacementMode]}," +
+                        $"{Degrees(BitConverter.ToUInt16(all, p + Facing))},{Degrees(BitConverter.ToUInt16(all, p + Move))}," +
+                        $"{Degrees(BitConverter.ToUInt16(all, p + Heading))},{by:F0}{phase},{restart},{all[p + Camp]},{shared},{all[p + 0x20D]},{animText}");
+        }
     }
 }

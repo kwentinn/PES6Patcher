@@ -45,6 +45,11 @@ static class GameLayout
     // Offsets in the ball (from the pointer): position floats at +0x10, speed int32 at +0x50, direction (angle) at +0x58.
     public const int BallPosition = 0x10, BallSpeed = 0x50, BallDirection = 0x58;
 
+    /// <summary>The players' stats of the match, by (team x 32 + slot) x 0x348 (team and slot as the player's +0x12 and +0x11): +0x0 bit 0
+    /// strong foot, +0x2 to +0x19 one stat per byte (7 bits) in the order of the player screen, +0x2C a second copy that the match lowers
+    /// (fatigue), +0xE0 the name (UTF-8, ends with 0). An empty slot reads "Non inscrit" (in French).</summary>
+    public const uint SquadStats = 0x3BCF5A8;
+    public const int SquadStatsSize = 0x348, SquadStatsName = 0xE0, SquadSlots = 32;
     /// <summary>Controller 1: stick angle (16-bit), then its magnitude (byte, 0 = at rest).</summary>
     public const uint Pad = 0x1016680;
 

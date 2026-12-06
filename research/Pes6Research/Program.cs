@@ -14,6 +14,7 @@ var commands = new Dictionary<string, (Func<Options, string, int> Run, string[] 
     ["patch"] = (PatchCommand.Run, PatchCommand.Switches, PatchCommand.Usage),
     ["players"] = (PlayersCommand.Run, [], PlayersCommand.Usage),
     ["positions"] = (PositionsCommand.Run, [], PositionsCommand.Usage),
+    ["record"] = (RecordCommand.Run, [], RecordCommand.Usage),
     ["placement"] = (PlacementCommand.Run, [], PlacementCommand.Usage),
     ["key"] = (KeyCommand.Run, [], KeyCommand.Usage),
     ["circle"] = (CircleCommand.Run, ["Reverse"], CircleCommand.Usage),
