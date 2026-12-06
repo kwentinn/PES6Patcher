@@ -9,17 +9,22 @@ namespace PES6Patcher.Core.Patching;
 /// attack the forwards wait outside the box (in CPU matches 1.3 to 2.3 team-mates in the box when the ball comes in from a wing, against 3.3 to
 /// 3.5 in real matches). The function setting a player's place (player, x, z; 0x4C9DC0 in the reference build) jumps to a cave first: for a player
 /// of role 24 and up (forwards, attacking and wide midfielders) placing himself (state 7), not on a run behind the line (mode 0x0F), in play, whose
-/// team has the ball, when the ball is in the final third (more than 4480 into the half he attacks) and wide of the box (|z| over 5161), his place
+/// team has the ball with a strategy of 2 (normal) or more, when the ball is in the final third (more than 4480 into the half he attacks) and wide of the box (|z| over 5161), his place
 /// becomes his post: x = the further of the offside line and the ball (the passer gives the line when he is past the defenders), 256 short of it,
 /// at most 12032 (the 6-yard line) for a player on the ball's side, who takes the near post, or 11264 for the others, who take the far post;
 /// z = 1000 on that side. Then the call goes on to what the function's start went to (the original start, or the Spread option's cave).
 /// Validated on 2026-12-05 (research/patches.json: box-rush-am): a match played by the user (1.94 team-mates in the box when the ball came in from
 /// his wing, about 1.0 without; "3 players in the box for a cross") and a CPU A/B (1.94 -> 2.36), with more counters conceded to watch.
+/// The strategy test (research/patches.json: box-rush-level, 2026-12-06), asked by the user so that a defensive team keeps its forwards back:
+/// with the lowest level forced to 5 no player went to a post in 150 s of a CPU match, at 0 64 did.
 /// </remarks>
 internal static class BoxRush
 {
 	/// <summary>The lowest role that rushes: the forwards and the attacking and wide midfielders (the code's forward bound).</summary>
 	public const byte Role = 0x18;
+
+	/// <summary>The lowest team strategy (0 defensive to 4 offensive, 2 normal) at which the players rush: none for a defensive team.</summary>
+	public const byte MinLevel = 2;
 
 	/// <summary>The ball must be this far into the half the player attacks (the final third, 17.5 m from halfway at 256 units a metre).</summary>
 	public const int FinalThird = 4480;
@@ -59,6 +64,8 @@ internal static class BoxRush
 			code.Bytes(0x0F, 0xB6, 0x46, 0x12);                                             // movzx eax, byte [esi+0x12]   (his team)
 			code.Bytes([0x80, 0xB8], sites.OtherSideHasBall).Bytes(0x00);                   // cmp byte [eax+other side has the ball], 0
 			code.JumpNear(0x85, "done");                                                    // jne .done
+			code.Bytes([0x80, 0xB8], sites.AttackLevel).Bytes(MinLevel);                    // cmp byte [eax+team strategy], lowest level
+			code.JumpNear(0x82, "done");                                                    // jb .done   (a defensive strategy)
 			code.Bytes([0x8B, 0x0D], sites.Ball);                                           // mov ecx, [ball]
 			code.Bytes(0x85, 0xC9);                                                         // test ecx, ecx
 			code.JumpNear(0x84, "done");                                                    // je .done

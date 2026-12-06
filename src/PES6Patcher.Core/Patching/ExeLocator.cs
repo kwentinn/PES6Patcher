@@ -309,7 +309,8 @@ internal sealed record GroundPassLiftSites(int Call, int Direction, int Back);
 /// <param name="OtherSideHasBall">The byte per team that is 0 while that team has the ball (see <see cref="OffBallPaceSites"/>).</param>
 /// <param name="Ball">The pointer to the ball (x +0x10, height +0x14, growing downwards, z +0x18).</param>
 /// <param name="OffsideLine">The offside line of each camp, a float per camp (the last defender), indexed by the player's camp (+0x13).</param>
-internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHasBall, int Ball, int OffsideLine);
+/// <param name="AttackLevel">The team strategy, a byte per team (0 defensive to 4 offensive, 2 normal), indexed by the player's team (+0x12).</param>
+internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHasBall, int Ball, int OffsideLine, int AttackLevel);
 
 internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Advantage, int Given, int FoulX, int FoulZ, int BoxTest);
 
@@ -995,7 +996,10 @@ internal sealed class ExeLocator
 	/// <summary>movzx edx,byte [esi+0x13] ; fld [base target direction] ; fmul [1024] ; xor edx,1 ; push esi ; fsubr dword [edx*4+offside line] (the mode 0x20 routine, 0x617C3A in the reference build).</summary>
 	private const string BoxRushOffsideLine = "0F B6 56 13 D9 05 ?? ?? ?? ?? D8 0D ?? ?? ?? ?? 83 F2 01 56 D8 2C 95 ?? ?? ?? ??";
 
-	/// <summary>The sites of the box rush. Null when one of them is not found exactly once, or when the offside line is not in a data section.</summary>
+	/// <summary>movzx eax,byte [ebp+0x12] ; movzx edx,byte [eax+attack level] ; movzx ecx,byte [ebp+0x13] ; mov eax,4 ; sub eax,edx (the defensive line's height by the team strategy, 0x5E1F4F in the reference build).</summary>
+	private const string BoxRushAttackLevel = "0F B6 45 12 0F B6 90 ?? ?? ?? ?? 0F B6 4D 13 B8 04 00 00 00 2B C2";
+
+	/// <summary>The sites of the box rush. Null when one of them is not found exactly once, or when the offside line or the strategy is not in a data section.</summary>
 	public static BoxRushSites? LocateBoxRush(byte[] exe)
 	{
 		var pace = LocateOffBallPace(exe);
@@ -1007,7 +1011,11 @@ internal sealed class ExeLocator
 		if (hits.Count != 1) return null;
 		int line = image.ReadInt32(hits[0] + 23);
 		if (!image.Sections.Any(s => !s.IsCode && line >= s.Va && (long)line + 8 <= (long)s.Va + s.VirtualSize)) return null;
-		return new BoxRushSites(spread.Entry, pace.RestartState, pace.OtherSideHasBall, pace.Ball, line);
+		var levels = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(BoxRushAttackLevel).FindAll(image, s)).ToList();
+		if (levels.Count != 1) return null;
+		int level = image.ReadInt32(levels[0] + 7);
+		if (!image.Sections.Any(s => !s.IsCode && level >= s.Va && (long)level + 2 <= (long)s.Va + s.VirtualSize)) return null;
+		return new BoxRushSites(spread.Entry, pace.RestartState, pace.OtherSideHasBall, pace.Ball, line, level);
 	}
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)

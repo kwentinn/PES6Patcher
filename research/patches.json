@@ -1,4 +1,19 @@
 {
+  "box-rush-level": {
+    "about": "PROTOTYPE 2026-12-06: box-rush-am gated by the team's strategy: after the possession test, cmp byte [team+0x3BE0A6E] (attack level 0 defensive .. 4 offensive), 2; jb done - no box rush at levels 0 and 1. For the exe applied with the patcher's BoxRush + Spread (hook E9 8B 82 F4 FF -> its cave 0x412050); the tail jumps to the Spread cave 0x404780. RESULT 2026-12-06: the gate works: threshold byte 0x5E2A4A forced to 5 (always cut) -> 0 post placements (hits 0x5E2AE8) in 150 s of Spain - Brazil CPU, forced to 0 -> 64. The game reads the level the same way (movzx eax,[player+0x12]; movzx edx,[eax+0x3BE0A6E] at 0x5E1F4F). User match 3-0 played with it (levels 1 and 4 used): positions logs too short at levels 0-1 to show a difference (forwards with a post target 4-10 %, noisy).",
+    "bytes": [
+      {
+        "address": "0x5E2A00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 8B 74 24 24 80 7E 16 07 0F 85 F7 00 00 00 80 7E 10 18 0F 82 ED 00 00 00 80 BE DD 01 00 00 0F 0F 84 E0 00 00 00 80 3D A4 0A BE 03 00 0F 85 D3 00 00 00 0F B6 46 12 80 B8 E7 09 BE 03 00 0F 85 C2 00 00 00 80 B8 6E 0A BE 03 02 0F 82 B5 00 00 00 8B 0D 94 CE BC 00 85 C9 0F 84 A7 00 00 00 83 EC 10 D9 41 10 DE 4E 14 DB 1C 24 D9 41 18 DB 5C 24 04 0F B6 46 13 35 01 00 00 00 D9 04 85 10 0A BE 03 DE 4E 14 DB 5C 24 08 8B 04 24 3D 80 11 00 00 7E 70 8B 54 24 04 85 D2 79 02 F7 DA 81 FA 29 14 00 00 7E 5E 8B 5C 24 08 39 C3 7D 02 89 C3 81 EB 00 01 00 00 D9 86 E8 00 00 00 DB 5C 24 0C 8B 54 24 04 BF E8 03 00 00 85 D2 79 02 F7 DF B9 00 2F 00 00 8B 44 24 0C 31 D0 79 07 F7 DF B9 00 2C 00 00 39 CB 7E 02 89 CB 89 5C 24 0C DB 44 24 0C DE 4E 14 D9 5C 24 38 89 7C 24 0C DB 44 24 0C D9 5C 24 3C 83 C4 10 61 E9 74 1C E2 FF"
+      },
+      {
+        "address": "0x4C9DC0",
+        "original": "E9 8B 82 F4 FF",
+        "patched": "E9 3B 8C 11 00"
+      }
+    ]
+  },
   "box-rush-am": {
     "about": "RESULT: user's match (3-1, his feel: better, 3 players in the box for one cross; 1.94 team-mates in the box at the ball's entry from a wing, 17 entries). CPU A/B 2026-12-05 (4 demos, ab -Phase 40 -Cycles 4): ball on a wing of the final third, team-mates in the box 0.87 -> 0.96; at the entry from a wing 1.94 -> 2.36 (18 and 14 entries); counters (scripts/counters.py: ball lost in the opponents' final third, then in the losers' own box within 12 s) 1/27 -> 6/19 (all box-rush variants pooled: 12 % -> 21 %), to watch. 2026-12-05, box-rush with the attacking and wide midfielders too: same cave and hook as box-rush (do not apply both), only the role test byte at 0x5E2A12 goes from 0x21 (strikers, roles 33+) to 0x18 (roles 24+, the code's forward bound, as in pace-box-forwards). Asked by the user after his match with box-rush (one striker in his formation; he saw the striker and Zidane, role 26, in the box once). Already applied box-rush in a running game: code -Address 0x5E2A12 -Hex 18 does the same.",
     "bytes": [
