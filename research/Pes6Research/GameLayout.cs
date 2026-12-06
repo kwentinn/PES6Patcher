@@ -42,14 +42,27 @@ static class GameLayout
     // Offsets in the animation a player's +0x04 points to.
     public const int AnimationId = 0x30, AnimationFrame = 0x34;
 
-    // Offsets in the ball (from the pointer): position floats at +0x10, speed int32 at +0x50, direction (angle) at +0x58.
-    public const int BallPosition = 0x10, BallSpeed = 0x50, BallDirection = 0x58;
+    // Offsets in the ball (from the pointer): position floats at +0x10, vertical speed float at +0x30, speed int32 at +0x50,
+    // direction (angle) at +0x58.
+    public const int BallPosition = 0x10, BallVerticalSpeed = 0x30, BallSpeed = 0x50, BallDirection = 0x58;
 
     /// <summary>The players' stats of the match, by (team x 32 + slot) x 0x348 (team and slot as the player's +0x12 and +0x11): +0x0 bit 0
     /// strong foot, +0x2 to +0x19 one stat per byte (7 bits) in the order of the player screen, +0x2C a second copy that the match lowers
     /// (fatigue), +0xE0 the name (UTF-8, ends with 0). An empty slot reads "Non inscrit" (in French).</summary>
     public const uint SquadStats = 0x3BCF5A8;
-    public const int SquadStatsSize = 0x348, SquadStatsName = 0xE0, SquadSlots = 32;
+    public const int SquadStatsSize = 0x348, SquadStatsName = 0xE0, SquadSlots = 32, SquadStatsCurrent = 0x2C;
+    /// <summary>Three ints of a squad slot that move during the match (seen 2026-12-06 over 40 s): +0x70 goes down for the 22 on the pitch
+    /// (likely the stamina left), +0x74 not known (a few players), +0x78 the sprint gauge.</summary>
+    public const int SquadEnergy = 0x70;
+
+    /// <summary>Byte per team: substitutions made in the match (0x3BE0A79 the second team).</summary>
+    public const uint Substitutions = 0x3BE0A78;
+
+    /// <summary>The raw controllers the game reads (0x8B7D10), 0x58 bytes each: word of buttons, active at 0 (0xFFFF at rest), then 4 raw
+    /// axes (0-255, centre 0x80), then a pressure per button. The keyboard lands in the first one too (seen 2026-12-06: arrows and keys
+    /// as button bits, the axes stay at 0x80).</summary>
+    public const uint RawPads = 0x3A5C390;
+    public const int RawPadSize = 0x58, RawPadCount = 4, RawPadRead = 0x10;
     /// <summary>Controller 1: stick angle (16-bit), then its magnitude (byte, 0 = at rest).</summary>
     public const uint Pad = 0x1016680;
 

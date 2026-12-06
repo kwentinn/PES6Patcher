@@ -10,7 +10,9 @@ namespace Pes6Research;
 /// Records every match played while it runs, one zip per match (a single file to send), without being told when a match starts:
 /// positions.csv (the same CSV as <c>positions</c>), match.txt with what produced the match (date, SHA-256 of the exe, the patcher's
 /// options from PES6.exe.patcher.ini) and the moments marked with F9 during the match, and players.csv with the two squads as the
-/// match has them (names and stats: many players use patches that change the players). The files are written into a folder of
+/// match has them (names and stats: many players use patches that change the players), and from <see cref="MatchTracker"/>:
+/// inputs.csv (the controllers and the keyboard, read about every 16 ms), events.csv (goals, restarts, substitutions, fouls, cards)
+/// and stats.csv (the stats the match lowers, at each change). The files are written into a folder of
 /// the match's name, zipped and removed when the match is closed: a recording killed halfway leaves the folder, still readable.
 /// Read-only, no debugger: it can be stopped any time (Ctrl+C, or closing the game ends it).
 /// A match is recorded while the match timer moves; a file is closed at the end-of-match summary, or when the timer goes back
@@ -21,14 +23,10 @@ static class RecordCommand
 {
     public const string Usage = "record [-Folder research/logs/matches] [-Every 100] [-Seconds 0]\n" +
                                 "                                                 records every match into its own zip: positions.csv, players.csv (both squads: name, stats),\n" +
+                                "                                                 inputs.csv (pads, keyboard), events.csv, stats.csv (stats lowered during the match),\n" +
                                 "                                                 match.txt (date, exe SHA-256, the patcher's options, the moments marked with F9, beep)";
 
-    /// <summary>The columns of the squads file after team, slot, name, foot: the stats at +0x2 to +0x19, in the order of the player screen.</summary>
-    static readonly string[] StatNames = ["attack", "defence", "balance", "stamina", "top_speed", "acceleration", "response", "agility",
-        "dribble_accuracy", "dribble_speed", "short_pass_accuracy", "short_pass_speed", "long_pass_accuracy", "long_pass_speed",
-        "shot_accuracy", "shot_power", "shot_technique", "free_kick_accuracy", "curve", "heading", "jump", "stat_17", "technique", "aggression"];
-
-    const int VkF9 = 0x78;
+    const int VkF9 = 0x78, InputEvery = 10;
 
     public static int Run(Options o, string processName)
     {
@@ -50,11 +48,28 @@ static class RecordCommand
         long lastMove = long.MinValue / 2;
         bool f9Was = false;
         var matches = 0;
+        long nextSample = 0;
+        // F9, only with the game in front: a mark at this moment (and its match time), confirmed by a beep
+        void F9(long ms)
+        {
+            var f9 = (GetAsyncKeyState(VkF9) & 0x8000) != 0;
+            if (f9 && !f9Was && match != null && GetForegroundWindow() == game.MainWindow)
+            {
+                match.Mark(ms, BitConverter.ToInt32(game.ReadOrZero(MatchTimer, 4)), game.ReadOrZero(MatchHalf, 1)[0]);
+                Sampling.Beep(1500, 120);
+            }
+            f9Was = f9;
+        }
         try
         {
             while (run.Running(game, seconds > 0 ? seconds : double.MaxValue))
             {
                 var ms = run.Clock.ElapsedMilliseconds;
+                // the inputs at every pass (about every 16 ms: a short press is not missed), the rest every -Every ms
+                if (match != null) match.Tracker.Inputs(game, ms - match.StartMs, match.Inputs);
+                F9(ms);
+                if (ms < nextSample) { run.Pace(InputEvery, ms); continue; }
+                nextSample = ms + every;
                 var timer = BitConverter.ToInt32(game.ReadOrZero(MatchTimer, 4));
                 var inMatch = BallAddress(game) != 0 && game.TryRead(Players, all);
                 if (match != null && (PositionsCommand.IsMatchEnd(game) || (timer < lastTimer - 30 && timer < 200)))
@@ -74,17 +89,10 @@ static class RecordCommand
                 if (match != null && inMatch && ms - lastMove <= 2000)
                 {
                     PositionsCommand.WriteSample(game, match.Csv, ms - match.StartMs, all);
-                    if (++match.Samples % 10 == 0) match.Csv.Flush();
+                    match.Tracker.Sample(game, ms - match.StartMs, all, match.Events, match.Stats);
+                    if (++match.Samples % 10 == 0) match.Flush();
                 }
-                // F9, only with the game in front: a mark at this moment (and its match time), confirmed by a beep
-                var f9 = (GetAsyncKeyState(VkF9) & 0x8000) != 0;
-                if (f9 && !f9Was && match != null && GetForegroundWindow() == game.MainWindow)
-                {
-                    match.Mark(ms, timer, game.ReadOrZero(MatchHalf, 1)[0]);
-                    Sampling.Beep(1500, 120);
-                }
-                f9Was = f9;
-                run.Pace(every, ms);
+                run.Pace(InputEvery, ms);
             }
         }
         finally { match?.Close(run.Clock.ElapsedMilliseconds, game.HasExited ? "the game closed" : "the recording stopped"); }
@@ -92,11 +100,13 @@ static class RecordCommand
         return 0;
     }
 
-    /// <summary>One match being recorded: its folder (positions.csv, players.csv, match.txt), zipped when it is closed.</summary>
+    /// <summary>One match being recorded: its folder (positions.csv, players.csv, inputs.csv, events.csv, stats.csv, match.txt), zipped
+    /// when it is closed.</summary>
     sealed class Match
     {
         public readonly string ZipPath;
-        public readonly StreamWriter Csv;
+        public readonly StreamWriter Csv, Inputs, Events, Stats;
+        public readonly MatchTracker Tracker = new();
         readonly string dir;
         public readonly long StartMs;
         public int Samples;
@@ -112,9 +122,16 @@ static class RecordCommand
             Csv = new StreamWriter(Path.Combine(dir, "positions.csv"));
             Csv.WriteLine(PositionsCommand.Header(false));
             using (var squads = new StreamWriter(Path.Combine(dir, "players.csv"))) WriteSquads(game, squads);
+            Inputs = new StreamWriter(Path.Combine(dir, "inputs.csv"));
+            Inputs.WriteLine(MatchTracker.InputsHeader);
+            Events = new StreamWriter(Path.Combine(dir, "events.csv"));
+            Events.WriteLine(MatchTracker.EventsHeader);
+            Stats = new StreamWriter(Path.Combine(dir, "stats.csv"));
+            Stats.WriteLine(MatchTracker.StatsHeader);
             info = new StreamWriter(Path.Combine(dir, "match.txt"));
-            info.WriteLine("# PES6 match recording, format 2: positions.csv has 22 lines per sample (positions columns, ms from the start of the match), " +
-                           "players.csv both squads (team and slot as in positions.csv)");
+            info.WriteLine("# PES6 match recording, format 3: positions.csv has 22 lines per sample (positions columns, ms from the start of the match), " +
+                           "players.csv both squads (team and slot as in positions.csv), inputs.csv the raw controllers at each change, " +
+                           "events.csv the match events, stats.csv the stats lowered by the match at each change");
             info.WriteLine($"started={DateTime.Now:yyyy-MM-dd HH:mm:ss}");
             if (exe != null && File.Exists(exe))
             {
@@ -139,11 +156,13 @@ static class RecordCommand
             Console.WriteLine($"  mark {marks} at {(ms - StartMs) / 1000.0:F1} s");
         }
 
+        public void Flush() { Csv.Flush(); Inputs.Flush(); Events.Flush(); Stats.Flush(); }
+
         public void Close(long ms, string why)
         {
             info.WriteLine($"ended={DateTime.Now:yyyy-MM-dd HH:mm:ss} ({why}), {Samples} samples, {marks} marks, {(ms - StartMs) / 1000} s");
             info.Dispose();
-            Csv.Dispose();
+            Csv.Dispose(); Inputs.Dispose(); Events.Dispose(); Stats.Dispose();
             Console.WriteLine($"  {why}: {Samples} samples, {marks} marks");
             try
             {
@@ -159,14 +178,13 @@ static class RecordCommand
     /// (bit 0 of +0x0), the 24 stats, and the first 0x2C bytes in hex (what is not decoded yet: weak foot, position, form...).</summary>
     public static void WriteSquads(IGameMemory game, TextWriter w)
     {
-        w.WriteLine("team,slot,name,foot," + string.Join(",", StatNames) + ",raw");
+        w.WriteLine("team,slot,name,foot," + string.Join(",", MatchTracker.StatNames) + ",raw");
         for (var team = 0; team < 2; team++)
             for (var slot = 0; slot < SquadSlots; slot++)
             {
                 var r = game.ReadOrZero(SquadStats + (uint)((team * SquadSlots + slot) * SquadStatsSize), SquadStatsSize);
                 var name = System.Text.Encoding.UTF8.GetString(r, SquadStatsName, 0x40).Split('\0')[0];
-                var stats = string.Join(",", Enumerable.Range(2, StatNames.Length).Select(i => r[i] & 0x7F));
-                w.WriteLine($"{team},{slot},\"{name.Replace("\"", "\"\"")}\",{r[0] & 1},{stats},{Convert.ToHexString(r, 0, 0x2C)}");
+                w.WriteLine($"{team},{slot},{MatchTracker.Quote(name)},{r[0] & 1},{MatchTracker.StatsColumns(r, 0)},{Convert.ToHexString(r, 0, 0x2C)}");
             }
     }
 
