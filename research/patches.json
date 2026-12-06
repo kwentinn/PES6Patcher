@@ -656,6 +656,41 @@
       { "address": "0x4E30F2", "original": "84 03 00 00", "patched": "E8 03 00 00" }
     ]
   },
+  "stride-turn-gate": {
+    "about": "2026-12-06, #74, read in Ghidra, not tried in game. In the running state the human carrier's stride function 0x4DCBB0 is called every frame and starts a new stride (new touch direction) as soon as the stick is more than 0xE (20 deg) off the run +0x2C (0x4DCEEC). But during animations 0x3D, 0x3E, 0x41 (61, 62, 65; jump table 0x4E2818/0x4E2824) a turn of 0x30 (67 deg) or less waits until the animation frame +0x38 passes 10.0 (float 0xB8ADFC, 153 users, not touched): cmp word [esp+28h],30h / jbe exit at 0x4DD229. Trial: 30h -> 00h, so any turn of more than 0 can restart the stride before frame 10.",
+    "bytes": [
+      { "address": "0x4DD22E", "original": "30", "patched": "00" }
+    ]
+  },
+  "stride-turn-band": {
+    "about": "2026-12-06, #74, Ghidra (decompile of the body with -At 4DCBCB), not tried in game. In 0x4DCBB0, a turn of 0x32-0x4F (70-111 deg) between the stick and the facing skips the normal stride block (anims 0x3D/0x3E/0x3F/0x41/0x43/0x305, the same as the fast 30-67 deg turns) and goes to a stricter fallback at 0x4E1467: no new stride while the run +0x28 is more than 0x27 (55 deg) off the facing, then a turn stride 0x4A/0x4C for a human. Measured 2026-12-06: 67-112 deg turns take 0.4-1.2 s against 0.25 s below and above, the run first swinging away from the stick. Trial: cmp word [esp+28h],32h / jae 0x4E1467 at 0x4DFD85 -> 50h, so turns up to 112 deg use the normal block.",
+    "bytes": [
+      { "address": "0x4DFD8A", "original": "32", "patched": "50" }
+    ]
+  },
+  "stride-turn-band2": {
+    "about": "2026-12-06, #74. stride-turn-band (0x4DFD8A 32h -> 50h: turns of 70-112 deg take the normal stride block) plus a fix for the bug the user found with it (a stuck hook animation): the hook of that block (anims 0x2E6/0x2E7, which force the facing to stick +-45 deg) stays for turns under 0x32 as in the game. Its speed gate cmp dword [esi+1Ch],1400h / jge 0x4E017F (no hook) at 0x4DFDF7 becomes a jump to a cave in CC padding at 0x4E8C80: same speed gate, then cmp word [esp+28h],32h / jae 0x4E017F, then back to 0x4DFE04. ESP at 0x4DFDF7 equals ESP at 0x4DFD85 (pushes balanced), so [esp+28h] is still the stick-facing turn.",
+    "bytes": [
+      { "address": "0x4DFD8A", "original": "32", "patched": "50" },
+      { "address": "0x4E8C80", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "81 7E 1C 00 14 00 00 0F 8D F2 74 FF FF 66 83 7C 24 28 32 0F 83 E6 74 FF FF E9 66 71 FF FF" },
+      { "address": "0x4DFDF7", "original": "81 7E 1C 00 14 00 00 0F 8D 7B 03 00 00", "patched": "E9 84 8E 00 00 90 90 90 90 90 90 90 90" }
+    ]
+  },
+  "stride-turn-band3": {
+    "about": "2026-12-06, #74. stride-turn-band (0x4DFD8A 32h -> 50h) froze the carrier (user: 'joueur fige'): memlog showed anims 65/66 held at frame 0.0 for 0.35-0.9 s, i.e. 0x4DCBB0 restarting the stride every frame for 70-112 deg turns, which the frame-10 gate (0x4DD219, only anims 0x3D/0x3E/0x41 and turns <= 0x30) does not cover. Here: same 32h -> 50h; jump table 0x4E2824 sends anims 0x3D-0x44 to the gate (02 -> 00, 0x45/0x46 unchanged); the gate start 0x4DD219 jumps to a cave at 0x4E8CC0: frame > 10.0 -> go on (0x4DD235); else turn 0x32-0x4F -> exit 0x4DF279 (no new stride, all anims 0x3D-0x44); turn < 0x32 -> the game's own gate (exit if <= 0x30 for anims 0x3D/0x3E/0x41 only). The hook cave of stride-turn-band2 is not included.",
+    "bytes": [
+      { "address": "0x4DFD8A", "original": "32", "patched": "50" },
+      { "address": "0x4E2824", "original": "00 00 02 02 00 02 02 02 01 01", "patched": "00 00 00 00 00 00 00 00 01 01" },
+      { "address": "0x4E8CC0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "D9 42 38 D8 1D FC AD B8 00 DF E0 F6 C4 41 0F 84 61 45 FF FF 66 83 7C 24 28 32 73 28 0F B7 42 30 83 F8 3D 74 0E 83 F8 3E 74 09 83 F8 41 0F 85 42 45 FF FF 66 83 7C 24 28 30 0F 86 7A 65 FF FF E9 31 45 FF FF 66 83 7C 24 28 50 0F 82 69 65 FF FF E9 20 45 FF FF" },
+      { "address": "0x4DD219", "original": "D9 42 38 D8 1D", "patched": "E9 A2 BA 00 00" }
+    ]
+  },
+  "stride-turn-anims": {
+    "about": "2026-12-06, #74, read in Ghidra, not tried in game, riskier: what animations 0x45/0x46 (69, 70) are is unknown. In 0x4DCBB0, during them no new stride can start at all (jump-table index 1 -> exit 0x4DF279). Trial: index 1 -> 2 (go on to the usual checks at 0x4DD235, as for 0x3F, 0x40, 0x42-0x44).",
+    "bytes": [
+      { "address": "0x4E282C", "original": "01 01", "patched": "02 02" }
+    ]
+  },
   "carrier-turn-game": {
     "about": "2026-12-01, #58. Puts the carrier turn step back to the game's 1.4 degrees (0x100 per frame) in the running game when the installed exe has the patcher's CarrierTurn at 22 degrees (0xFA5): push 100h at 0x4C2088 and add ecx,100h at 0x4C25C9. To tell whether the player steps on the ball (Messi turning on the spot with close dribbling at 125 %) because the carrier follows the ball too fast, or because of the shortened touches alone. Original bytes here are the installed exe's, not the game's.",
     "bytes": [
