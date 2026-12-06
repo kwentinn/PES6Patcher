@@ -312,6 +312,15 @@ internal sealed record GroundPassLiftSites(int Call, int Direction, int Back);
 /// <param name="AttackLevel">The team strategy, a byte per team (0 defensive to 4 offensive, 2 normal), indexed by the player's team (+0x12).</param>
 internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHasBall, int Ball, int OffsideLine, int AttackLevel);
 
+/// <summary>The stride turns: the frame-10 gate of the carrier's dribbling stride and the turn threshold of its fallback path.</summary>
+/// <param name="Gate">The gate start (fld dword [edx+0x38] ; fcomp [10.0], 5 bytes replaced): the anim's frame against 10.</param>
+/// <param name="Ten">The float 10.0 the gate compares the frame with.</param>
+/// <param name="IndexTable">The jump-table index bytes of anims 0x3D-0x46 (0 = the gate, 1 = no new stride, 2 = go on).</param>
+/// <param name="Continue">Where the gate goes on to the stride's usual checks.</param>
+/// <param name="Exit">Where the stride function returns 0 (no new stride).</param>
+/// <param name="Threshold">The immediate of cmp word [esp+0x28],0x32 that sends turns of 70 degrees and more to the fallback path.</param>
+internal sealed record StrideTurnSites(int Gate, int Ten, int IndexTable, int Continue, int Exit, int Threshold);
+
 internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Advantage, int Given, int FoulX, int FoulZ, int BoxTest);
 
 /// <summary>
@@ -1016,6 +1025,33 @@ internal sealed class ExeLocator
 		int level = image.ReadInt32(levels[0] + 7);
 		if (!image.Sections.Any(s => !s.IsCode && level >= s.Va && (long)level + 2 <= (long)s.Va + s.VirtualSize)) return null;
 		return new BoxRushSites(spread.Entry, pace.RestartState, pace.OtherSideHasBall, pace.Ball, line, level);
+	}
+
+	/// <summary>The stride's anim dispatch and its frame-10 gate (0x4DD1FC in the reference build): mov edx,[esi+4] ; movzx eax,word [edx+0x30] ; add eax,-0x3D ;
+	/// cmp eax,9 ; ja ; movzx eax,byte [eax+index table] ; jmp [eax*4+jump table] ; fld dword [edx+0x38] ; fcomp [10.0] ; fnstsw ax ; test ah,0x41 ;
+	/// jz +12 ; cmp word [esp+0x28],0x30 ; jbe exit.</summary>
+	private const string StrideTurnGate = "8B 56 04 0F B7 42 30 83 C0 C3 83 F8 09 77 ?? 0F B6 80 ?? ?? ?? ?? FF 24 85 ?? ?? ?? ?? D9 42 38 D8 1D ?? ?? ?? ?? DF E0 F6 C4 41 74 0C 66 83 7C 24 28 30 0F 86";
+
+	/// <summary>cmp word [esp+0x28],0x32 ; jae (the fallback path of the turns of 70 degrees and more, 0x4DFD85 in the reference build).</summary>
+	private const string StrideTurnThreshold = "66 83 7C 24 28 32 0F 83";
+
+	/// <summary>The index bytes of anims 0x3D-0x46 in the game: 0x3D, 0x3E and 0x41 through the gate, 0x45 and 0x46 no new stride, the others go on.</summary>
+	internal static readonly byte[] StrideTurnIndexes = [0, 0, 2, 2, 0, 2, 2, 2, 1, 1];
+
+	/// <summary>The sites of the stride turns. Null when a site is not found exactly once, or when the jump table, its index bytes or the jumps disagree with them.</summary>
+	public static StrideTurnSites? LocateStrideTurns(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var gates = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(StrideTurnGate).FindAll(image, s)).ToList();
+		var thresholds = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(StrideTurnThreshold).FindAll(image, s)).ToList();
+		if (gates.Count != 1 || thresholds.Count != 1) return null;
+		int gate = gates[0] + 0x1D, indexes = image.ReadInt32(gates[0] + 0x12), table = image.ReadInt32(gates[0] + 0x19), ten = image.ReadInt32(gate + 5);
+		int next = gate + 0x1C, exit = gate + 0x1C + image.ReadInt32(gate + 0x18);
+		if (!image.Sections.Any(s => s.IsCode && indexes >= s.Va && (long)indexes + 10 <= (long)s.Va + s.VirtualSize)
+			|| !image.Sections.Any(s => s.IsCode && table >= s.Va && (long)table + 12 <= (long)s.Va + s.VirtualSize)
+			|| !image.Sections.Any(s => !s.IsCode && ten >= s.Va && (long)ten + 4 <= (long)s.Va + s.VirtualSize)) return null;
+		if (!image.Matches(indexes, StrideTurnIndexes) || image.ReadInt32(table) != gate || image.ReadInt32(table + 4) != exit || image.ReadInt32(table + 8) != next) return null;
+		return new StrideTurnSites(gate, ten, indexes, next, exit, thresholds[0] + 5);
 	}
 
 	public static StrideWindowSites? LocateStrideWindow(byte[] exe)

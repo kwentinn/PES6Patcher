@@ -10,7 +10,7 @@ internal sealed class CodeBuilder
 	private sealed record Raw(byte[] Bytes) : Item;
 	private sealed record Label(string Name) : Item;
 	private sealed record ShortJump(byte Opcode, string Target) : Item;
-	private sealed record NearJump(byte Opcode, string Target) : Item;
+	private sealed record NearJump(byte Opcode, string? Target, int? Address = null) : Item;
 	private sealed record Call(int? Address, string? Target, byte Opcode = 0xE8) : Item;
 	private sealed record AbsoluteLabel(byte[] Prefix, string Target) : Item;
 
@@ -24,6 +24,7 @@ internal sealed class CodeBuilder
 	public CodeBuilder Mark(string name) { _items.Add(new Label(name)); return this; }
 	public CodeBuilder Jump(byte opcode, string target) { _items.Add(new ShortJump(opcode, target)); return this; }
 	public CodeBuilder JumpNear(byte opcode, string target) { _items.Add(new NearJump(opcode, target)); return this; }
+	public CodeBuilder JumpNear(byte opcode, int address) { _items.Add(new NearJump(opcode, null, address)); return this; }   // jcc rel32 to an address
 	public CodeBuilder CallTo(int address) { _items.Add(new Call(address, null)); return this; }
 	public CodeBuilder CallTo(string label) { _items.Add(new Call(null, label)); return this; }
 	public CodeBuilder JumpTo(int address) { _items.Add(new Call(address, null, 0xE9)); return this; }   // jmp rel32
@@ -72,7 +73,7 @@ internal sealed class CodeBuilder
 				case NearJump j:
 					code.Add(0x0F);
 					code.Add(j.Opcode);
-					code.AddRange(BitConverter.GetBytes(labels[j.Target] - (code.Count + 4)));
+					code.AddRange(BitConverter.GetBytes(j.Address is int address ? address - (_origin + code.Count + 4) : labels[j.Target!] - (code.Count + 4)));
 					break;
 				case Call c:
 					int target = c.Address ?? _origin + labels[c.Target!];

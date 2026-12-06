@@ -1076,4 +1076,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Hook.BoxRush" xml:space="preserve">
     <value>box rush</value>
   </data>
+  <data name="Hook.StrideTurns" xml:space="preserve">
+    <value>sharper turns with the ball</value>
+  </data>
+  <data name="Gameplay.StrideTurns" xml:space="preserve">
+    <value>Sharper turns with the ball (70 to 112 degrees as quick as the smaller turns)</value>
+  </data>
+  <data name="Info.StrideTurns" xml:space="preserve">
+    <value>In the game, a ball carrier who turns 70 degrees or more (stick against the way he faces) goes through a slower path: no new stride until he almost faces the new direction, then a turn animation. Those turns feel stiff at the pad. With this option, that path starts at 112 degrees: the turns of 70 to 112 degrees are taken like the smaller ones. A new stride still waits for frame 10 of the current one, so the player does not freeze. Works best with close dribbling at 100 %: higher, the player can tread on the ball in short turns. All players, human and computer.</value>
+  </data>
+  <data name="Log.StrideTurns" xml:space="preserve">
+    <value>Sharper turns with the ball: the turns of 70 to 112 degrees take the quick stride path, behind a wider frame-10 gate.</value>
+  </data>
 </root>

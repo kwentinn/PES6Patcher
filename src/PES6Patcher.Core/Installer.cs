@@ -46,6 +46,7 @@ namespace PES6Patcher.Core;
 /// <param name="GroundPassCurveComputer">With GroundPassCurve: the computer's ground passes curve too.</param>
 /// <param name="GroundPassLift">Ground passes leave the ground a little (a higher kick, a little slower).</param>
 /// <param name="BoxRush">Box rush on wing attacks: the forwards and the attacking and wide midfielders of the team with the ball on a wing of the final third go to the posts.</param>
+/// <param name="StrideTurns">Sharper turns with the ball: the carrier turns 70 to 112 degrees as quickly as the smaller turns.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
 /// <param name="AiDribble">AI dribbling in 360 degrees: the computer's dribble touches leave the game's 8 directions.</param>
@@ -154,7 +155,8 @@ public sealed record InstallSettings(
     bool GroundPassCurveAuto = false,
     bool GroundPassCurveComputer = false,
     bool GroundPassLift = false,
-    bool BoxRush = false
+    bool BoxRush = false,
+    bool StrideTurns = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -216,6 +218,7 @@ public static class Installer
         bool fastTiring = settings.Gameplay && settings.FastTiring;
         bool groundPassLift = settings.Gameplay && settings.GroundPassLift;
         bool boxRush = settings.Gameplay && settings.BoxRush;
+        bool strideTurns = settings.Gameplay && settings.StrideTurns;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -264,6 +267,7 @@ public static class Installer
             || fastTiring
             || groundPassLift
             || boxRush
+            || strideTurns
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -342,7 +346,8 @@ public static class Installer
                         groundPassCurve && settings.GroundPassCurveAuto,
                         groundPassCurve && settings.GroundPassCurveComputer,
                         groundPassLift,
-                        boxRush
+                        boxRush,
+                        strideTurns
                     )
                 )
                 : original;
@@ -440,6 +445,8 @@ public static class Installer
             log(Loc.T("Log.GroundPassLift"));
         if (boxRush)
             log(Loc.T("Log.BoxRush"));
+        if (strideTurns)
+            log(Loc.T("Log.StrideTurns"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

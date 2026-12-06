@@ -1076,4 +1076,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Hook.BoxRush" xml:space="preserve">
     <value>attaque de la surface</value>
   </data>
+  <data name="Hook.StrideTurns" xml:space="preserve">
+    <value>virages plus vifs avec le ballon</value>
+  </data>
+  <data name="Gameplay.StrideTurns" xml:space="preserve">
+    <value>Virages plus vifs avec le ballon (de 70 à 112°, aussi rapides que les petits virages)</value>
+  </data>
+  <data name="Info.StrideTurns" xml:space="preserve">
+    <value>Dans le jeu, un porteur qui tourne de 70° ou plus (stick contre la direction où il regarde) passe par un chemin plus lent : pas de nouvelle foulée tant qu'il ne fait pas presque face à la nouvelle direction, puis une animation de virage. Ces virages paraissent raides à la manette. Avec cette option, ce chemin ne commence qu'à 112° : les virages de 70 à 112° se font comme les plus petits. Une nouvelle foulée attend toujours l'image 10 de la précédente, pour que le joueur ne se fige pas. Va mieux avec le dribble resserré à 100 % : au-dessus, le joueur peut marcher sur le ballon dans les virages courts. Tous les joueurs, humains et ordinateur.</value>
+  </data>
+  <data name="Log.StrideTurns" xml:space="preserve">
+    <value>Virages plus vifs avec le ballon : les virages de 70 à 112° prennent le chemin rapide de la foulée, derrière une porte « image 10 » élargie.</value>
+  </data>
 </root>

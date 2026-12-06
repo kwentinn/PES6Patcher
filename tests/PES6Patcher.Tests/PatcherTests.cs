@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -409,6 +409,45 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.NotEqual(spreadCave, both);
         Assert.Equal(validated, spread.Read(both, validated.Length));
         Assert.Equal(spreadCave, spread.Rel32Target(both + validated.Length));
+    }
+
+    [Fact]
+    public void Stride_turns_take_the_turns_of_70_to_112_degrees_the_quick_way_behind_a_wider_frame_10_gate()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).StrideTurns);
+        var sites = ExeLocator.LocateStrideTurns(original)!;
+        Assert.Equal((0x4DD219, 0xB8ADFC, 0x4E2824, 0x4DD235, 0x4DF279, 0x4DFD8A), (sites.Gate, sites.Ten, sites.IndexTable, sites.Continue, sites.Exit, sites.Threshold));
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var without = new PeImage(ExePatcher.Build(original, options));
+        Assert.Equal([0xD9, 0x42, 0x38, 0xD8, 0x1D], without.Read(0x4DD219, 5));
+        Assert.Equal([0x32], without.Read(0x4DFD8A, 1));
+
+        var image = new PeImage(ExePatcher.Build(original, options with { StrideTurns = true }));
+        Assert.Equal([0x50], image.Read(0x4DFD8A, 1));
+        Assert.Equal([0, 0, 0, 0, 0, 0, 0, 0, 1, 1], image.Read(0x4E2824, 10));
+        Assert.Equal(0xE9, image.Read(0x4DD219, 1)[0]);
+        int cave = image.Rel32Target(0x4DD219);
+
+        // validated in game on 2026-12-06 (research/patches.json: stride-turn-band3), there at 0x4E8CC0: the same bytes, its rel32 jumps
+        // (to the gate's continue 0x4DD235 and the stride's exit 0x4DF279) aimed from where the cave now is
+        byte[] validated = [
+            0xD9, 0x42, 0x38, 0xD8, 0x1D, 0xFC, 0xAD, 0xB8, 0x00, 0xDF, 0xE0, 0xF6, 0xC4, 0x41, 0x0F, 0x84,
+            0x61, 0x45, 0xFF, 0xFF, 0x66, 0x83, 0x7C, 0x24, 0x28, 0x32, 0x73, 0x28, 0x0F, 0xB7, 0x42, 0x30,
+            0x83, 0xF8, 0x3D, 0x74, 0x0E, 0x83, 0xF8, 0x3E, 0x74, 0x09, 0x83, 0xF8, 0x41, 0x0F, 0x85, 0x42,
+            0x45, 0xFF, 0xFF, 0x66, 0x83, 0x7C, 0x24, 0x28, 0x30, 0x0F, 0x86, 0x7A, 0x65, 0xFF, 0xFF, 0xE9,
+            0x31, 0x45, 0xFF, 0xFF, 0x66, 0x83, 0x7C, 0x24, 0x28, 0x50, 0x0F, 0x82, 0x69, 0x65, 0xFF, 0xFF,
+            0xE9, 0x20, 0x45, 0xFF, 0xFF
+        ];
+        foreach (var (end, target) in new[] { (20, 0x4DD235), (51, 0x4DD235), (63, 0x4DF279), (68, 0x4DD235), (80, 0x4DF279), (85, 0x4DD235) })
+        {
+            Assert.Equal(target, 0x4E8CC0 + end + BitConverter.ToInt32(validated, end - 4));
+            BitConverter.GetBytes(target - (cave + end)).CopyTo(validated, end - 4);
+        }
+        Assert.Equal(validated, image.Read(cave, validated.Length));
     }
 
     [Fact]
