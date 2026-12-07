@@ -1101,7 +1101,7 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>Avec la poussée de balle. Le stick droit fait les gestes techniques, comme dans les jeux de foot récents. Partez du stick vers l'avant du joueur (là où il court) : balayez vers un côté puis arrêtez (ou relâchez) pour un passement de jambes, faites un tour complet pour une roulette. Un coup vers l'avant seul, relâché, pousse toujours le ballon devant. Pendant un geste, le jeu ne voit pas le stick droit : dans PES6, un quart de tour suffisait déjà pour une roulette, on ne pouvait donc pas distinguer le passement. Manette 1 seulement ; comme dans le jeu, le passement ne sort presque pas en sprint.</value>
   </data>
   <data name="Section.Recording" xml:space="preserve">
-    <value>Enregistrement des matchs</value>
+    <value>Enregistrement</value>
   </data>
   <data name="Recording.Enable" xml:space="preserve">
     <value>Enregistrer mes matchs tant que le patcher est ouvert</value>
