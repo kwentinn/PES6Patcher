@@ -18,7 +18,7 @@ internal static class CodeCaves
 	public const byte CloseDribbleSwitchKey = 0x70;   // VK_F1
 
 	public static int KickRelaySize(bool direction, bool closeDribble, bool strengthKey = false, bool stickScan = true, bool aiDribble = false) =>
-		(aiDribble ? RelayAiDribbleSize : 0) + (direction ? RelayDirectionSize : 0) + (closeDribble ? RelayCloseDribbleSize + (strengthKey ? RelayStrengthKeySize : 0) + (stickScan ? RelayStickScanSize : 0) : 0) + RelayTailSize;
+		(aiDribble ? RelayAiTouchlineSize + RelayAiDribbleSize : 0) + (direction ? RelayDirectionSize : 0) + (closeDribble ? RelayCloseDribbleSize + (strengthKey ? RelayStrengthKeySize : 0) + (stickScan ? RelayStickScanSize : 0) : 0) + RelayTailSize;
 
 	/// <summary>Size of the AI dribbling block at the head of the relay cave (see <see cref="KickRelay"/>).</summary>
 	public const int RelayAiDribbleSize = 295;
@@ -28,6 +28,15 @@ internal static class CodeCaves
 	/// rounding step) and the most the fallback moves it towards the player's target point (11.25 degrees). Validated in game.
 	/// </summary>
 	public const int AiDribbleReach = 0x1000, AiDribbleNudge = 0x800;
+
+	/// <summary>Size of the AI dribbling's touchline block, first in the relay cave (see <see cref="KickRelay"/>).</summary>
+	public const int RelayAiTouchlineSize = 137;
+
+	/// <summary>
+	/// AI dribbling at the touchline: the touchline's z (34 m at 256 units a metre; the game caps a z at 0x2200), the band from it where the
+	/// computer's touches are kept in (4 m) and how much the parallel direction is bent inwards (2.8 degrees). Validated in game.
+	/// </summary>
+	public const int Touchline = 0x2200, AiTouchlineBand = 0x400, AiTouchlineBend = 0x200;
 
 	/// <summary>Close dribbling: touch speed x 14/16 while running, x 13/16 while sprinting (tuned in game).</summary>
 	public const byte RunTouchSixteenths = 14, SprintTouchSixteenths = 13;
@@ -313,7 +322,15 @@ internal static class CodeCaves
 	/// relay(player, direction, speed, height) kicks the ball. While dribbling, the player runs after the
 	/// ball and can only change direction at the next touch. The cave, depending on the options:
 	/// <list type="bullet">
-	/// <item>AI dribbling (first): the computer's dribble touches leave exactly on a multiple of 45 degrees (62 % of its touches,
+	/// <item>AI dribbling, at the touchline (first; a fix of the AI dribbling, #100): near a touchline, the computer's carrier dribbles
+	/// over it (5 to 8 times per 10 minutes, measured computer vs computer). For a player in state 2, 0x13 or 0x19 whom no pad controls and who stands within
+	/// <see cref="AiTouchlineBand"/> of a touchline (|z| of +0xE8), a touch that leaves outwards or exactly along the line becomes
+	/// parallel to it, bent <see cref="AiTouchlineBend"/> inwards, on the side (0 or 0x8000) nearest to it. Angles follow
+	/// atan2(-dz, dx): towards +z is 0x8000 to 0xFFFF. Exactly parallel touches are bent too because they are multiples of 45
+	/// degrees, which the 8 directions block after this one turns to the carrier's run, often a few degrees outwards; the bent
+	/// direction is not such a multiple, so that block leaves it. Validated in game on 2026-12-07 (research/patches.json:
+	/// ai-touchline2): dribbles over the touchline 17 -> 3 in 4 matches computer vs computer, ball losses unchanged.</item>
+	/// <item>AI dribbling, the 8 directions: the computer's dribble touches leave exactly on a multiple of 45 degrees (62 % of its touches,
 	/// all of its two main running touches: measured on 2026-12-02), so its players dribble in 8 directions. For a player in state
 	/// +0x16 = 2, 0x13 or 0x19 (running, slow dribble, sprint) whom no pad controls (<see cref="DribbleSites.PadPlayers"/>) and whose
 	/// direction is such a multiple, the direction becomes the first of his run +0x28, the angle to his target point +0x6C/+0x70
@@ -336,7 +353,46 @@ internal static class CodeCaves
 		int state = sites.SwitchState;
 		byte[] StateByte(byte op, int offset, byte value) =>   // op byte [state+offset],value
 			[0x80, op, .. BitConverter.GetBytes(state + offset), value];
+		byte[] MovDx(int angle) => [0x66, 0xBA, (byte)angle, (byte)(angle >> 8)];   // mov dx,angle
 		var code = new CodeBuilder(cave);
+		if (aiDribble)   // first the touchline block, then the 8 directions one
+			code.Bytes(0x8B, 0x44, 0x24, 0x04)                      // mov eax,[esp+4]      ; player
+				.Bytes(0x8A, 0x48, 0x16)                            // mov cl,[eax+0x16]    ; state
+				.Bytes(0x80, 0xF9, 0x02).Jump(0x74, "tlState")      // cmp cl,2 ; je        ; running
+				.Bytes(0x80, 0xF9, 0x13).Jump(0x74, "tlState")      // cmp cl,0x13 ; je     ; slow dribble
+				.Bytes(0x80, 0xF9, 0x19).Jump(0x75, "tlDone")       // cmp cl,0x19 ; jne    ; sprint
+				.Mark("tlState")
+				.Bytes(0x8A, 0x10)                                  // mov dl,[eax]         ; player id
+				.Bytes([0xB9], sites.PadPlayers)                    // mov ecx,pad players
+				.Mark("tlPad")
+				.Bytes(0x3A, 0x11).Jump(0x74, "tlDone")             // cmp dl,[ecx] ; je tlDone   ; a pad controls him
+				.Bytes(0x83, 0xC1, 0x28)                            // add ecx,0x28
+				.Bytes([0x81, 0xF9], sites.PadPlayersEnd)           // cmp ecx,end
+				.Jump(0x7C, "tlPad")                                // jl tlPad
+				.Bytes(0x51)                                        // push ecx
+				.Bytes([0xD9, 0x80], 0xE8)                          // fld dword [eax+0xE8] ; his z
+				.Bytes(0xDB, 0x1C, 0x24)                            // fistp dword [esp]
+				.Bytes(0x59)                                        // pop ecx              ; z, rounded
+				.Bytes(0x0F, 0xBF, 0x54, 0x24, 0x08)                // movsx edx,word [esp+8]   ; the touch's direction
+				.Bytes([0x81, 0xF9], Touchline - AiTouchlineBand).Jump(0x7F, "tlPlus")    // cmp ecx,band ; jg tlPlus
+				.Bytes([0x81, 0xF9], AiTouchlineBand - Touchline).Jump(0x7C, "tlMinus")   // cmp ecx,-band ; jl tlMinus
+				.Jump(0xEB, "tlDone")                               // jmp tlDone
+				.Mark("tlPlus")                                     // line at +z: outwards is 0x8000..0xFFFF
+				.Bytes(0x85, 0xD2).Jump(0x7F, "tlDone")             // test edx,edx ; jg tlDone   ; inwards
+				.Bytes([0x81, 0xFA], -0x4000).Jump(0x7C, "tlPlusBack")    // cmp edx,-0x4000 ; jl   ; nearer 0x8000
+				.Bytes(MovDx(AiTouchlineBend)).Jump(0xEB, "tlWrite")      // mov dx,bend ; jmp tlWrite
+				.Mark("tlPlusBack")
+				.Bytes(MovDx(0x8000 - AiTouchlineBend)).Jump(0xEB, "tlWrite")   // mov dx,0x8000-bend
+				.Mark("tlMinus")                                    // line at -z: outwards is 1..0x7FFF
+				.Bytes([0x81, 0xFA], -0x8000).Jump(0x74, "tlMinusBack")   // cmp edx,-0x8000 ; je  ; parallel, backwards
+				.Bytes(0x85, 0xD2).Jump(0x7C, "tlDone")             // test edx,edx ; jl tlDone   ; inwards
+				.Bytes([0x81, 0xFA], 0x4000).Jump(0x7F, "tlMinusBack")    // cmp edx,0x4000 ; jg   ; nearer 0x8000
+				.Bytes(MovDx(-AiTouchlineBend)).Jump(0xEB, "tlWrite")     // mov dx,-bend
+				.Mark("tlMinusBack")
+				.Bytes(MovDx(0x8000 + AiTouchlineBend))             // mov dx,0x8000+bend
+				.Mark("tlWrite")
+				.Bytes(0x66, 0x89, 0x54, 0x24, 0x08)                // mov [esp+8],dx
+				.Mark("tlDone");
 		if (aiDribble)
 		{
 			code.Bytes(0x8B, 0x44, 0x24, 0x04)                      // mov eax,[esp+4]      ; player

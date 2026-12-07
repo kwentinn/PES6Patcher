@@ -730,8 +730,18 @@ public class PatcherTests(ITestOutputHelper output)
         "00 00 00 FF 76 70 FF 76 6C 56 E8 6F 22 EC FF 83 C4 0C 0F B7 C0 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 81 FA 00 08 00 00 7E 05 BA 00 08 00 " +
         "00 81 FA 00 F8 FF FF 7D 05 BA 00 F8 FF FF 85 D2 74 05 66 01 54 24 0C 5E";
 
+    /// <summary>
+    /// The AI touchline block, validated in game on 2026-12-07 (research/patches.json: ai-touchline2) at 0x5D7200, chained before
+    /// the installed relay cave: its last 5 bytes (the jmp to that cave) are not part of the block.
+    /// </summary>
+    private const string AiTouchlineValidated =
+        "8B 44 24 04 8A 48 16 80 F9 02 74 0A 80 F9 13 74 05 80 F9 19 75 73 8A 10 B9 D0 EC BC 03 3A 11 74 68 83 C1 28 81 F9 10 EE BC 03 7C F1 51 " +
+        "D9 80 E8 00 00 00 DB 1C 24 59 0F BF 54 24 08 81 F9 00 1E 00 00 7F 0A 81 F9 00 E2 FF FF 7C 1A EB 3B 85 D2 7F 37 81 FA 00 C0 FF FF 7C 06 " +
+        "66 BA 00 02 EB 24 66 BA 00 7E EB 1E 81 FA 00 80 FF FF 74 12 85 D2 7C 17 81 FA 00 40 00 00 7F 06 66 BA 00 FE EB 04 66 BA 00 82 66 89 54 " +
+        "24 08";
+
     [Fact]
-    public void Ai_dribbling_takes_the_computers_touches_off_the_8_directions_at_the_relay()
+    public void Ai_dribbling_takes_the_computers_touches_off_the_8_directions_and_keeps_them_in_at_the_touchline()
     {
         var original = Load("PES6.orig.exe");
         if (original == null) return;
@@ -742,13 +752,18 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0x3BCEE10, dribble.PadPlayersEnd);
         Assert.Equal(0x496FD0, dribble.AnglePoint);        // angle_to_point(player, x, z)
 
-        // the block is the one validated in game, built at the same address
-        var validated = AiDribbleValidated.Split(' ').Select(b => Convert.ToByte(b, 16)).ToArray();
-        Assert.Equal(CodeCaves.RelayAiDribbleSize, validated.Length);
-        var alone = CodeCaves.KickRelay(0x5D4C70, dribble, null, closeDribble: false, aiDribble: true).CaveBytes;
-        Assert.Equal(validated, alone[..validated.Length]);
+        // the two blocks are the ones validated in game: the touchline one (short jumps only, the same bytes anywhere), then the
+        // 8 directions one, built here where it was validated (its calls to angle_to_point are relative)
+        var touchline = AiTouchlineValidated.Split(' ').Select(b => Convert.ToByte(b, 16)).ToArray();
+        var directions = AiDribbleValidated.Split(' ').Select(b => Convert.ToByte(b, 16)).ToArray();
+        Assert.Equal(CodeCaves.RelayAiTouchlineSize, touchline.Length);
+        Assert.Equal(CodeCaves.RelayAiDribbleSize, directions.Length);
+        int blocks = touchline.Length + directions.Length;
+        var alone = CodeCaves.KickRelay(0x5D4C70 - touchline.Length, dribble, null, closeDribble: false, aiDribble: true).CaveBytes;
+        Assert.Equal(touchline, alone[..touchline.Length]);
+        Assert.Equal(directions, alone[touchline.Length..blocks]);
         Assert.Equal(CodeCaves.KickRelaySize(direction: false, closeDribble: false, aiDribble: true), alone.Length);
-        Assert.Equal(new byte[] { 0x8B, 0x4C, 0x24, 0x0C, 0x8B, 0xC1, 0xE9 }, alone[validated.Length..(validated.Length + 7)]);   // the replayed bytes, jmp back
+        Assert.Equal(new byte[] { 0x8B, 0x4C, 0x24, 0x0C, 0x8B, 0xC1, 0xE9 }, alone[blocks..(blocks + 7)]);   // the replayed bytes, jmp back
 
         // alone, the option installs the relay hook; with the free direction and close dribbling, it comes first in the same cave
         var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
@@ -758,16 +773,18 @@ public class PatcherTests(ITestOutputHelper output)
         int caveVa = KickRelay + 5 + BitConverter.ToInt32(with, new PeImage(with).Offset(KickRelay) + 1);
         var expected = CodeCaves.KickRelay(caveVa, dribble, null, closeDribble: false, aiDribble: true).CaveBytes;
         Assert.Equal(expected, with[cave..(cave + expected.Length)]);
-        int back = validated.Length + 6;   // the jmp after the replayed bytes
+        Assert.Equal(touchline, with[cave..(cave + touchline.Length)]);
+        int back = blocks + 6;   // the jmp after the replayed bytes
         Assert.Equal(KickRelay + 6, caveVa + back + 5 + BitConverter.ToInt32(with, cave + back + 1));
 
         var all = new PatchOptions(398, FreeDirection: true, CloseDribble: true, AiDribble: true);
         var built = ExePatcher.Build(original, all);
         var image = new PeImage(built);
         int relayCave = image.Offset(KickRelay + 5 + BitConverter.ToInt32(built, image.Offset(KickRelay) + 1));
-        Assert.Equal(alone[..20], built[relayCave..(relayCave + 20)]);   // up to the first relative jump: same code
-        Assert.Equal(0x8B, built[relayCave + validated.Length]);        // then the free direction's mov eax,[esp]
-        Assert.Equal(0x04, built[relayCave + validated.Length + 1]);
+        Assert.Equal(touchline, built[relayCave..(relayCave + touchline.Length)]);
+        Assert.Equal(alone[touchline.Length..(touchline.Length + 20)], built[(relayCave + touchline.Length)..(relayCave + touchline.Length + 20)]);   // up to the first relative jump
+        Assert.Equal(0x8B, built[relayCave + blocks]);        // then the free direction's mov eax,[esp]
+        Assert.Equal(0x04, built[relayCave + blocks + 1]);
     }
 
     [Fact]

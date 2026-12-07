@@ -1094,6 +1094,36 @@
       }
     ]
   },
+  "ai-touchline": {
+    "about": "LIVE PROTOTYPE (2026-12-06, issue #100, CPU carriers dribbling over the touchline). Chained before the installed KickRelay cave (relay entry 0x4781F0 jumps to 0x5513000 in the user's 1.42 exe, AiDribble on). Cave 0x5D7200: for a player in state 2, 19 or 25 found in no pad slot (0x3BCECD0, 8 x 0x28) standing within 4 m of a touchline (|z| = |float +0xE8| > 0x1E00, line at 0x2200), a touch direction [esp+8] pointing out of the pitch (angle convention atan2(-dz, dx): towards +z is 0x8000..0xFFFF) becomes parallel to the line, bent 0x200 (2.8 deg) inwards, on the side (0 or 0x8000) nearest to it; not a 0x2000 multiple, so AiDribble leaves it. Others unchanged.",
+    "bytes": [
+      {
+        "address": "0x5D7200",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 8A 48 16 80 F9 02 74 0A 80 F9 13 74 05 80 F9 19 75 6B 8A 10 B9 D0 EC BC 03 3A 11 74 60 83 C1 28 81 F9 10 EE BC 03 7C F1 51 D9 80 E8 00 00 00 DB 1C 24 59 0F BF 54 24 08 81 F9 00 1E 00 00 7F 0A 81 F9 00 E2 FF FF 7C 1A EB 33 85 D2 79 2F 81 FA 00 C0 FF FF 7C 06 66 BA 00 02 EB 1C 66 BA 00 7E EB 16 85 D2 7E 17 81 FA 00 40 00 00 7F 06 66 BA 00 FE EB 04 66 BA 00 82 66 89 54 24 08 E9 7A BD F3 04"
+      },
+      {
+        "address": "0x4781F0",
+        "original": "E9 0B AE 09 05",
+        "patched": "E9 0B F0 15 00"
+      }
+    ]
+  },
+  "ai-touchline2": {
+    "about": "LIVE PROTOTYPE (2026-12-07, issue #100), ai-touchline plus the touches exactly parallel to the line (0 or 0x8000): those are 0x2000 multiples, so the installed AiDribble block (after this cave) turned them to the carrier's run, often a few degrees outwards near the line. Same cave place 0x5D7200 (142 bytes) and entry as ai-touchline: do not apply both. In the 4 m band, an outward or parallel touch becomes parallel bent 0x200 (2.8 deg) inwards. A/B 2026-12-07, 4 CPU matches: dribble outs over the touchline 17 (A) -> 3 (B), ball losses 223 = 223.",
+    "bytes": [
+      {
+        "address": "0x5D7200",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 8A 48 16 80 F9 02 74 0A 80 F9 13 74 05 80 F9 19 75 73 8A 10 B9 D0 EC BC 03 3A 11 74 68 83 C1 28 81 F9 10 EE BC 03 7C F1 51 D9 80 E8 00 00 00 DB 1C 24 59 0F BF 54 24 08 81 F9 00 1E 00 00 7F 0A 81 F9 00 E2 FF FF 7C 1A EB 3B 85 D2 7F 37 81 FA 00 C0 FF FF 7C 06 66 BA 00 02 EB 24 66 BA 00 7E EB 1E 81 FA 00 80 FF FF 74 12 85 D2 7C 17 81 FA 00 40 00 00 7F 06 66 BA 00 FE EB 04 66 BA 00 82 66 89 54 24 08 E9 72 BD F3 04"
+      },
+      {
+        "address": "0x4781F0",
+        "original": "E9 0B AE 09 05",
+        "patched": "E9 0B F0 15 00"
+      }
+    ]
+  },
   "referee-ladder": {
     "about": "#87 test (2026-12-03): the 10 menu referees ranked from soft (Mario) to strict (Kazuki), values from the reporter of #81 (issue #87 table). Table 0xBEB5C8 + id*0x68, ids 0,10,20,30,39,49,69,72,74,78. Per record: +0x3E..+0x44 and +0x46 = whistle (30,38,46,54,61,69,77,84,92,99); +0x4C..+0x4E = yellow byte, +0x4F = red byte, so that limit = base + trunc(base/4*(49.5-v)/49.5) gives yellow (first foul) 54..35 and straight red 110..71. The box byte +0x50 is left as it is (the box cut needs the 0x52BD93/0x52BDBC hooks, not in this entry). Cards only appear if the foul is not dropped by the advantage check.",
     "bytes": [
