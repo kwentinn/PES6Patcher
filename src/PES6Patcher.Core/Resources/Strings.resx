@@ -1100,4 +1100,40 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Info.StickSkills" xml:space="preserve">
     <value>With the ball push. The right stick does the dribbling moves, as in recent football games. Start with the stick to the front of the player (where he runs): sweep it to a side and stop (or let go) for a step-over, turn it a full circle for a roulette. A flick to the front alone, let go, still pushes the ball ahead. During a move the game does not see the right stick: in PES6 a quarter turn of it was already a roulette, so the step-over could not be told apart. Pad 1 only; the step-over, as in the game, hardly happens in a sprint.</value>
   </data>
+  <data name="Section.Recording" xml:space="preserve">
+    <value>Match recording</value>
+  </data>
+  <data name="Recording.Enable" xml:space="preserve">
+    <value>Record my matches while the patcher is open</value>
+  </data>
+  <data name="Recording.Badge" xml:space="preserve">
+    <value>on</value>
+  </data>
+  <data name="Info.Recording" xml:space="preserve">
+    <value>Each match played while this box is ticked and the patcher stays open is saved as a zip file: the positions of the players and the ball, both squads (names and stats, as your patches made them), the pad and keyboard inputs, the match events (goals, fouls, cards, substitutions) and the patcher's options. It only reads the game: nothing is changed in it, nothing is sent anywhere, the files stay on this PC. Send a zip to report how a match played.</value>
+  </data>
+  <data name="Recording.Hint" xml:space="preserve">
+    <value>Keep the patcher open while you play. A match is found by itself and saved when it ends. Press F9 during a match to mark a moment (a beep confirms it).</value>
+  </data>
+  <data name="Recording.State.Off" xml:space="preserve">
+    <value>Recording is off.</value>
+  </data>
+  <data name="Recording.State.WaitingForGame" xml:space="preserve">
+    <value>Waiting for PES6 to start.</value>
+  </data>
+  <data name="Recording.State.WaitingForMatch" xml:space="preserve">
+    <value>PES6 is running: waiting for a match.</value>
+  </data>
+  <data name="Recording.State.Recording" xml:space="preserve">
+    <value>Recording a match…</value>
+  </data>
+  <data name="Recording.LastSaved" xml:space="preserve">
+    <value>Last match saved: {0}</value>
+  </data>
+  <data name="Recording.Folder" xml:space="preserve">
+    <value>Folder: {0}</value>
+  </data>
+  <data name="Recording.OpenFolder" xml:space="preserve">
+    <value>Open the folder</value>
+  </data>
 </root>

@@ -9,8 +9,8 @@ namespace Pes6Research;
 sealed class FoulWatcher
 {
     public const uint ScoreCell = 0x3D58F04, CountCell = 0x3D58F08, ForceCell = 0x52C2E0;
-    public const uint Result = 0x3BCDC11, Fouler = 0x3BCDC12, Fouled = 0x3BCDC13, Stats = 0x3BCF5A8, MatchReferee = 0x1018120;
-    public const int StatsSize = 0x348, YellowAt = 0x6D, RedAt = 0x6E, TotalAt = 0x7E, WindowMs = 1500;
+    public const uint Result = GameLayout.FoulResult, Fouler = GameLayout.FoulFouler, Fouled = GameLayout.FoulFouled, Stats = GameLayout.SquadStats, MatchReferee = 0x1018120;
+    public const int StatsSize = GameLayout.SquadStatsSize, YellowAt = GameLayout.SquadYellow, RedAt = GameLayout.SquadRed, TotalAt = GameLayout.SquadFoulTotal, WindowMs = 1500;
 
     public readonly List<string> Lines = [];
     public event Action<string>? Logged;

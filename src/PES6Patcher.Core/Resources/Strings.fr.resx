@@ -1100,4 +1100,40 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Info.StickSkills" xml:space="preserve">
     <value>Avec la poussée de balle. Le stick droit fait les gestes techniques, comme dans les jeux de foot récents. Partez du stick vers l'avant du joueur (là où il court) : balayez vers un côté puis arrêtez (ou relâchez) pour un passement de jambes, faites un tour complet pour une roulette. Un coup vers l'avant seul, relâché, pousse toujours le ballon devant. Pendant un geste, le jeu ne voit pas le stick droit : dans PES6, un quart de tour suffisait déjà pour une roulette, on ne pouvait donc pas distinguer le passement. Manette 1 seulement ; comme dans le jeu, le passement ne sort presque pas en sprint.</value>
   </data>
+  <data name="Section.Recording" xml:space="preserve">
+    <value>Enregistrement des matchs</value>
+  </data>
+  <data name="Recording.Enable" xml:space="preserve">
+    <value>Enregistrer mes matchs tant que le patcher est ouvert</value>
+  </data>
+  <data name="Recording.Badge" xml:space="preserve">
+    <value>actif</value>
+  </data>
+  <data name="Info.Recording" xml:space="preserve">
+    <value>Chaque match joué pendant que cette case est cochée et que le patcher reste ouvert est enregistré dans un fichier zip : les positions des joueurs et du ballon, les deux effectifs (noms et stats, tels que vos patchs les ont faits), les touches de la manette et du clavier, les événements du match (buts, fautes, cartons, remplacements) et les options du patcher. Le jeu est seulement lu : rien n'y est modifié, rien n'est envoyé, les fichiers restent sur ce PC. Envoyez un zip pour signaler comment un match s'est passé.</value>
+  </data>
+  <data name="Recording.Hint" xml:space="preserve">
+    <value>Laissez le patcher ouvert pendant que vous jouez. Le match est détecté tout seul et enregistré à la fin. Appuyez sur F9 pendant un match pour marquer un moment (un bip le confirme).</value>
+  </data>
+  <data name="Recording.State.Off" xml:space="preserve">
+    <value>L'enregistrement est désactivé.</value>
+  </data>
+  <data name="Recording.State.WaitingForGame" xml:space="preserve">
+    <value>En attente du lancement de PES6.</value>
+  </data>
+  <data name="Recording.State.WaitingForMatch" xml:space="preserve">
+    <value>PES6 est lancé : en attente d'un match.</value>
+  </data>
+  <data name="Recording.State.Recording" xml:space="preserve">
+    <value>Match en cours d'enregistrement…</value>
+  </data>
+  <data name="Recording.LastSaved" xml:space="preserve">
+    <value>Dernier match enregistré : {0}</value>
+  </data>
+  <data name="Recording.Folder" xml:space="preserve">
+    <value>Dossier : {0}</value>
+  </data>
+  <data name="Recording.OpenFolder" xml:space="preserve">
+    <value>Ouvrir le dossier</value>
+  </data>
 </root>

@@ -2,7 +2,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Text;
-using static Pes6Research.GameLayout;
+using static PES6Patcher.Core.Recording.GameLayout;
 
 namespace Pes6Research;
 

@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Pes6Research.Tests" />
+    <!-- the game's layout, the positions CSV and the match recorder live in the patcher's Core (Recording) -->
+    <Using Include="PES6Patcher.Core.Recording" />
     <!-- the patcher's own code, so what is tried live is what the patcher writes (pace) -->
     <ProjectReference Include="..\..\src\PES6Patcher.Core\PES6Patcher.Core.csproj" />
     <!-- the radar page's template -->

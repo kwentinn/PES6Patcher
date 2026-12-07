@@ -14,7 +14,7 @@ public class RecordTests
         m.Set(at + 6, 0xBF);
         m.Set(at + (uint)GameLayout.SquadStatsName, [.. System.Text.Encoding.UTF8.GetBytes("Tré\"zé"), 0, (byte)'x']);
         var w = new StringWriter();
-        RecordCommand.WriteSquads(m, w);
+        MatchRecorder.WriteSquads(m, w);
         var lines = w.ToString().TrimEnd().Split(Environment.NewLine);
         Assert.Equal(1 + 2 * GameLayout.SquadSlots, lines.Length);
         Assert.StartsWith("team,slot,name,foot,attack,defence,balance,stamina,top_speed,", lines[0]);

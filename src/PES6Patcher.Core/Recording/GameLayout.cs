@@ -1,13 +1,20 @@
-namespace Pes6Research;
+namespace PES6Patcher.Core.Recording;
 
-/// <summary>Where the game keeps the match state (see research/NOTES.md). Shared by the commands that read players and ball.</summary>
-static class GameLayout
+/// <summary>Where the game keeps the match state (see research/NOTES.md). Shared by the match recorder and the research commands (pes6r).</summary>
+internal static class GameLayout
 {
     /// <summary>Byte: id (1-22) of the player who has the ball, 0 or more than 22 when nobody has it.</summary>
     public const uint Carrier = 0x3BE09CC;
     /// <summary>The byte of the restart state (read 2026-11-16 against screenshots): 0 in play, 1 stoppage time announced, 2 free kick,
     /// 6 throw-in, 3 and 5 other restarts (a corner among them, not yet seen), 7 the long breaks with no HUD: a goal, half-time, full time.</summary>
     public const uint RestartState = 0x3BE0AA4;
+    /// <summary>The scene counters of the menus (pes6r MenuView): 04 0C 01 08 on the summary screens of half-time and full time.</summary>
+    public const uint SceneCounters = 0x10104C0;
+
+    /// <summary>The last foul judged (0x52BCB0): its result (1 nothing, 2 warning, 3 yellow, 4 red), then the ids of fouler and fouled.</summary>
+    public const uint FoulResult = 0x3BCDC11, FoulFouler = 0x3BCDC12, FoulFouled = 0x3BCDC13;
+    /// <summary>In a squad slot: yellow card byte, red card byte, total of foul points (word), written by the foul code.</summary>
+    public const int SquadYellow = 0x6D, SquadRed = 0x6E, SquadFoulTotal = 0x7E;
 
     /// <summary>Byte per team (the player's +0x12): attack level 0 (defensive) to 4 (offensive); the CPU changes it with possession.</summary>
     public const uint AttackLevel = 0x3BE0A6E;
@@ -73,10 +80,10 @@ static class GameLayout
     public static uint Player(int id) => Players + (uint)((id - 1) * PlayerSize);
 
     /// <summary>The ball pointer, or 0 (before a match, or unreadable).</summary>
-    public static uint BallAddress(IGameMemory game) => BitConverter.ToUInt32(game.ReadOrZero(BallPointer, 4));
+    public static uint BallAddress(IMemoryReader game) => BitConverter.ToUInt32(game.ReadOrZero(BallPointer, 4));
 
     /// <summary>The ball's x, y, z; zeros when it cannot be read (before a match).</summary>
-    public static (float X, float Y, float Z) Ball(IGameMemory game)
+    public static (float X, float Y, float Z) Ball(IMemoryReader game)
     {
         var pointer = new byte[4];
         var ball = new byte[12];

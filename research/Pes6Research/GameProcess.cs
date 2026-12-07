@@ -1,14 +1,12 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using PES6Patcher.Core.Recording;
 
 namespace Pes6Research;
 
 /// <summary>Memory of the game, 32-bit addresses: the running process, or a buffer in the tests.</summary>
-interface IGameMemory
+interface IGameMemory : IMemoryReader
 {
-    /// <summary>Reads <paramref name="buffer"/>.Length bytes; false when the range is not readable (or the game closed).</summary>
-    bool TryRead(uint address, byte[] buffer);
-
     /// <summary>Writes bytes (code included); throws <see cref="ToolException"/> when it cannot.</summary>
     void Write(uint address, byte[] bytes);
 }
@@ -22,19 +20,11 @@ static class GameMemoryExtensions
         return b;
     }
 
-    /// <summary>The bytes, or zeros when the range cannot be read (as the scripts read: a null pointer gives zeros).</summary>
-    public static byte[] ReadOrZero(this IGameMemory m, uint address, int length)
-    {
-        var b = new byte[length];
-        if (address == 0 || !m.TryRead(address, b)) Array.Clear(b);
-        return b;
-    }
-
     public static byte ReadU8(this IGameMemory m, uint address) => m.Read(address, 1)[0];
 }
 
 /// <summary>The running game's memory, read (and written when opened for it) with ReadProcessMemory / WriteProcessMemory: no debugger.</summary>
-sealed class GameProcess : IGameMemory, IDisposable
+sealed class GameProcess : IGameMemory, IRunningGame, IDisposable
 {
     const int VmRead = 0x10, VmWrite = 0x20, VmOperation = 0x08, QueryInformation = 0x400;
     const uint PageExecuteReadWrite = 0x40;

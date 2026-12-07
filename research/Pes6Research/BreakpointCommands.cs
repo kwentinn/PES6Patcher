@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
-using static Pes6Research.GameLayout;
+using static PES6Patcher.Core.Recording.GameLayout;
 
 namespace Pes6Research;
 

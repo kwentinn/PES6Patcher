@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using PES6Patcher.Core;
+using PES6Patcher.Core.Recording;
 using PES6Patcher.Core.Config;
 using PES6Patcher.Core.Patching;
 
@@ -27,6 +28,9 @@ internal sealed class MainForm : Form
     private readonly Label _formatInfo = new() { AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
     private readonly CheckBox _borderless = new() { Text = Loc.T("Display.Borderless"), AutoSize = true, Checked = true };
     private readonly ComboBox _theme = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 };
+    // the Recording page: its box (kept outside the window by MatchRecording), what the recorder does
+    private readonly CheckBox _record = new() { Text = Loc.T("Recording.Enable"), AutoSize = true };
+    private readonly Label _recordState = new() { AutoSize = true, MaximumSize = new Size(620, 0), UseMnemonic = false, Margin = new Padding(3, 6, 3, 3) };
     // the sidebar: one button per page, the badge each shows on its right, and the pages they switch between
     private readonly List<RadioButton> _nav = [];
     private readonly List<Panel> _pages = [];
@@ -357,6 +361,17 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
             _formatInfo,
             Flow(_borderless, Info("Borderless")));
         var general = Page("Section.General", display, Flow(_skipIntro, Info("SkipIntro")));
+        var openMatches = new Button { Text = Loc.T("Recording.OpenFolder"), AutoSize = true };
+        openMatches.Click += (_, _) =>
+        {
+            Directory.CreateDirectory(MatchRecording.Folder);
+            Process.Start(new ProcessStartInfo(MatchRecording.Folder) { UseShellExecute = true });
+        };
+        var recording = Page("Section.Recording",
+            Flow(_record, Info("Recording")),
+            new Label { Text = Loc.T("Recording.Hint"), AutoSize = true, MaximumSize = new Size(620, 0), ForeColor = Mut, Margin = new Padding(3, 0, 3, 8) },
+            _recordState,
+            Flow(LabelText(Loc.T("Recording.Folder", MatchRecording.Folder)), openMatches));
         var presetCards = Flow([.. _presets.Select(p => Stack(p.Value, new Label
         {
             Text = Loc.T("Preset.Info." + p.Key), AutoSize = true, MaximumSize = new Size(200, 0), ForeColor = Mut, Margin = new Padding(3, 2, 3, 3),
@@ -446,6 +461,7 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
 
         // the sidebar: general, then the gameplay group (its box switches every gameplay page on or off)
         var navGeneral = NavButton(Loc.T("Section.General"), general, () => "");
+        var navRecording = NavButton(Loc.T("Section.Recording"), recording, () => MatchRecording.Enabled ? Loc.T("Recording.Badge") : "");
         var navProfile = NavButton(Loc.T("Section.Profile"), profile, () => _presetBadge);
         var navDribble = NavButton(Loc.T("Gameplay.Theme.Dribble"), dribble, () => Badge(_freeDirection, _stickDeadZone, _closeDribble, _sprintTurn, _carrierTurn, _strideWindow, _strideTurns, _aiDribble));
         var sidebar = new FlowLayoutPanel { Dock = DockStyle.Left, Width = 240, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(12, 12, 8, 8), BackColor = Card };
@@ -453,6 +469,7 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         _gameplay.Margin = new Padding(3, 4, 3, 4);
         sidebar.Controls.AddRange([
             navGeneral,
+            navRecording,
             new Panel { Size = new Size(204, 1), BackColor = Line, Margin = new Padding(0, 8, 0, 6) },
             _gameplay,
             navProfile,
@@ -462,7 +479,7 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
             NavButton(Loc.T("Section.Team"), team, () => Badge(_spread, _tackle, _defenceLine, _offBallPace, _forwardRuns, _boxRush, _refereeLadder, _refereeBoxCut, _penaltyYellow, _fiveSubstitutions)),
             NavButton(Loc.T("Section.Physics"), physics, () => Badge(_ballPush, _stickSkills, _speedGap, _accelerationGap, _fastTiring, _physicsMod)),
         ]);
-        foreach (var button in sidebar.Controls.OfType<RadioButton>()) button.Width = button == navGeneral ? 204 : 192;
+        foreach (var button in sidebar.Controls.OfType<RadioButton>()) button.Width = button == navGeneral || button == navRecording ? 204 : 192;
         sidebar.Paint += (_, e) => { using var pen = new Pen(Line); e.Graphics.DrawLine(pen, sidebar.Width - 1, 0, sidebar.Width - 1, sidebar.Height); };
         var pages = new Panel { Dock = DockStyle.Fill };
         foreach (var page in _pages) pages.Controls.Add(page);
@@ -516,6 +533,13 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         _theme.Items.AddRange([Loc.T("Theme.System"), Loc.T("Theme.Light"), Loc.T("Theme.Dark")]);
         _theme.SelectedIndex = Math.Max(0, Array.IndexOf(new[] { "", "light", "dark" }, ThemePreference.Load()));
         _theme.SelectionChangeCommitted += (_, _) => ChangeTheme();
+        _record.Checked = MatchRecording.Enabled;
+        _record.CheckedChanged += (_, _) => { MatchRecording.SetEnabled(_record.Checked); ShowRecordingState(); };
+        // the recorder speaks from its own thread
+        Action recordingChanged = () => { if (IsHandleCreated) BeginInvoke(ShowRecordingState); };
+        MatchRecording.Changed += recordingChanged;
+        FormClosed += (_, _) => MatchRecording.Changed -= recordingChanged;
+        ShowRecordingState();
 
         // a preset fills the options, any option changed shows which preset they match
         _showDetails.LinkClicked += (_, _) => navDribble.Checked = true;
@@ -664,6 +688,21 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         LanguagePreference.Apply(item.Name);
         RebuildWith = CaptureState();
         Close();
+    }
+
+    /// <summary>The Recording page's status line: what the recorder does, then the last match saved.</summary>
+    private void ShowRecordingState()
+    {
+        var state = MatchRecording.State switch
+        {
+            null => Loc.T("Recording.State.Off"),
+            RecorderState.WaitingForGame => Loc.T("Recording.State.WaitingForGame"),
+            RecorderState.WaitingForMatch => Loc.T("Recording.State.WaitingForMatch"),
+            _ => Loc.T("Recording.State.Recording"),
+        };
+        _recordState.Text = MatchRecording.LastSaved == null ? state
+            : state + Environment.NewLine + Loc.T("Recording.LastSaved", Path.GetFileName(MatchRecording.LastSaved));
+        UpdateBadges();
     }
 
     private void ChangeTheme()

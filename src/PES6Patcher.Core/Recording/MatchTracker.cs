@@ -1,6 +1,6 @@
-using static Pes6Research.GameLayout;
+using static PES6Patcher.Core.Recording.GameLayout;
 
-namespace Pes6Research;
+namespace PES6Patcher.Core.Recording;
 
 /// <summary>
 /// What <c>record</c> writes beside the positions, from the differences between two reads (read-only, no debugger):
@@ -8,7 +8,7 @@ namespace Pes6Research;
 /// (goal, restart, half, substitution, player change on the pitch, foul counted, yellow, red); stats.csv, the stats the match
 /// lowers (the second copy, +0x2C of a squad slot) at each change, all 64 slots at the first read.
 /// </summary>
-sealed class MatchTracker
+internal sealed class MatchTracker
 {
     public const string InputsHeader = "ms,pad,buttons,axis0,axis1,axis2,axis3,pressures";
     public const string EventsHeader = "ms,match_timer,half,event,team,slot,id,name,value,detail";
@@ -20,8 +20,8 @@ sealed class MatchTracker
 
     public static readonly string StatsHeader = "ms,match_timer,team,slot,name," + string.Join(",", StatNames) + ",raw";
 
-    // the per-slot bytes of a foul (FoulWatcher): yellow +0x6D, red +0x6E, total of foul points +0x7E (word)
-    const int YellowAt = FoulWatcher.YellowAt, RedAt = FoulWatcher.RedAt, TotalAt = FoulWatcher.TotalAt;
+    // the per-slot bytes of a foul: yellow +0x6D, red +0x6E, total of foul points +0x7E (word)
+    const int YellowAt = SquadYellow, RedAt = SquadRed, TotalAt = SquadFoulTotal;
     const int TableSize = 2 * SquadSlots * SquadStatsSize;
 
     readonly byte[] pads = new byte[RawPadCount * RawPadSize];
@@ -32,7 +32,7 @@ sealed class MatchTracker
 
     /// <summary>The raw controllers: a line per controller whose 16 first bytes changed (all at the first call). buttons = the pressed
     /// ones (the word inverted), the 4 raw axes (centre 128), the pressures in hex.</summary>
-    public void Inputs(IGameMemory game, long ms, TextWriter w)
+    public void Inputs(IMemoryReader game, long ms, TextWriter w)
     {
         if (!game.TryRead(RawPads, pads)) return;
         for (var n = 0; n < RawPadCount; n++)
@@ -47,7 +47,7 @@ sealed class MatchTracker
 
     /// <summary>One read of the match state, with the 22 players already in <paramref name="players"/>: the events since the last call
     /// to <paramref name="events"/>, the changed stats to <paramref name="stats"/>. The first call only takes the state (and all stats).</summary>
-    public void Sample(IGameMemory game, long ms, byte[] players, TextWriter events, TextWriter stats)
+    public void Sample(IMemoryReader game, long ms, byte[] players, TextWriter events, TextWriter stats)
     {
         var table = game.ReadOrZero(SquadStats, TableSize);
         var goals = game.ReadOrZero(Goals, 4);
@@ -89,8 +89,8 @@ sealed class MatchTracker
                     // fouls and cards: the bytes the foul code writes in the fouler's slot; the last foul's result and players beside
                     int total = BitConverter.ToUInt16(table, at + TotalAt), before = BitConverter.ToUInt16(lastTable!, at + TotalAt);
                     if (total != before)
-                        Event("foul", team, slot, 0, total, $"result={game.ReadOrZero(FoulWatcher.Result, 1)[0]} " +
-                              $"fouler={game.ReadOrZero(FoulWatcher.Fouler, 1)[0]} fouled={game.ReadOrZero(FoulWatcher.Fouled, 1)[0]}");
+                        Event("foul", team, slot, 0, total, $"result={game.ReadOrZero(FoulResult, 1)[0]} " +
+                              $"fouler={game.ReadOrZero(FoulFouler, 1)[0]} fouled={game.ReadOrZero(FoulFouled, 1)[0]}");
                     if (table[at + YellowAt] != lastTable![at + YellowAt]) Event("yellow", team, slot, 0, table[at + YellowAt]);
                     if (table[at + RedAt] != lastTable[at + RedAt]) Event("red", team, slot, 0, table[at + RedAt]);
                 }

@@ -9,6 +9,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="PES6Patcher.Tests" />
     <InternalsVisibleTo Include="pes6r" />
+    <InternalsVisibleTo Include="Pes6Research.Tests" />
   </ItemGroup>
 
 </Project>
