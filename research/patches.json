@@ -1124,6 +1124,12 @@
       }
     ]
   },
+  "ai-touchline-built-off": {
+    "about": "A/B of the touchline fix as the patcher builds it (issue #100, branch feat/ai-touchline, exe applied 2026-12-07 19:07 with AiDribble): the relay cave at 0x5513000 starts with the 137-byte touchline block, then the 8 directions block at 0x5513089. This entry jumps over the touchline block (jmp 0x5513089), so it turns the FIX OFF: A = fix on, B = fix off.",
+    "bytes": [
+      { "address": "0x5513000", "original": "8B 44 24 04 8A", "patched": "E9 84 00 00 00" }
+    ]
+  },
   "referee-ladder": {
     "about": "#87 test (2026-12-03): the 10 menu referees ranked from soft (Mario) to strict (Kazuki), values from the reporter of #81 (issue #87 table). Table 0xBEB5C8 + id*0x68, ids 0,10,20,30,39,49,69,72,74,78. Per record: +0x3E..+0x44 and +0x46 = whistle (30,38,46,54,61,69,77,84,92,99); +0x4C..+0x4E = yellow byte, +0x4F = red byte, so that limit = base + trunc(base/4*(49.5-v)/49.5) gives yellow (first foul) 54..35 and straight red 110..71. The box byte +0x50 is left as it is (the box cut needs the 0x52BD93/0x52BDBC hooks, not in this entry). Cards only appear if the foul is not dropped by the advantage check.",
     "bytes": [
