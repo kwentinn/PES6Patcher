@@ -50,6 +50,7 @@ static class BreakpointCommands
             }
             // a few return-looking values further up the stack: the callers' callers
             for (var i = 4; i < 16; i++) { var v = BitConverter.ToUInt32(st, 4 * i); if (v is > 0x401000 and < 0x8C0000) line += $",{v:X}"; }
+            line += string.Create(CultureInfo.InvariantCulture, $",pz={BitConverter.ToSingle(game.ReadOrZero(p + 0xE8, 4), 0):F0}");
             line += $",gauge={game.ReadOrZero(p + 0x4D, 1)[0]}"; line += $",buttons={BitConverter.ToUInt32(game.ReadOrZero(p + 0xB0, 4), 0):X8}";
             w.WriteLine(line);
             rows++;
