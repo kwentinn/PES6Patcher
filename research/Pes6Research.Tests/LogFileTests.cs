@@ -28,4 +28,26 @@ public class LogFileTests
         }
         finally { dir.Delete(true); }
     }
+
+    [Fact]
+    public void A_match_zip_reads_as_its_positions_csv()
+    {
+        var dir = Directory.CreateTempSubdirectory("pes6r-logfile-");
+        try
+        {
+            var lines = new[] { "ms,carrier,bx,bz", "0,2,10,20", "100,3,11,21" };
+            var zip = Path.Combine(dir.FullName, "match.zip");
+            using (var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                using (var w = new StreamWriter(z.CreateEntry("players.csv").Open())) w.WriteLine("team,slot,name");
+                using (var w = new StreamWriter(z.CreateEntry("positions.csv").Open())) foreach (var l in lines) w.WriteLine(l);
+            }
+            Assert.Equal(lines, LogFile.ReadAllLines(zip));
+            File.Delete(zip);   // the zip was closed with the reader
+
+            using (var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create)) z.CreateEntry("match.txt");
+            Assert.Throws<ToolException>(() => LogFile.ReadAllLines(zip));
+        }
+        finally { dir.Delete(true); }
+    }
 }
