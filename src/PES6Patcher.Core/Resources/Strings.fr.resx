@@ -960,7 +960,7 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>Dribble à 360° pour l'ordinateur : ses touches de balle sortent des 8 directions du jeu.</value>
   </data>
   <data name="Info.AiDribble" xml:space="preserve">
-    <value>Le jeu envoie les touches de balle de l'ordinateur exactement selon l'une de 8 directions (dans l'axe du terrain, en travers ou à 45°) : ses joueurs dribblent en lignes droites. Avec cette option, une telle touche suit la course du joueur, son point cible ou sa visée quand l'un d'eux est à moins de 22,5°, sinon elle est tournée vers son point cible d'au plus 11,25°. Les choix de l'ordinateur ne changent pas ; les joueurs humains ne sont pas concernés.</value>
+    <value>Le jeu envoie les touches de balle de l'ordinateur exactement selon l'une de 8 directions (dans l'axe du terrain, en travers ou à 45°) : ses joueurs dribblent en lignes droites. Avec cette option, une telle touche suit la course du joueur, son point cible ou sa visée quand l'un d'eux est à moins de 22,5°, sinon elle est tournée vers son point cible d'au plus 11,25°. Près d'une ligne de touche, son porteur ne fait plus sortir le ballon en dribblant : à moins de 4 m de la ligne, une touche qui partirait vers l'extérieur ou pile le long de celle-ci est envoyée le long de la ligne, 3° vers le terrain (sur 4 matches ordinateur contre ordinateur, les sorties en touche en dribble sont passées de 17 à 3). Les choix de l'ordinateur ne changent pas ; les joueurs humains ne sont pas concernés.</value>
   </data>
   <data name="Hook.RefereeLadder" xml:space="preserve">
     <value>table des arbitres</value>

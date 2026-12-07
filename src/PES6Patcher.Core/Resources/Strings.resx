@@ -960,7 +960,7 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
     <value>Computer dribbling in 360 degrees: its dribble touches leave the game's 8 directions.</value>
   </data>
   <data name="Info.AiDribble" xml:space="preserve">
-    <value>The game sends the computer's dribble touches exactly along one of 8 directions (straight up the pitch, across, or at 45 degrees), so its players dribble in straight lines. With this option, such a touch follows the player's run, his target or his aim when one lies within 22.5 degrees, else it is turned towards his target by up to 11.25 degrees. The computer's choices are unchanged; human players are not affected.</value>
+    <value>The game sends the computer's dribble touches exactly along one of 8 directions (straight up the pitch, across, or at 45 degrees), so its players dribble in straight lines. With this option, such a touch follows the player's run, his target or his aim when one lies within 22.5 degrees, else it is turned towards his target by up to 11.25 degrees. Near a touchline, its carrier also stops dribbling the ball out: within 4 m of the line, a touch that would leave outwards or exactly along it is sent along the line, 3 degrees towards the pitch (over 4 computer-vs-computer matches, dribbles over the touchline went from 17 to 3). The computer's choices are unchanged; human players are not affected.</value>
   </data>
   <data name="Hook.RefereeLadder" xml:space="preserve">
     <value>referee table</value>
