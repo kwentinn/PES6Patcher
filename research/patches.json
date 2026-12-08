@@ -1130,6 +1130,26 @@
       { "address": "0x5513000", "original": "8B 44 24 04 8A", "patched": "E9 84 00 00 00" }
     ]
   },
+  "ai-dribble-built-off": {
+    "about": "Forum reports of 2026-12-08 (amsterdance, smg93: computer carriers turn towards the goal but the ball goes straight on). A/B of the whole computer 360-degree dribbling as the patcher 1.43 builds it (exe applied 2026-12-07 19:07, AiDribble on): the relay cave at 0x5513000 holds the touchline block, then the 8 directions block up to 0x55131AF; the next block starts at 0x55131B0 (mov eax,[esp] ; cmp eax,0x5ADEC6). This entry jumps over both (jmp 0x55131B0), so it turns AiDribble OFF: A = AiDribble on, B = off.",
+    "bytes": [
+      { "address": "0x5513000", "original": "8B 44 24 04 8A", "patched": "E9 AB 01 00 00" }
+    ]
+  },
+  "ai-dribble-half": {
+    "about": "Forum 2026-12-08 (computer carriers that cannot turn): in the installed 1.43 exe's AiDribble 8 directions block (0x5513089), a touch on the 45 degree grid took the carrier's run +0x28 whole when it was within 22.5 degrees (18 of 34 touches in 60 s; aim 1, target point 0, nudge the rest), so the ball kept his old line and the turn was eaten. Here the touch takes HALF the gap (game direction + (run - direction) / 2, so the turn converges over a few touches), and the nudge towards the target point (not the dribble's goal) drops from 0x800 to 0x200. Same exe as ai-dribble-built-off (do not apply both). A/B: A = 1.43 block, B = this.",
+    "bytes": [
+      { "address": "0x55130D1", "original": "0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 B0 00 00 00", "patched": "A9 FF 1F 00 00 74 27 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 8B C2 85 C0 7D 02 F7 D8 3D 00 10 00 00 7F 0C D1 FA 66 01 54 24 0C E9 B0 00 00 00" },
+      { "address": "0x551318C", "original": "81 FA 00 08 00 00 7E 05 BA 00 08 00 00 81 FA 00 F8 FF FF 7D 05 BA 00 F8 FF FF", "patched": "81 FA 00 02 00 00 7E 05 BA 00 02 00 00 81 FA 00 FE FF FF 7D 05 BA 00 FE FF FF" }
+    ]
+  },
+  "ai-dribble-half-undo": {
+    "about": "Puts the 1.43 AiDribble block back over ai-dribble-half (apply ai-dribble-half first): an A/B with the arms swapped, against the order bias of ab (A first, more live play). A = prototype, B = 1.43 block.",
+    "bytes": [
+      { "address": "0x55130D1", "original": "A9 FF 1F 00 00 74 27 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 8B C2 85 C0 7D 02 F7 D8 3D 00 10 00 00 7F 0C D1 FA 66 01 54 24 0C E9 B0 00 00 00", "patched": "0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 B0 00 00 00" },
+      { "address": "0x551318C", "original": "81 FA 00 02 00 00 7E 05 BA 00 02 00 00 81 FA 00 FE FF FF 7D 05 BA 00 FE FF FF", "patched": "81 FA 00 08 00 00 7E 05 BA 00 08 00 00 81 FA 00 F8 FF FF 7D 05 BA 00 F8 FF FF" }
+    ]
+  },
   "referee-ladder": {
     "about": "#87 test (2026-12-03): the 10 menu referees ranked from soft (Mario) to strict (Kazuki), values from the reporter of #81 (issue #87 table). Table 0xBEB5C8 + id*0x68, ids 0,10,20,30,39,49,69,72,74,78. Per record: +0x3E..+0x44 and +0x46 = whistle (30,38,46,54,61,69,77,84,92,99); +0x4C..+0x4E = yellow byte, +0x4F = red byte, so that limit = base + trunc(base/4*(49.5-v)/49.5) gives yellow (first foul) 54..35 and straight red 110..71. The box byte +0x50 is left as it is (the box cut needs the 0x52BD93/0x52BDBC hooks, not in this entry). Cards only appear if the foul is not dropped by the advantage check.",
     "bytes": [
