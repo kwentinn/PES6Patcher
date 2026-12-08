@@ -719,16 +719,17 @@ public class PatcherTests(ITestOutputHelper output)
 
     /// <summary>
     /// The AI dribbling block, validated in game on 2026-12-02 (research/patches.json: ai-touch360b) at 0x5D4C70, chained before
-    /// the installed relay cave: its last 5 bytes (the jmp to that cave) are not part of the block.
+    /// the installed relay cave: its last 5 bytes (the jmp to that cave) are not part of the block. With the run taken half way and
+    /// the nudge at 0x200, validated in game on 2026-12-08 (research/patches.json: ai-dribble-half, over the 1.43 exe's block).
     /// </summary>
     private const string AiDribbleValidated =
         "8B 44 24 04 8A 48 16 80 F9 02 74 0E 80 F9 13 74 09 80 F9 19 0F 85 0D 01 00 00 66 F7 44 24 08 FF 1F 0F 85 00 01 00 00 8A 10 B9 D0 EC BC 03 " +
-        "3A 11 0F 84 F1 00 00 00 83 C1 28 81 F9 10 EE BC 03 7C ED 56 8B F0 0F B7 46 28 0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 " +
-        "0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 B0 00 00 00 FF 76 70 FF 76 6C 56 E8 DE 22 EC FF 83 C4 0C 0F B7 C0 " +
+        "3A 11 0F 84 F1 00 00 00 83 C1 28 81 F9 10 EE BC 03 7C ED 56 8B F0 0F B7 46 28 A9 FF 1F 00 00 74 27 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 " +
+        "8B C2 85 C0 7D 02 F7 D8 3D 00 10 00 00 7F 0C D1 FA 66 01 54 24 0C E9 B0 00 00 00 FF 76 70 FF 76 6C 56 E8 DE 22 EC FF 83 C4 0C 0F B7 C0 " +
         "A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 73 00 00 00 0F B7 " +
         "46 2C 0F B7 C0 A9 FF 1F 00 00 74 24 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 85 D2 7D 02 F7 DA 81 FA 00 10 00 00 7F 0A 66 89 44 24 0C E9 41 " +
-        "00 00 00 FF 76 70 FF 76 6C 56 E8 6F 22 EC FF 83 C4 0C 0F B7 C0 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 81 FA 00 08 00 00 7E 05 BA 00 08 00 " +
-        "00 81 FA 00 F8 FF FF 7D 05 BA 00 F8 FF FF 85 D2 74 05 66 01 54 24 0C 5E";
+        "00 00 00 FF 76 70 FF 76 6C 56 E8 6F 22 EC FF 83 C4 0C 0F B7 C0 0F B7 4C 24 0C 8B D0 2B D1 0F BF D2 81 FA 00 02 00 00 7E 05 BA 00 02 00 " +
+        "00 81 FA 00 FE FF FF 7D 05 BA 00 FE FF FF 85 D2 74 05 66 01 54 24 0C 5E";
 
     /// <summary>
     /// The AI touchline block, validated in game on 2026-12-07 (research/patches.json: ai-touchline2) at 0x5D7200, chained before

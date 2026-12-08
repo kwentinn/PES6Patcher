@@ -25,9 +25,10 @@ internal static class CodeCaves
 
 	/// <summary>
 	/// AI dribbling: how far (16-bit angle) a replacement direction may lie from the game's rounded one (22.5 degrees, half the
-	/// rounding step) and the most the fallback moves it towards the player's target point (11.25 degrees). Validated in game.
+	/// rounding step) and the most the fallback moves it towards the player's target point (2.8 degrees: that point is not where
+	/// the dribble goes, 11.25 degrees until 1.43 pulled the ball aside). Validated in game.
 	/// </summary>
-	public const int AiDribbleReach = 0x1000, AiDribbleNudge = 0x800;
+	public const int AiDribbleReach = 0x1000, AiDribbleNudge = 0x200;
 
 	/// <summary>Size of the AI dribbling's touchline block, first in the relay cave (see <see cref="KickRelay"/>).</summary>
 	public const int RelayAiTouchlineSize = 137;
@@ -333,11 +334,14 @@ internal static class CodeCaves
 	/// <item>AI dribbling, the 8 directions: the computer's dribble touches leave exactly on a multiple of 45 degrees (62 % of its touches,
 	/// all of its two main running touches: measured on 2026-12-02), so its players dribble in 8 directions. For a player in state
 	/// +0x16 = 2, 0x13 or 0x19 (running, slow dribble, sprint) whom no pad controls (<see cref="DribbleSites.PadPlayers"/>) and whose
-	/// direction is such a multiple, the direction becomes the first of his run +0x28, the angle to his target point +0x6C/+0x70
-	/// and his aim +0x2C that is not itself a multiple and lies within <see cref="AiDribbleReach"/>; when none does, it is moved
-	/// towards the target point by at most <see cref="AiDribbleNudge"/>. Validated in game on 2026-12-02 (research/patches.json:
-	/// ai-touch360b): the carrier's run on the 45 degree grid went from 44 to 10 % (slow dribble) and 80 to 3 % (sprint), with
-	/// no change in how long the computer keeps the ball.</item>
+	/// direction is such a multiple, the direction moves half way to his run +0x28, or else becomes the first of the angle to his
+	/// target point +0x6C/+0x70 and his aim +0x2C, each taken when it is not itself a multiple and lies within <see cref="AiDribbleReach"/>;
+	/// when none does, it is moved towards the target point by at most <see cref="AiDribbleNudge"/>. Validated in game on 2026-12-02
+	/// (research/patches.json: ai-touch360b): the carrier's run on the 45 degree grid went from 44 to 10 % (slow dribble) and 80 to 3 %
+	/// (sprint), with no change in how long the computer keeps the ball. Until 1.43 the run was taken whole (the winner of 18 touches
+	/// in 34): the ball kept the carrier's line, his run followed it, and he never turned (forum, 2026-12-08). Half way, the turn
+	/// comes over a few touches (research/patches.json: ai-dribble-half, 2026-12-08, 2 x 8 matches computer vs computer, arms swapped):
+	/// ball within 5 degrees of his aim 38 -> 65 % of the time, as without the block (67 %), ball losses unchanged (80.8 and 81.4 per 10 minutes).</item>
 	/// <item>direction (with the free direction): the most frequent dribble touch takes the stick angle
 	/// rounded to 22.5 degrees (by virtualised code). For the pad whose rounded angle is that direction
 	/// (or its opposite: attacking side), the cave adds back what the rounding removed. The AI's touches
@@ -411,8 +415,15 @@ internal static class CodeCaves
 				.Bytes([0x81, 0xF9], sites.PadPlayersEnd)           // cmp ecx,end
 				.Jump(0x7C, "aiPad")                                // jl aiPad
 				.Bytes(0x56, 0x8B, 0xF0)                            // push esi ; mov esi,eax   ; [esp+0xC] = direction now
-				.Bytes(0x0F, 0xB7, 0x46, 0x28);                     // movzx eax,word [esi+0x28] ; 1. his run
-			AiCandidate("aiTarget");
+				.Bytes(0x0F, 0xB7, 0x46, 0x28)                      // movzx eax,word [esi+0x28] ; 1. half way to his run
+				.Bytes([0xA9], 0x1FFF).Jump(0x74, "aiTarget")       // test eax,0x1FFF ; jz aiTarget
+				.Bytes(0x0F, 0xB7, 0x4C, 0x24, 0x0C)                // movzx ecx,word [esp+0xC]  ; the game's direction
+				.Bytes(0x8B, 0xD0, 0x2B, 0xD1, 0x0F, 0xBF, 0xD2)    // mov edx,eax ; sub edx,ecx ; movsx edx,dx   ; the gap
+				.Bytes(0x8B, 0xC2, 0x85, 0xC0, 0x7D, 0x02, 0xF7, 0xD8)   // mov eax,edx ; test eax,eax ; jge +2 ; neg eax
+				.Bytes([0x3D], AiDribbleReach).Jump(0x7F, "aiTarget")   // cmp eax,reach ; jg aiTarget
+				.Bytes(0xD1, 0xFA)                                  // sar edx,1
+				.Bytes(0x66, 0x01, 0x54, 0x24, 0x0C)                // add [esp+0xC],dx
+				.JumpTo("aiPop");                                   // jmp aiPop
 			code.Mark("aiTarget");
 			AngleToTarget();                                        // 2. the angle to his target point
 			AiCandidate("aiAim");
