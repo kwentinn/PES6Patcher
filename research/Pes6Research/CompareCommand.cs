@@ -111,7 +111,7 @@ sealed class MatchData
 static class MatchLoader
 {
     static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-    const double Units = 233;   // game units per metre
+    const double Units = 256;   // game units per metre (goal lines at ±13440, touchlines at ±8704)
 
     /// <summary>A positions log, one match per phase of its patch column (or one in all). Match time = real time x speed.</summary>
     public static List<MatchData> Pes(string path, int speed)
@@ -151,7 +151,7 @@ static class MatchLoader
                 byPhase[phase] = d = new MatchData
                 {
                     Name = Path.GetFileNameWithoutExtension(path) + (phase != "" ? " " + phase : ""),
-                    Side = [.. Enumerable.Range(0, 22).Select(i => i < 11 ? 0 : 1)], HalfLength = 12400 / Units,
+                    Side = [.. Enumerable.Range(0, 22).Select(i => i < 11 ? 0 : 1)], HalfLength = 13440 / Units,
                 };
             d.Frames.Add(f);
         }

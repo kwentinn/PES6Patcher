@@ -7,7 +7,7 @@ namespace Pes6Research;
 /// each player's average place, role and placement modes; crosses (where the team-mates and the strikers are when the ball comes
 /// down); the crowd around the ball carrier and the balls won by a challenge; facing against run; target jumps by mode; the most
 /// defensive midfielder against the back four. When the log has a <c>patch</c> column (<c>positions -Patch</c>), the crosses, the
-/// crowd and the challenges are also given for phase A (patch off) and B (patch on). 1 m is about 233 units; the ball's y grows
+/// crowd and the challenges are also given for phase A (patch off) and B (patch on). 1 m is 256 units; the ball's y grows
 /// downwards (about -23 on the ground).
 /// </summary>
 static class PlacementCommand
@@ -18,7 +18,7 @@ static class PlacementCommand
         double Facing, double Run, double Heading);
     internal sealed record S(long Ms, int Carrier, double Bx, double Bz, double Height, string Phase, P[] Ps);
 
-    const double GoalX = 12400, BoxDepth = 3850, BoxHalf = 4700, M5 = 1165, M10 = 2330;
+    const double GoalX = 13440, BoxDepth = 4224, BoxHalf = 5161, M5 = 1280, M10 = 2560;
 
     public static int Run(Options o, string processName)
     {
@@ -83,7 +83,7 @@ static class PlacementCommand
             if (a.Carrier is < 1 or > 22) continue;
             var side = Side(a.Carrier); var d = Dir(a, side);
             var cp = a.Ps[a.Carrier - 1];
-            if (cp.X * d < GoalX - 4500 || Math.Abs(cp.Z) < 3500 || cp.State is 47 or 48) continue;
+            if (cp.X * d < GoalX - 4940 || Math.Abs(cp.Z) < 3840 || cp.State is 47 or 48) continue;
             var b = samples[k];
             if (b.Carrier == a.Carrier) continue;
             int rise = samples.Skip(k).Take(10).ToList().FindIndex(s => s.Height > 150);
@@ -216,7 +216,7 @@ static class PlacementCommand
                     if (total == 0) continue;
                     w.WriteLine($"  {label}: {name} while their side attacks, by mode (share, mean distance to the carrier in m, running forward): " +
                                 string.Join("  ", by.OrderByDescending(kv => kv.Value.N).Take(7).Select(kv =>
-                                    $"{kv.Key:X2}:{100.0 * kv.Value.N / total:F0}% {kv.Value.Dist / kv.Value.N / 233:F0}m {100.0 * kv.Value.Forward / Math.Max(kv.Value.Moves, 1):F0}%")));
+                                    $"{kv.Key:X2}:{100.0 * kv.Value.N / total:F0}% {kv.Value.Dist / kv.Value.N / 256:F0}m {100.0 * kv.Value.Forward / Math.Max(kv.Value.Moves, 1):F0}%")));
                 }
 
             // releases: the carrier lets the ball go (not taken by a challenge); who has it next within 3 s
