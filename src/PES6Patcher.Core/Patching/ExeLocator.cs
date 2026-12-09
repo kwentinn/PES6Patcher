@@ -321,6 +321,14 @@ internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHa
 /// <param name="Threshold">The immediate of cmp word [esp+0x28],0x32 that sends turns of 70 degrees and more to the fallback path.</param>
 internal sealed record StrideTurnSites(int Gate, int Ten, int IndexTable, int Continue, int Exit, int Threshold);
 
+/// <summary>The Body Balance checks: the stat-to-chance function and its 106 + 3 calls that pass the balance.</summary>
+/// <param name="Function">The stat-to-chance function, cdecl (stat, floor): (stat - floor) x 100 / (100 - floor), 0 at the floor or below.</param>
+/// <param name="Balance">The balance in the stats records (+0x04 of record 0).</param>
+/// <param name="Calls">The call rel32 instructions (E8) that pass the balance, in the code section.</param>
+/// <param name="Pushes">The imm32 of push function ; ret in the protected section (the function's address is replaced).</param>
+/// <param name="Jumps">The jmp function instructions (E9) of the protected section.</param>
+internal sealed record BodyBalanceSites(int Function, int Balance, int[] Calls, int[] Pushes, int[] Jumps);
+
 /// <summary>Step-overs and roulettes on the right stick: the ball push's sites, the ball carrier's id byte, the player array, the human team scores and a state.</summary>
 /// <param name="Push">The ball push (its pad cave goes on to the gesture cave; its state is read and set).</param>
 /// <param name="Carrier">The byte of the ball carrier's id (see <see cref="CarrierTurnSites"/>).</param>
@@ -1060,6 +1068,62 @@ internal sealed class ExeLocator
 			|| !image.Sections.Any(s => !s.IsCode && ten >= s.Va && (long)ten + 4 <= (long)s.Va + s.VirtualSize)) return null;
 		if (!image.Matches(indexes, StrideTurnIndexes) || image.ReadInt32(table) != gate || image.ReadInt32(table + 4) != exit || image.ReadInt32(table + 8) != next) return null;
 		return new StrideTurnSites(gate, ten, indexes, next, exit, thresholds[0] + 5);
+	}
+
+	/// <summary>The stat-to-chance function's body (0x483E10 in the reference build): mov eax,[esp+4] ; mov ecx,[esp+8] ; cmp eax,ecx ; ja +3 ;
+	/// xor eax,eax ; ret ; sub eax,ecx ; imul eax,eax,100 ; push esi ; mov esi,100 ; sub esi,ecx ; xor edx,edx ; div esi ; pop esi ; ret.</summary>
+	internal static readonly byte[] StatChanceBody = Convert.FromHexString("8B4424048B4C24083BC1770333C0C32BC16BC06456BE640000002BF133D2F7F65EC3");
+
+	/// <summary>The balance calls of the code section and of the protected section, in the reference build.</summary>
+	public const int BodyBalanceCalls = 106, BodyBalanceProtectedCalls = 3;
+
+	/// <summary>
+	/// The Body Balance calls. The function is the one the dribble noise calls (see <see cref="DribbleAccuracyReader"/>, its body checked), the
+	/// balance +0x04 of the stats records it reads. A balance call: mov r,[r'+balance] (disp32) ; up to 6 bytes without a shift ; and r,0x7F ;
+	/// push r within 3 bytes ; then the first E8 within 22 bytes of the read is a call to the function (in the code section), or a push
+	/// function ; ret or a jmp function within 30 bytes (in the protected sections). Null unless exactly 106 and 3 are found.
+	/// </summary>
+	public static BodyBalanceSites? LocateBodyBalance(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var readers = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(DribbleAccuracyReader).FindAll(image, s)).Take(2).ToList();
+		if (readers.Count != 1) return null;
+		int function = image.Rel32Target(readers[0] + 33);
+		if (image.SectionOf(function) is not { IsCode: true } || !image.Matches(function, StatChanceBody)) return null;
+		int balance = image.ReadInt32(readers[0] + 23) - TechniqueStat + 4;
+		var target = BitConverter.GetBytes(balance);
+		var bytes = image.Bytes;
+		List<int> calls = [], pushes = [], jumps = [];
+		foreach (var section in image.Sections.Where(s => s.IsCode))
+		{
+			bool main = section == image.Code;
+			int start = section.RawOffset, end = section.RawOffset + Math.Min(section.RawSize, section.VirtualSize) - 40;
+			int Va(int offset) => section.Va + offset - section.RawOffset;
+			for (int read = start + 2; read < end; read++)
+			{
+				if (!bytes.AsSpan(read, 4).SequenceEqual(target) || bytes[read - 2] != 0x8B || bytes[read - 1] is < 0x80 or > 0xBF) continue;
+				int reg = (bytes[read - 1] >> 3) & 7, after = read + 4, and = -1, push = -1;
+				for (int i = after; i <= after + 6 && and < 0; i++)
+					if (bytes[i] == 0x83 && bytes[i + 1] == 0xE0 + reg && bytes[i + 2] == 0x7F) and = i;
+				if (and < 0 || bytes.AsSpan(after, and - after).Contains((byte)0xC1)) continue;
+				for (int i = and + 3; i < and + 6 && push < 0; i++)
+					if (bytes[i] == 0x50 + reg) push = i;
+				if (push < 0) continue;
+				if (main)
+				{
+					int call = Array.IndexOf(bytes, (byte)0xE8, push + 1, after + 22 - push - 1);
+					if (call >= 0 && image.Rel32Target(Va(call)) == function) calls.Add(Va(call));
+					continue;
+				}
+				for (int i = push + 1; i < after + 30; i++)
+				{
+					if (bytes[i] == 0x68 && BitConverter.ToInt32(bytes, i + 1) == function && bytes[i + 5] == 0xC3) { pushes.Add(Va(i + 1)); break; }
+					if (bytes[i] == 0xE9 && image.Rel32Target(Va(i)) == function) { jumps.Add(Va(i)); break; }
+				}
+			}
+		}
+		if (calls.Count != BodyBalanceCalls || pushes.Count + jumps.Count != BodyBalanceProtectedCalls) return null;
+		return new BodyBalanceSites(function, balance, [.. calls], [.. pushes], [.. jumps]);
 	}
 
 	/// <summary>The sites of the step-overs and roulettes on the right stick. Null when the ball push, the carrier byte, the player array or the

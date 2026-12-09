@@ -1136,4 +1136,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Recording.OpenFolder" xml:space="preserve">
     <value>Open the folder</value>
   </data>
+  <data name="Log.BodyBalance" xml:space="preserve">
+    <value>Wider Body Balance gaps: the 109 balance checks get clamp(3 × balance − 175, 0, 100).</value>
+  </data>
+  <data name="Hook.BodyBalance" xml:space="preserve">
+    <value>body balance</value>
+  </data>
+  <data name="Info.BodyBalance" xml:space="preserve">
+    <value>PES6 turns Body Balance into a chance with 2 × (balance − 50): a player at 60 gets 20, one at 90 gets 80, so the gap between a light winger and a strong centre-back stays small in shoulder contacts, tackles, and passes or shots under pressure. With this option, every check that reads the balance gets 3 × balance − 175 instead, kept between 0 and 100: 60 gives 5, 70 gives 35, 80 gives 65, 90 gives 95, 92 and more 100. The formulas of the checks are unchanged: a higher balance helps its player in all of them, the gaps are only wider. All players, human and computer. Proposed by Gureen (#99). In computer-vs-computer matches the change was too small to measure: your match recordings (Match recording page) will tell.</value>
+  </data>
+  <data name="Gameplay.BodyBalance" xml:space="preserve">
+    <value>Wider Body Balance gaps (players with a high balance win more contacts)</value>
+  </data>
 </root>

@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -458,6 +458,63 @@ public class PatcherTests(ITestOutputHelper output)
             BitConverter.GetBytes(target - (cave + end)).CopyTo(validated, end - 4);
         }
         Assert.Equal(validated, image.Read(cave, validated.Length));
+    }
+
+    [Fact]
+    public void Body_balance_calls_go_to_a_steeper_table()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).BodyBalance);
+        var sites = ExeLocator.LocateBodyBalance(original)!;
+        Assert.Equal((0x483E10, 0x3BCF5AC), (sites.Function, sites.Balance));
+        // the 106 calls Gureen listed (#99), checked by hand on 2026-12-08, and the 3 of the protected section
+        int[] calls = [
+            0x47877D, 0x48EBB8, 0x48EBDE, 0x48EDC8, 0x48F0CC, 0x48F0F7, 0x48F43B, 0x48F468, 0x48F9C6, 0x48FBCC,
+            0x48FBF5, 0x48FC3A, 0x48FC63, 0x48FCB7, 0x48FCE0, 0x48FD13, 0x48FD3C, 0x49232F, 0x492358, 0x49250F,
+            0x492538, 0x49257B, 0x4925A1, 0x498CF5, 0x4B43C0, 0x4B441B, 0x4B74B9, 0x4B74E2, 0x4B7528, 0x4B754E,
+            0x4B75B5, 0x4B75EC, 0x4B76AA, 0x4B79FB, 0x4B7A23, 0x4CF1BC, 0x4CF1E7, 0x4E4BBE, 0x4ED1FC, 0x4EE357,
+            0x4EE826, 0x4EE9B2, 0x4EF27C, 0x4EF33B, 0x4EFAED, 0x4EFB17, 0x4EFC1D, 0x515DDA, 0x545CFA, 0x545D25,
+            0x547055, 0x5511BB, 0x561222, 0x56124B, 0x5612B5, 0x5612F4, 0x56135E, 0x5613D1, 0x561480, 0x561695,
+            0x561881, 0x5618AF, 0x5623B5, 0x565AC5, 0x565AF0, 0x565B28, 0x565B53, 0x565B86, 0x565C12, 0x565C3D,
+            0x565C74, 0x565C9F, 0x565CD2, 0x567C43, 0x567DD4, 0x568279, 0x577E69, 0x5904A1, 0x5904CC, 0x595073,
+            0x595099, 0x595D9F, 0x595DC9, 0x5974A4, 0x5A2D65, 0x5A2E46, 0x5A2E87, 0x5A2EBA, 0x5A3D43, 0x5A40A6,
+            0x5A4B0E, 0x5A4B41, 0x5A589B, 0x5A5A08, 0x5A8355, 0x5AA434, 0x5AA4F6, 0x5AE751, 0x5B90B5, 0x5B95ED,
+            0x624B31, 0x62969C, 0x62993E, 0x629A7C, 0x629CF9, 0x629E5E,
+        ];
+        Assert.Equal(calls, sites.Calls.Order());
+        Assert.Equal([0x4492643], sites.Pushes);
+        Assert.Equal([0x4492FC4, 0x4492FF5], sites.Jumps);
+
+        // no other option touches these sites
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
+            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
+            FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
+            FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
+            PassAccuracy: true, LoftedThrough: true, CrossGauge: true);
+        var without = new PeImage(ExePatcher.Build(original, every));
+        foreach (var call in calls) Assert.Equal(0x483E10, without.Rel32Target(call));
+        Assert.Equal(0x483E10, without.ReadInt32(0x4492643));
+        Assert.Equal(0x483E10, without.Rel32Target(0x4492FC4));
+        Assert.Equal(0x483E10, without.Rel32Target(0x4492FF5));
+
+        var image = new PeImage(ExePatcher.Build(original, every with { BodyBalance = true }));
+        int cave = image.Rel32Target(calls[0]);
+        foreach (var call in calls) Assert.Equal((0xE8, cave), (image.Read(call, 1)[0], image.Rel32Target(call)));
+        Assert.Equal(cave, image.ReadInt32(0x4492643));
+        Assert.Equal((0xE9, cave), (image.Read(0x4492FC4, 1)[0], image.Rel32Target(0x4492FC4)));
+        Assert.Equal((0xE9, cave), (image.Read(0x4492FF5, 1)[0], image.Rel32Target(0x4492FF5)));
+
+        // validated in game on 2026-12-09 (research/patches.json: body-balance-wide), there at 0x4122C0 with its table at 0x4122D0
+        byte[] validated = [0x8B, 0x44, 0x24, 0x04, 0x83, 0xE0, 0x7F, 0x0F, 0xB6, 0x80, 0xD0, 0x22, 0x41, 0x00, 0xC3, 0xCC];
+        BitConverter.GetBytes(cave + 16).CopyTo(validated, 10);
+        Assert.Equal(validated, image.Read(cave, 16));
+        var table = image.Read(cave + 16, 128);
+        Assert.Equal(Enumerable.Range(0, 128).Select(b => (byte)Math.Clamp(3 * b - 175, 0, 100)), table);
+        Assert.Equal((0, 5, 35, 50, 65, 80, 95, 100), (table[58], table[60], table[70], table[75], table[80], table[85], table[90], table[99]));
     }
 
     [Fact]

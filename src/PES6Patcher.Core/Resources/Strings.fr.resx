@@ -1136,4 +1136,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Recording.OpenFolder" xml:space="preserve">
     <value>Ouvrir le dossier</value>
   </data>
+  <data name="Log.BodyBalance" xml:space="preserve">
+    <value>Équilibre plus marqué : les 109 tests d'équilibre reçoivent clamp(3 × équilibre − 175, 0, 100).</value>
+  </data>
+  <data name="Hook.BodyBalance" xml:space="preserve">
+    <value>équilibre</value>
+  </data>
+  <data name="Info.BodyBalance" xml:space="preserve">
+    <value>PES6 transforme l'équilibre en chance avec 2 × (équilibre − 50) : un joueur à 60 a 20, un joueur à 90 a 80, si bien que l'écart entre un ailier léger et un défenseur central costaud reste faible dans les contacts d'épaule, les tacles, et les passes ou les tirs sous pression. Avec cette option, chaque test qui lit l'équilibre reçoit plutôt 3 × équilibre − 175, gardé entre 0 et 100 : 60 donne 5, 70 donne 35, 80 donne 65, 90 donne 95, 92 et plus 100. Les formules des tests ne changent pas : un équilibre plus haut aide son joueur dans tous, les écarts sont seulement plus grands. Tous les joueurs, humains et ordinateur. Proposé par Gureen (#99). Dans des matchs ordinateur contre ordinateur, l'effet était trop petit pour être mesuré : vos enregistrements de matchs (page Enregistrement) le diront.</value>
+  </data>
+  <data name="Gameplay.BodyBalance" xml:space="preserve">
+    <value>Équilibre plus marqué (les joueurs à fort équilibre gagnent plus de contacts)</value>
+  </data>
 </root>
