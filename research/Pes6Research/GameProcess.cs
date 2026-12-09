@@ -65,6 +65,13 @@ sealed class GameProcess : IGameMemory, IRunningGame, IDisposable
         if (!ok) throw new ToolException($"cannot write 0x{address:X} ({bytes.Length} bytes)");
     }
 
+    /// <summary>Leaves a range readable, writable and executable (a cave that keeps its state next to its code).</summary>
+    public void MakeWritable(uint address, int length)
+    {
+        if (!VirtualProtectEx(handle, (IntPtr)address, (UIntPtr)length, PageExecuteReadWrite, out _))
+            throw new ToolException($"cannot make 0x{address:X} writable");
+    }
+
     public void Dispose() { CloseHandle(handle); process.Dispose(); }
 
     [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
