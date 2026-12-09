@@ -18,11 +18,11 @@ public class CompareTests
                 var (x, z) = id switch
                 {
                     1 => (-11800, 0), 12 => (11800, 0),
-                    5 => (2330, 0), 6 => (3495, 0), 7 => (2330, 2330),
+                    5 => (2560, 0), 6 => (3840, 0), 7 => (2560, 2560),
                     < 12 => (-6000, id * 500),
                     _ => (8000, (id - 12) * 400),
                 };
-                w.WriteLine($"{s * 50},5,2330,0,{id},{(id <= 11 ? 0 : 1)},{(id - 1) % 11},7,{x},{z},0,0,0,0,8,0,0,0,-23" + (phase != null ? "," + phase(s) : ""));
+                w.WriteLine($"{s * 50},5,2560,0,{id},{(id <= 11 ? 0 : 1)},{(id - 1) % 11},7,{x},{z},0,0,0,0,8,0,0,0,-23" + (phase != null ? "," + phase(s) : ""));
             }
         return w.ToString();
     }
@@ -43,7 +43,7 @@ public class CompareTests
         var d = Assert.Single(Load(Log(40)));
         Assert.Equal(40, d.Frames.Count);
         Assert.Equal(0.1, d.Dt, 3);             // 50 ms at x2
-        Assert.Equal(10, d.Frames[0].X[4], 3);  // 2330 units
+        Assert.Equal(10, d.Frames[0].X[4], 3);  // 2560 units
         Assert.Equal(4, d.Frames[0].Carrier);
         Assert.Equal(1, d.Frames[0].Dir0);      // the first keeper stands at -x
     }
