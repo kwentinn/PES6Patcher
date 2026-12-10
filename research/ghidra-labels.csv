@@ -119,3 +119,5 @@ f,5B6E60,running_with_ball_state,"(player) running state handler: phases 0/1, ca
 f,483E10,stat_above_floor,"(stat, floor) cdecl: stat <= floor ? 0 : (stat - floor) * 100 / (100 - floor); Body Balance (stats +0x04) is passed with floor 50 at 106 sites in .text + 3 in .rld (#99); read 2026-12-08"
 f,483F40,chance_percent,"(p) true when rand % 100 < p, p a signed 16-bit value: p <= 0 never, p >= 100 always; read 2026-12-09"
 f,4B70A0,shoulder_hold_off_4B70A0,"carrier P (arg 1) held off by an opponent in anim 0x2FE: immune when bal(P) > bal(opp) + 20 (bal = 0x483E10(balance,50)); else every [0x3BE125E] frames the counter P+0x61 (set to bal(P) elsewhere) drops by 4 (|bal diff| < 6), 6 (P weaker) or 2 (P stronger) plus random_below(bal(opp)/2 if P weaker else /10); at 0 with P in anim 0x6F: 0x4EF7F0(opp, P, ...), opp anim 0x2FD, state 0xC (ball taken), P+0x61 reset; read 2026-12-09 (#99)"
+f,50A180,ball_deflection,"(player) deflects the ball off a player; a slow penalty hits its taker here (Gureen #14)"
+f,580B00,penalty_taker_state,"(player) state 54 (0x36): penalty taker (and the keeper ~1 s at the kick); switch on phase +0x18, kick via 0x5815A9 -> relay 0x4781F0"
