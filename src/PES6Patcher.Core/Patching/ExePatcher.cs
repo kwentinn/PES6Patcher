@@ -1038,6 +1038,16 @@ public static class ExePatcher
 			BodyBalance.Plan(sites, plan, Cave);
 		}
 
+		// off-ball pace, the animation (allocated last, so the other caves stay where they were): a capped player jogs or walks
+		// with the game's own post-goal jog and end-of-match walk instead of running on the spot
+		if (options.OffBallPace > 0)
+		{
+			var sites = ExeLocator.LocateOffBallPace(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.OffBallPace"), 0)]);
+			var trot = CodeCaves.OffBallPaceTrot(0, sites, options.OffBallPace);
+			trot = CodeCaves.OffBallPaceTrot(Cave(trot.CaveBytes.Length), sites, options.OffBallPace);
+			plan.Add((trot.Cave, trot.CaveBytes)); plan.Add((trot.Entry, trot.EntryBytes));
+		}
+
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);
 		if (options.PassPowerGauges)
 		{

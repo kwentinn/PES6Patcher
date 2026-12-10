@@ -1964,6 +1964,68 @@ internal static class CodeCaves
 		return new Hook("Hook.OffBallPace", sites.Mover, CodeBuilder.JumpPatch(sites.Mover, cave, 6), cave, bytes);
 	}
 
+	/// <summary>The running animations a capped player gets a jog or a walk for: the starts 182, 191, 696, 704 and 692, and the runs 196, 194, 43, 197, 195 and 45.</summary>
+	public static readonly ushort[] OffBallPaceRuns = [182, 191, 696, 704, 692, 196, 194, 43, 197, 195, 45];
+
+	/// <summary>The game's jog after a goal (a loop of 48 frames, about 3 m/s) and its walk at the end of a match (a loop, about 1.5 m/s).</summary>
+	public const ushort OffBallPaceJog = 1030, OffBallPaceWalk = 1166;
+
+	/// <summary>Caps under which a capped player jogs (3.3 m/s) or walks (1.75 m/s) instead of running, in speed units (about 1100 per m/s).</summary>
+	public const int OffBallPaceJogBelow = 0xE00, OffBallPaceWalkBelow = 0x780;
+
+	/// <summary>
+	/// Off-ball pace, the animation: at the entry of the function starting an animation (animation struct, id, start frame), a
+	/// running animation (<see cref="OffBallPaceRuns"/>) asked for a player of the array whom the cap holds becomes the game's
+	/// jog (cap under <see cref="OffBallPaceJogBelow"/>) or walk (under <see cref="OffBallPaceWalkBelow"/>): the game takes the
+	/// speed from the animation, so the feet follow the body instead of running on the spot. When the player already plays that
+	/// jog or walk, the call returns at once (restarted at every request, it stood still at its first frame). The cap is the
+	/// pace's, so the higher the percent, the fewer players jog or walk. The 5 replaced bytes (mov ax,[esp+8]) are replayed.
+	/// Validated in game on 2026-12-10 (research/patches.json on research/sliding: trotcap75).
+	/// </summary>
+	public static Hook OffBallPaceTrot(int cave, OffBallPaceSites sites, int percent)
+	{
+		const int animation = 0x14, id = 0x18;                              // esp + 0x14 / 0x18 once eax, ecx, edx and esi are saved
+		var code = new CodeBuilder(cave)
+			.Bytes(0x50, 0x51, 0x52, 0x56)                                  // push eax ; push ecx ; push edx ; push esi
+			.Bytes(0x0F, 0xB7, 0x44, 0x24, id);                             // movzx eax,word [esp+0x18] ; the id asked
+		foreach (var run in OffBallPaceRuns)
+			code.Bytes([0x66, 0x3D, (byte)run, (byte)(run >> 8)])            // cmp ax,run
+				.Jump(0x74, "run");                                         // je run
+		code.JumpTo("out")                                                  // jmp out
+			.Mark("run")
+			.Bytes(0x8B, 0x54, 0x24, animation)                             // mov edx,[esp+0x14]   ; the animation struct
+			.Bytes([0xBE], sites.Players + 0x240)                           // mov esi,player 1
+			.Bytes([0xB9], 22)                                              // mov ecx,22
+			.Mark("find")
+			.Bytes(0x39, 0x56, 0x04)                                        // cmp [esi+4],edx      ; his animation?
+			.Jump(0x74, "player")                                           // je player
+			.Bytes([0x81, 0xC6], 0x240)                                     // add esi,0x240
+			.Bytes(0x49)                                                    // dec ecx
+			.Jump(0x75, "find")                                             // jnz find
+			.JumpTo("out")                                                  // jmp out
+			.Mark("player");
+		var bytes = OffBallPaceCap(code, sites, 6, percent, "out")
+			.Bytes([0x81, 0xF9], OffBallPaceWalkBelow)                      // cmp ecx,0x780
+			.Jump(0x73, "jog")                                              // jae jog
+			.Bytes([0x66, 0xB8, OffBallPaceWalk & 0xFF, OffBallPaceWalk >> 8]) // mov ax,1166
+			.Jump(0xEB, "asked")                                            // jmp asked
+			.Mark("jog")
+			.Bytes([0x81, 0xF9], OffBallPaceJogBelow)                       // cmp ecx,0xE00
+			.Jump(0x73, "out")                                              // jae out
+			.Bytes([0x66, 0xB8, OffBallPaceJog & 0xFF, OffBallPaceJog >> 8])  // mov ax,1030
+			.Mark("asked")
+			.Bytes(0x66, 0x89, 0x44, 0x24, id)                              // mov [esp+0x18],ax    ; the id asked
+			.Bytes(0x66, 0x39, 0x42, 0x30)                                  // cmp [edx+0x30],ax    ; already playing it?
+			.Jump(0x75, "out")                                              // jne out
+			.Bytes(0x5E, 0x5A, 0x59, 0x58, 0xC3)                            // pop esi ; pop edx ; pop ecx ; pop eax ; ret
+			.Mark("out")
+			.Bytes(0x5E, 0x5A, 0x59, 0x58)                                  // pop esi ; pop edx ; pop ecx ; pop eax
+			.Bytes(0x66, 0x8B, 0x44, 0x24, 0x08)                            // original: mov ax,[esp+8]
+			.JumpTo(sites.AnimStart + 5)
+			.Build();
+		return new Hook("Hook.OffBallPace", sites.AnimStart, CodeBuilder.JumpPatch(sites.AnimStart, cave, 5), cave, bytes);
+	}
+
 	/// <summary>The pad reader's limit for a dead zone in % of the axis (127 from the centre): 18 % -> 23, the game's 29 % -> 37.</summary>
 	public static byte StickDeadZoneLimit(int percent) => (byte)Math.Round(percent * 127 / 100.0);
 

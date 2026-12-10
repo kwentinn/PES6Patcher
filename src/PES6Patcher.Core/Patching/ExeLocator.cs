@@ -353,9 +353,11 @@ internal sealed record DefenceLineSites(int OwnHalf, int OtherHalf);
 /// the 6 bytes jmp [<see cref="MoverPointer"/>] that open the function moving the running speed towards a speed
 /// (player, speed aimed at, step; its body is in the protection, called by about 80 action routines, the run actions among
 /// them); <see cref="Players"/> = the player array (see <see cref="SpreadSites"/>); <see cref="RestartState"/> = the byte of the
-/// restart state (0 in play; a corner, a free kick, a throw-in, a goal, half-time: not 0), read by the positioning dispatcher.
+/// restart state (0 in play; a corner, a free kick, a throw-in, a goal, half-time: not 0), read by the positioning dispatcher;
+/// <see cref="AnimStart"/> = the entry of the function that starts an animation (animation struct, id, start frame), whose
+/// first instruction is mov ax,[esp+8] (5 bytes): the running animations of a capped player become a jog or a walk there.
 /// </summary>
-internal sealed record OffBallPaceSites(int Animation, int Mover, int MoverPointer, int Players, int RestartState, int OtherSideHasBall, int Ball);
+internal sealed record OffBallPaceSites(int Animation, int Mover, int MoverPointer, int Players, int RestartState, int OtherSideHasBall, int Ball, int AnimStart);
 
 /// <summary>Acceleration stat (<see cref="Stat"/>) and the shift count of each "sar edx,2" dividing its part of an acceleration time by 10.</summary>
 internal sealed record AccelerationSites(int Stat, int[] Shifts);
@@ -1164,6 +1166,9 @@ internal sealed class ExeLocator
 	/// <summary>mov eax,[ball] ; fld [direction] ; fmul dword [eax+0x10] ; fld [direction] ; fmul dword [esi+0xE0] ; fcompp ; fnstsw ax ; test ah,0x41 ; jz ... ; mov byte [esi+0x1DE],2 (end of the forward run routine, 0x61A644).</summary>
 	private const string OffBallPaceBall = "A1 ?? ?? ?? ?? D9 05 ?? ?? ?? ?? D8 48 10 D9 05 ?? ?? ?? ?? D8 8E E0 00 00 00 DE D9 DF E0 F6 C4 41 74 ?? C6 86 DE 01 00 00 02";
 
+	/// <summary>mov ax,[esp+8] ; push esi ; mov esi,[esp+8] ; cmp [esi+0x30],ax ; push edi ; jz +4 ; mov byte [esi+0x50],1 ; mov ecx,[frame step] ; mov edx,[ecx] (the start of anim_start, 0x65D7D0).</summary>
+	private const string OffBallPaceAnimStart = "66 8B 44 24 08 56 8B 74 24 08 66 39 46 30 57 74 04 C6 46 50 01 8B 0D ?? ?? ?? ?? 8B 11";
+
 	public static OffBallPaceSites? LocateOffBallPace(byte[] exe)
 	{
 		var locator = new ExeLocator(new PeImage(exe));
@@ -1172,10 +1177,11 @@ internal sealed class ExeLocator
 		var restart = locator.Hits(OffBallPaceRestart);
 		var possession = locator.Hits(OffBallPacePossession);
 		var ball = locator.Hits(OffBallPaceBall);
+		var animStart = locator.Hits(OffBallPaceAnimStart);
 		var spread = LocateSpread(exe);
-		return animation.Count == 1 && mover.Count == 1 && restart.Count == 1 && possession.Count == 1 && ball.Count == 1 && spread != null
+		return animation.Count == 1 && mover.Count == 1 && restart.Count == 1 && possession.Count == 1 && ball.Count == 1 && animStart.Count == 1 && spread != null
 			? new OffBallPaceSites(animation[0], mover[0], locator._image.ReadInt32(mover[0] + 2), spread.Players, locator._image.ReadInt32(restart[0] + 3),
-				locator._image.ReadInt32(possession[0] + 6), locator._image.ReadInt32(ball[0] + 1))
+				locator._image.ReadInt32(possession[0] + 6), locator._image.ReadInt32(ball[0] + 1), animStart[0])
 			: null;
 	}
 

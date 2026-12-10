@@ -1000,7 +1000,7 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.True(ExePatcher.Analyze(original).OffBallPace);
         var options = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true);
         var without = ExePatcher.Build(original, options);
-        var with = ExePatcher.Build(original, options with { OffBallPace = PatchOptions.DefaultOffBallPace });
+        var with = ExePatcher.Build(original, options with { OffBallPace = 100 });   // the bytes below ran in matches at 100 %
         var image = new PeImage(with);
 
         // measured in game: the speed the running animation asks for is in edi at 0x4D34F5 (mov ecx,[esi+4] ; xor edx,edx),
@@ -1032,6 +1032,27 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(animation + 5, animationCave + firstExpected.Length + 4 + BitConverter.ToInt32(with, image.Offset(animationCave) + firstExpected.Length));   // jumps back after the 5 bytes
         Assert.Equal(secondExpected, with.AsSpan(image.Offset(moverCave), secondExpected.Length).ToArray());
 
+        // the third hook, at the entry of the function starting an animation (anim_start, mov ax,[esp+8]): a running animation asked
+        // for a capped player becomes the post-goal jog 1030 (cap under 0xE00) or the end-of-match walk 1166 (under 0x780), and
+        // the call returns when he already plays it. As validated in game on 2026-12-10 (research/patches.json on research/sliding:
+        // trotcap75, cave 0x5D9600, 75 %), but the jump back and one encoding: the shared cap block's jg (forwards with the ball deep)
+        // is the near 0F 8F of the two other pace caves where the prototype had the short 7F, so the cave is 4 bytes longer
+        const int animStart = 0x65D7D0;
+        Assert.Equal(0xE9, with[image.Offset(animStart)]);
+        int trotCave = image.Rel32Target(animStart);
+const string trotCode =
+            "50 51 52 56 0F B7 44 24 18 66 3D B6 00 74 41 66 3D BF 00 74 3B 66 3D B8 02 74 35 66 3D C0 02 74 2F 66 3D B4 02 74 29 66 3D C4 00 74 23 66 3D C2 00 74 1D 66 3D 2B 00 74 17 66 3D C5 " +
+            "00 74 11 66 3D C3 00 74 0B 66 3D 2D 00 74 05 E9 D1 00 00 00 8B 54 24 14 BE C0 CB BD 03 B9 16 00 00 00 39 56 04 74 0E 81 C6 40 02 00 00 49 75 F2 E9 B0 00 00 00 80 7E 10 18 72 30 0F " +
+            "B6 4E 12 80 B9 E7 09 BE 03 00 75 23 8B 0D 94 CE BC 00 85 C9 74 19 D9 41 10 DE 4E 14 83 EC 04 DB 1C 24 59 81 F9 00 14 00 00 0F 8F 7A 00 00 00 80 3D A4 0A BE 03 00 75 71 80 7E 16 07 " +
+            "75 6B 8A 8E DD 01 00 00 80 E9 09 80 F9 01 76 5D 80 F9 06 74 58 D9 46 6C D8 A6 E0 00 00 00 D9 E1 D9 46 70 D8 A6 E8 00 00 00 D9 E1 DE C1 83 EC 04 DB 1C 24 59 69 C9 C0 00 00 00 C1 E9 " +
+            "08 81 C1 00 06 00 00 81 F9 80 07 00 00 73 06 66 B8 8E 04 EB 0C 81 F9 00 0E 00 00 73 14 66 B8 06 04 66 89 44 24 18 66 39 42 30 75 05 5E 5A 59 58 C3 5E 5A 59 58 66 8B 44 24 08 E9";
+        var trotExpected = Convert.FromHexString(trotCode.Replace(" ", ""));
+        var sites = ExeLocator.LocateOffBallPace(original)!;
+        Assert.Equal(CodeCaves.OffBallPaceTrot(trotCave, sites, 100).CaveBytes, with.AsSpan(image.Offset(trotCave), trotExpected.Length + 4).ToArray());   // built at 100 %
+        Assert.Equal(animStart + 5, trotCave + trotExpected.Length + 4 + BitConverter.ToInt32(with, image.Offset(trotCave) + trotExpected.Length));
+        Assert.Equal(animStart, sites.AnimStart);
+        Assert.Equal(trotExpected, CodeCaves.OffBallPaceTrot(0x5D9600, sites, 75).CaveBytes.AsSpan(0, trotExpected.Length).ToArray());
+
         // the percent is the scale: 50 % -> 128, 200 % -> 512
         Assert.Equal(128, CodeCaves.OffBallPaceScale(50));
         Assert.Equal(512, CodeCaves.OffBallPaceScale(200));
@@ -1039,12 +1060,13 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0x80, half[image.Offset(animationCave) + 54 + 58 + 9]);   // imul ecx,ecx,128: the scale's low byte (after the forwards and restart state tests)
 
         // nothing else changes: the two entries and the two caves
-        int firstSize = firstExpected.Length + 4, secondSize = secondExpected.Length;
+        int firstSize = firstExpected.Length + 4, secondSize = secondExpected.Length, trotSize = trotExpected.Length + 4;
         var changed = Enumerable.Range(0, with.Length).Where(i => with[i] != without[i]).ToList();
         Assert.All(changed, i =>
             Assert.True(i - image.Offset(animation) is >= 0 and < 5 || i - image.Offset(mover) is >= 0 and < 6
                 || i - image.Offset(animationCave) is >= 0 && i - image.Offset(animationCave) < firstSize
-                || i - image.Offset(moverCave) is >= 0 && i - image.Offset(moverCave) < secondSize));
+                || i - image.Offset(moverCave) is >= 0 && i - image.Offset(moverCave) < secondSize
+                || i - image.Offset(animStart) is >= 0 and < 5 || i - image.Offset(trotCave) is >= 0 && i - image.Offset(trotCave) < trotSize));
         Assert.True(ExePatcher.Analyze(ExePatcher.Build(original, new PatchOptions(398, false, Display: false, OffBallPace: 100))).AnyFix);
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { OffBallPace = 10 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { OffBallPace = 500 }));
@@ -2483,6 +2505,9 @@ public class EveryPresetBuildsTests(ITestOutputHelper output)
             Assert.Equal(mover.CaveBytes, built.AsSpan(image.Offset(mover.Cave), mover.CaveBytes.Length).ToArray());
             Assert.Equal(animation.EntryBytes, built.AsSpan(image.Offset(sites.Animation), 5).ToArray());
             Assert.Equal(mover.EntryBytes, built.AsSpan(image.Offset(sites.Mover), 6).ToArray());
+            var trot = CodeCaves.OffBallPaceTrot(image.Rel32Target(sites.AnimStart), sites, s.OffBallPace);
+            Assert.Equal(trot.CaveBytes, built.AsSpan(image.Offset(trot.Cave), trot.CaveBytes.Length).ToArray());
+            Assert.Equal(trot.EntryBytes, built.AsSpan(image.Offset(sites.AnimStart), 5).ToArray());
         }
     }
 
