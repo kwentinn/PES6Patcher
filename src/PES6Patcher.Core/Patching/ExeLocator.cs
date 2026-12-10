@@ -329,6 +329,17 @@ internal sealed record StrideTurnSites(int Gate, int Ten, int IndexTable, int Co
 /// <param name="Jumps">The jmp function instructions (E9) of the protected section.</param>
 internal sealed record BodyBalanceSites(int Function, int Balance, int[] Calls, int[] Pushes, int[] Jumps);
 
+/// <summary>Counter-attack long ball: the computer's virtual buttons on their way to an action, and what the cave reads.</summary>
+/// <param name="Entry">The function that turns a player's pressed (+0xB4) and held (+0xB0) buttons into the requested action +0x1A (buttons_to_action,
+/// 0x4D9B20 in the reference build), cdecl (player, ...), used for the computer's players too: push ecx ; push ebp ; push esi ; mov esi,[esp+0x10] ;
+/// mov ebp,[esi+0xB0]. The hook takes the two moves (10 bytes at <c>Entry + 3</c>).</param>
+/// <param name="Carrier">The byte of the ball carrier's id (read by the same function: mov al,[carrier] ; cmp [esi],al).</param>
+/// <param name="Ball">The pointer to the ball (read by the same function: movsx eax,word [esi+0x14] ; mov ecx,[ball]); its x is at +0x10.</param>
+/// <param name="Random">The game's random_below(n) (cdecl, 0 to n - 1), called by the computer's strategy choice (push 5 ; call).</param>
+/// <param name="ActiveStrategies">The 4 bytes per team of the active strategies (the id of each slot turned on, 0 otherwise; 8 is Counter attack),
+/// read by the computer's strategy choice.</param>
+internal sealed record CounterLongBallSites(int Entry, int Carrier, int Ball, int Random, int ActiveStrategies);
+
 /// <summary>Step-overs and roulettes on the right stick: the ball push's sites, the ball carrier's id byte, the player array, the human team scores and a state.</summary>
 /// <param name="Push">The ball push (its pad cave goes on to the gesture cave; its state is read and set).</param>
 /// <param name="Carrier">The byte of the ball carrier's id (see <see cref="CarrierTurnSites"/>).</param>
@@ -1126,6 +1137,43 @@ internal sealed class ExeLocator
 		}
 		if (calls.Count != BodyBalanceCalls || pushes.Count + jumps.Count != BodyBalanceProtectedCalls) return null;
 		return new BodyBalanceSites(function, balance, [.. calls], [.. pushes], [.. jumps]);
+	}
+
+	/// <summary>buttons_to_action's start (0x4D9B20 in the reference build): push ecx ; push ebp ; push esi ; mov esi,[esp+0x10] ; mov ebp,[esi+0xB0] ;
+	/// test ebp,0x100 ; jnz +0x10 ; mov al,[esi+0x10] ; test al,al ; jnz +0x0F ; cmp byte [restart],5.</summary>
+	private const string CounterLongBallEntry = "51 55 56 8B 74 24 10 8B AE B0 00 00 00 F7 C5 00 01 00 00 75 10 8A 46 10 84 C0 75 0F 80 3D ?? ?? ?? ?? 05";
+
+	/// <summary>The carrier test of buttons_to_action, at <c>Entry + 0x4C1</c>: mov al,[carrier] ; cmp [esi],al.</summary>
+	private const string CounterLongBallCarrier = "A0 ?? ?? ?? ?? 38 06";
+
+	/// <summary>The ball read of buttons_to_action, at <c>Entry + 0xFF</c>: movsx eax,word [esi+0x14] ; mov ecx,[ball].</summary>
+	private const string CounterLongBallBall = "0F BF 46 14 8B 0D ?? ?? ?? ??";
+
+	/// <summary>The computer's strategy choice (0x480944 in the reference build): push 5 ; call random_below ; add esp,4 ; cmp eax,3 ; jnz ; jmp.</summary>
+	private const string CounterLongBallRandom = "6A 05 E8 ?? ?? ?? ?? 83 C4 04 83 F8 03 0F 85 ?? ?? ?? ?? E9";
+
+	/// <summary>The same function's loop over the active strategies (0x4809C0 in the reference build): mov bl,[edi+0x12] ; movzx esi,bl ;
+	/// mov al,[eax+esi*4+active strategies] ; test al,al ; jbe ; cmp al,6 ; jbe ; cmp al,8 ; jnz.</summary>
+	private const string CounterLongBallActive = "8A 5F 12 0F B6 F3 8A 84 B0 ?? ?? ?? ?? 84 C0 0F 86 ?? ?? ?? ?? 3C 06 76 ?? 3C 08 0F 85";
+
+	/// <summary>The sites of the counter-attack long ball. Null when a signature is not found exactly once, when the carrier test or the ball read
+	/// is not where it is in buttons_to_action, when random_below is not in code, or when an address read is not in a data section.</summary>
+	public static CounterLongBallSites? LocateCounterLongBall(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		List<int> Find(string signature) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(signature).FindAll(image, s))];
+		bool InData(int va, int size) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + size <= (long)s.Va + s.VirtualSize);
+		var entries = Find(CounterLongBallEntry);
+		var randoms = Find(CounterLongBallRandom);
+		var actives = Find(CounterLongBallActive);
+		if (entries.Count != 1 || randoms.Count != 1 || actives.Count != 1) return null;
+		int entry = entries[0];
+		if (!new Signature(CounterLongBallCarrier).IsAt(image, entry + 0x4C1) || !new Signature(CounterLongBallBall).IsAt(image, entry + 0xFF)) return null;
+		int carrier = image.ReadInt32(entry + 0x4C2), ball = image.ReadInt32(entry + 0x105);
+		int random = image.Rel32Target(randoms[0] + 2), active = image.ReadInt32(actives[0] + 9);
+		if (!InData(carrier, 1) || !InData(ball, 4) || !InData(active, 8)
+			|| !image.Sections.Any(s => s.IsCode && random >= s.Va && random < s.Va + s.VirtualSize)) return null;
+		return new CounterLongBallSites(entry, carrier, ball, random, active);
 	}
 
 	/// <summary>The sites of the step-overs and roulettes on the right stick. Null when the ball push, the carrier byte, the player array or the

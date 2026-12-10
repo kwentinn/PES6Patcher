@@ -49,6 +49,7 @@ namespace PES6Patcher.Core;
 /// <param name="StrideTurns">Sharper turns with the ball: the carrier turns 70 to 112 degrees as quickly as the smaller turns.</param>
 /// <param name="StickSkills">With BallPush: step-overs (from the front of the player to a side) and roulettes (a full turn) on the right stick; a flick to the front pushes the ball on release.</param>
 /// <param name="BodyBalance">Wider Body Balance gaps: the game's balance checks get clamp(3 x balance - 175, 0, 100) instead of 2 x (balance - 50).</param>
+/// <param name="CounterLongBall">Counter-attack long ball: a computer team with the Counter attack strategy on plays one ground pass in two out of its own half as a long ball.</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -162,7 +163,8 @@ public sealed record InstallSettings(
     bool StrideTurns = false,
     bool StickSkills = false,
     bool BodyBalance = false,
-    bool CloseDribbleMessage = true
+    bool CloseDribbleMessage = true,
+    bool CounterLongBall = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -227,6 +229,7 @@ public static class Installer
         bool strideTurns = settings.Gameplay && settings.StrideTurns;
         bool stickSkills = ballPush && settings.StickSkills;
         bool bodyBalance = settings.Gameplay && settings.BodyBalance;
+        bool counterLongBall = settings.Gameplay && settings.CounterLongBall;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -278,6 +281,7 @@ public static class Installer
             || strideTurns
             || stickSkills
             || bodyBalance
+            || counterLongBall
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -360,7 +364,8 @@ public static class Installer
                         strideTurns,
                         stickSkills,
                         bodyBalance,
-                        settings.CloseDribbleMessage
+                        settings.CloseDribbleMessage,
+                        counterLongBall
                     )
                 )
                 : original;
@@ -464,6 +469,8 @@ public static class Installer
             log(Loc.T("Log.StickSkills"));
         if (bodyBalance)
             log(Loc.T("Log.BodyBalance"));
+        if (counterLongBall)
+            log(Loc.T("Log.CounterLongBall"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

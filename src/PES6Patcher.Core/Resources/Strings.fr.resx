@@ -1151,4 +1151,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Gameplay.CloseDribbleMessage" xml:space="preserve">
     <value>Afficher le message à l'écran (F1)</value>
   </data>
+  <data name="Gameplay.CounterLongBall" xml:space="preserve">
+    <value>Stratégie Contre-attaque : l'ordinateur joue long depuis son camp</value>
+  </data>
+  <data name="Hook.CounterLongBall" xml:space="preserve">
+    <value>jeu long en contre-attaque</value>
+  </data>
+  <data name="Info.CounterLongBall" xml:space="preserve">
+    <value>Dans le jeu, l'ordinateur joue presque tout en passes courtes au sol (en matchs ordinateur contre ordinateur, environ 40 passes au sol et moins de 3 passes hautes par minute de possession), même avec la stratégie Contre-attaque, qui ne fait que maintenir ses attaquants contre la ligne des défenseurs. Avec cette option, quand une équipe de l'ordinateur a la Contre-attaque activée, son porteur dans son propre camp transforme une passe au sol sur deux en passe haute : des ballons longs vers les attaquants, gagnés ou perdus. Le receveur reste celui que choisit le jeu. Vos joueurs ne sont pas concernés. Mesuré en matchs ordinateur contre ordinateur : l'Angleterre, avec la Contre-attaque, passe de 2,6 à 13,4 passes hautes par minute de possession, et de 7 % à 19 % de passes de plus de 25 m.</value>
+  </data>
+  <data name="Log.CounterLongBall" xml:space="preserve">
+    <value>Contre-attaque en jeu long : une équipe de l'ordinateur qui a la Contre-attaque activée joue en passe haute une passe au sol sur deux depuis son camp.</value>
+  </data>
 </root>
