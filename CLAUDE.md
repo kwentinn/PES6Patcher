@@ -71,3 +71,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
 
+
+## 6. Vault (connaissances et règles de travail)
+
+Le vault est un dépôt git séparé, `PES6PatcherVault` (sur le PC principal : `C:\dev\PES6PatcherVault`). Au début d'une session, lire son index `PES6Patcher.md`, puis `Méthode\Règles de travail avec Claude.md` (langue, branches, mesures, pièges). Tout fait de jeu nouveau y est écrit dans le même tour. Si le dossier est absent sur ce PC, le dire à l'utilisateur.
