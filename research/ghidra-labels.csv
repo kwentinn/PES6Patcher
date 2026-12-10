@@ -119,3 +119,8 @@ f,5B6E60,running_with_ball_state,"(player) running state handler: phases 0/1, ca
 f,483E10,stat_above_floor,"(stat, floor) cdecl: stat <= floor ? 0 : (stat - floor) * 100 / (100 - floor); Body Balance (stats +0x04) is passed with floor 50 at 106 sites in .text + 3 in .rld (#99); read 2026-12-08"
 f,483F40,chance_percent,"(p) true when rand % 100 < p, p a signed 16-bit value: p <= 0 never, p >= 100 always; read 2026-12-09"
 f,4B70A0,shoulder_hold_off_4B70A0,"carrier P (arg 1) held off by an opponent in anim 0x2FE: immune when bal(P) > bal(opp) + 20 (bal = 0x483E10(balance,50)); else every [0x3BE125E] frames the counter P+0x61 (set to bal(P) elsewhere) drops by 4 (|bal diff| < 6), 6 (P weaker) or 2 (P stronger) plus random_below(bal(opp)/2 if P weaker else /10); at 0 with P in anim 0x6F: 0x4EF7F0(opp, P, ...), opp anim 0x2FD, state 0xC (ball taken), P+0x61 reset; read 2026-12-09 (#99)"
+f,870EF0,language_screen_step,"language screen (mode 1): step 0x115E124; 3 runs the menu 0x871900, 7 applies and returns 1 (the caller then sets mode 2)"
+f,871900,language_menu,"language menu: own step 0x115E990 (2 waits for the choice, 3 closes, 5-0xF apply and save the language under the cursor 0x115E980); returns 1 when done"
+f,9AF570,pressed_key_flag,"returns the dword 0x3A6AE1C; the mode 3 handler (logos, press a key) goes to the title (mode 4) when it is 1"
+d,115E980,language_cursor,"language menu cursor (0 English, 1 Francais, ...)"
+d,3A6AE1C,pressed_key,"1 when a key was pressed on the logos / press a key screen (read by 0x9AF570); left at 1, the title never starts its demo"

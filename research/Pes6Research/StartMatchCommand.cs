@@ -16,7 +16,7 @@ static class StartMatchCommand
 {
     public const string Usage = "startmatch [-Fast] [-Home France] [-Away England] [-Exe PES6.exe] [-Shots folder] [-Timeout 240] [-Window 1024x768]\n" +
                                 "                                                 a CPU-vs-CPU match through the menus, read in memory; carries on\n" +
-                                "                                                 from the screen the game shows (-Fast: about 37 s, the game's demo;\n" +
+                                "                                                 from the screen the game shows (-Fast: about 37 s, the game's demo; on an open game: no key, waits for the title;\n" +
                                 "                                                 -Window: starts the game in a window of that size)";
 
     const int Enter = 28, Down = 336;
@@ -38,7 +38,6 @@ static class StartMatchCommand
         for (var i = 0; i < 60 && Process.GetProcessesByName(processName).Length > 1; i++) Thread.Sleep(250);
         if (Process.GetProcessesByName(processName).Length > 1) throw new ToolException($"{processName} runs twice: close the extra one first.");
         var running = GameProcess.IsRunning(processName);
-        if (fast && running) throw new ToolException($"{processName} already runs: -Fast starts from a closed game. Close it first.");
         if (window != null && running) throw new ToolException($"{processName} already runs: -Window applies when startmatch starts the game. Close it first.");
         if (!running)
         {
@@ -47,7 +46,7 @@ static class StartMatchCommand
             else Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe)!, UseShellExecute = true })?.Dispose();
             Console.WriteLine($"Started {exe}.");
         }
-        if (fast) return RunFast(processName, homeName, awayName);
+        if (fast) return RunFast(processName, homeName, awayName, launched: !running);
 
         using var game = OpenWhenUp(processName);
         var clock = Stopwatch.StartNew();
@@ -131,6 +130,7 @@ static class StartMatchCommand
     const uint DemoTable = 0xD4F8F0;                 // 13 entries of 12 bytes: home id, away id (dwords), settings
     const uint DemoStep = 0x3A6ADE4, MatchStep = 0x10C9938, DemoLimit = 0x9AE5E5;
     const uint ResetPad = 0x78F220;                  // function that zeroes a pad object the demo path never creates (null write after ~50 s)
+    const uint LanguageStep = 0x115E124, LanguageMenuStep = 0x115E990, LanguageCursor = 0x115E980;   // language screen: its step, its menu's, the cursor
     const uint LogoCounter = 0x1031354, DemoScene = 0x3A6ADE2, DemoEntry = 0x3A6ADE1, TitleIdle = 0x3A79B50;
 
     static uint Mode(GameProcess game) => BitConverter.ToUInt32(game.ReadOrZero(GameMode, 4));
@@ -148,11 +148,13 @@ static class StartMatchCommand
     }
 
     /// <summary>
-    /// The menus take 40 s of the 82 s of the slow path. Here: the language and the logos by key, then at the title the idle counter is
-    /// set to its threshold so the game starts its own demo (a CPU-vs-CPU match loaded as a real one) with the two teams written in the
-    /// demo's table; the demo then plays on (mode 0xC: the match mode 8 crashes on pad objects only the menus create), its 70 s limit removed.
+    /// The menus take 40 s of the 82 s of the slow path. Here, with no key, so that the PC can be used meanwhile: the language
+    /// written in memory, the logos left to go by (Enter only if they stay), then at the title the idle counter is set to its
+    /// threshold so the game starts its own demo (a CPU-vs-CPU match loaded as a real one) with the two teams written in the demo's
+    /// table; the demo then plays on (mode 0xC: the match mode 8 crashes on pad objects only the menus create), its 70 s limit
+    /// removed. On a game already open it waits for the title screen (a demo that ends goes back to it) and starts the next demo.
     /// </summary>
-    static int RunFast(string processName, string home, string away)
+    static int RunFast(string processName, string home, string away, bool launched)
     {
         var ids = new[] { home, away }.Select(t => MenuPlan.Team(t).Id).ToArray();
         GameProcess? opened = null;
@@ -161,26 +163,53 @@ static class StartMatchCommand
         using var game = opened ?? throw new ToolException("the game did not start");
         void Dword(uint address, uint value) => game.Write(address, BitConverter.GetBytes(value));
 
-        WaitFor(game, () => Mode(game) == 1, 60, "the language screen");
-        Thread.Sleep(3000);
-        if (!SkipKey.Press(game, Down) || !SkipKey.Press(game, Enter)) throw new ToolException("the game did not take the focus, nothing sent");
-        Console.WriteLine("language: Français");
-        WaitFor(game, () => { if (Mode(game) == 3) SkipKey.Press(game, Enter); return Mode(game) == 4; }, 60, "the title screen");
-        Console.WriteLine("title; starting the demo with the teams");
-        Thread.Sleep(3000);
-
-        for (var k = 0; k < 13; k++)
+        if (launched)
         {
-            Dword(DemoTable + (uint)(12 * k), (uint)ids[0]);
-            Dword(DemoTable + (uint)(12 * k) + 4, (uint)ids[1]);
+            // the language screen, without a key (read in Ghidra): its step 0x115E124 is 3 while the menu 0x871900 runs, whose own
+            // step 0x115E990 waits at 2 for the choice; 3 closes the menu and applies the language under the cursor 0x115E980
+            // (1 = Français, what Down chose), as Enter does. Writing the screen's step instead left the menu drawn on the demo.
+            WaitFor(game, () => Mode(game) == 1 && game.ReadU8(LanguageStep) == 3 && game.ReadU8(LanguageMenuStep) == 2, 60, "the language menu");
+            Thread.Sleep(1000);
+            Dword(LanguageCursor, 1);
+            Dword(LanguageMenuStep, 3);
+            Console.WriteLine("language: Français (written in memory, no key)");
         }
-        game.Write(ResetPad, [0xC3]);
-        Dword(LogoCounter, 2);
-        game.Write(DemoScene, [2]);
-        game.Write(DemoEntry, [0]);
-        Dword(TitleIdle, 3000);
 
-        WaitFor(game, () => Mode(game) == 0xC && game.ReadU8(DemoStep) == 8 && game.ReadU8(MatchStep) == 8, 90, "the demo to kick off");
+        // the demo's table holds the two teams, its scene the match (as the title's path sets them)
+        void SetUpDemo()
+        {
+            for (var k = 0; k < 13; k++)
+            {
+                Dword(DemoTable + (uint)(12 * k), (uint)ids[0]);
+                Dword(DemoTable + (uint)(12 * k) + 4, (uint)ids[1]);
+            }
+            game.Write(ResetPad, [0xC3]);
+            Dword(LogoCounter, 2);
+            game.Write(DemoScene, [2]);
+            game.Write(DemoEntry, [0]);
+        }
+        bool DemoKickedOff() => Mode(game) == 0xC && game.ReadU8(DemoStep) == 8 && game.ReadU8(MatchStep) == 8;
+
+        if (!launched && Mode(game) == 0xC)
+        {
+            // a demo is still playing on the open game: wait for its end (no key: a key would end it at once)
+            Console.WriteLine("a demo is playing; waiting for its end");
+            WaitFor(game, () => Mode(game) != 0xC, 1200, "the end of the demo being played");
+        }
+        // after the logos (mode 3) the game starts its idle demo by itself when no key comes: set up now, it is our match
+        SetUpDemo();
+        Console.WriteLine($"screen {Mode(game)}; waiting for the game's own demo, with the teams");
+        if (!WaitFor(game, () => { if (Mode(game) == 3) SetUpDemo(); return DemoKickedOff() || Mode(game) == 4; }, 300, null))
+            throw new ToolException($"no demo and no title screen (screen {Mode(game)})");
+        if (!DemoKickedOff())
+        {
+            Console.WriteLine("title; starting the demo with the teams");
+            Thread.Sleep(3000);
+            SetUpDemo();
+            Dword(TitleIdle, 3000);
+        }
+
+        WaitFor(game, DemoKickedOff, 90, "the demo to kick off");
         // the demo ends after 70 s of play: its "JLE continue" (0F 8E rel32) becomes "JMP continue" so the match lasts to the final whistle
         var jle = game.Read(DemoLimit, 6);
         if (jle[0] == 0x0F && jle[1] == 0x8E)
