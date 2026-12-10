@@ -188,7 +188,7 @@ Addresses and method details (Ghidra, hardware breakpoints, memory captures) are
 - Only one build has been tested in game so far; others are patched if their code matches (see above).
 - Menu backgrounds are 512 units wide: black bars remain on the sides.
 - Free directions apply to an analog stick only. Some less frequent dribble touches and special moves keep the game's own directions.
-- Close dribbling applies to every player, the AI included: its good dribblers keep the ball closer too, which makes defending them harder. Switch it off with F1 if defending feels too hard.
+- Close dribbling applies to every player, the AI included: its good dribblers keep the ball closer too, which makes defending them harder. Switch it off with F1 if defending feels too hard. The "CLOSE DRIBBLING: ON/OFF (F1)" message shown at kick-off and after each F1 press can be hidden with the "Show the on-screen message (F1)" checkbox; F1 still switches.
 - With two players on the same PC, the free direction picks the pad whose stick matches the dribble touch; this case has not been tested.
 
 ## Translations

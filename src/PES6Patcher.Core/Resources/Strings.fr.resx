@@ -1148,4 +1148,7 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Gameplay.BodyBalance" xml:space="preserve">
     <value>Équilibre plus marqué (les joueurs à fort équilibre gagnent plus de contacts)</value>
   </data>
+  <data name="Gameplay.CloseDribbleMessage" xml:space="preserve">
+    <value>Afficher le message à l'écran (F1)</value>
+  </data>
 </root>
