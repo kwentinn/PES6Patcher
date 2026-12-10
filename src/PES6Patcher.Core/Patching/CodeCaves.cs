@@ -2288,6 +2288,14 @@ internal static class CodeCaves
 	public const int SwitchMessageMs = 2000, FirstMessageMs = 2500;
 
 	/// <summary>
+	/// Close dribbling switch set-up without the message (#65): only marks the set-up as done and registers no Present hook,
+	/// so the kick relay keeps reading F1 itself (as without kload.dll) and nothing is drawn.
+	/// </summary>
+	public static byte[] SwitchSetUpSilent(DribbleSites sites) =>
+		[0xC6, 0x05, .. BitConverter.GetBytes(sites.SwitchState + 1), 0x01,   // mov byte [set up],1
+		 0xC3];                                                              // ret
+
+	/// <summary>
 	/// Close dribbling switch message, through Kitserver's kload.dll (HookFunction, KDrawText).
 	/// The cave starts with the set-up, called once from the kick relay: it registers a Present hook
 	/// (called on every frame) that reads F1, switches close dribbling, and draws <paramref name="on"/>

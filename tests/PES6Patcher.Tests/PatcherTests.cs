@@ -240,6 +240,28 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Close_dribble_message_off_draws_nothing_and_registers_no_Kitserver_hook()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        var options = new PatchOptions(398, FreeDirection: true, CloseDribble: true);
+        var on = ExePatcher.Build(original, options, avoidNemesis: false);
+        var off = ExePatcher.Build(original, options with { CloseDribbleMessage = false }, avoidNemesis: false);
+
+        byte[] Ascii(string s) => [.. System.Text.Encoding.ASCII.GetBytes(s), 0];
+        Assert.True(on.AsSpan().IndexOf(Ascii("kload.dll")) >= 0);
+        Assert.True(on.AsSpan().IndexOf(Ascii(ExePatcher.Ascii(Loc.T("Overlay.CloseDribbleOn")))) >= 0);
+        Assert.True(off.AsSpan().IndexOf(Ascii("kload.dll")) < 0);
+        Assert.True(off.AsSpan().IndexOf(Ascii(ExePatcher.Ascii(Loc.T("Overlay.CloseDribbleOn")))) < 0);
+
+        // the set-up only marks itself done (mov byte [state + 1],1 ; ret), so the relay keeps reading F1 itself
+        int state = ExeLocator.Locate(original).Dribble!.SwitchState;
+        Assert.True(off.AsSpan().IndexOf(CodeCaves.SwitchSetUpSilent(ExeLocator.Locate(original).Dribble!)) >= 0);
+        Assert.Equal((byte[])[0xC6, 0x05, .. BitConverter.GetBytes(state + 1), 0x01, 0xC3], CodeCaves.SwitchSetUpSilent(ExeLocator.Locate(original).Dribble!));
+    }
+
+    [Fact]
     public void Close_dribble_strength_scales_the_reduction_and_F10_reads_it_at_run_time()
     {
         var original = Load("PES6.orig.exe");

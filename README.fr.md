@@ -188,7 +188,7 @@ Le détail des adresses et de la méthode, avec Ghidra, des points d'arrêt mat�
 - Une seule version a été testée en jeu pour l'instant. Les autres sont patchées si leur code correspond (voir plus haut).
 - Les décors des menus font 512 unités de large : il reste des bandes noires sur les côtés.
 - Les directions libres ne concernent que le stick analogique. Quelques touches de dribble moins fréquentes et les gestes spéciaux gardent les directions du jeu.
-- Le dribble resserré s'applique à tous les joueurs, IA comprise : ses bons dribbleurs gardent eux aussi le ballon plus près, ce qui les rend plus difficiles à arrêter. Le désactiver avec F1 si défendre devient trop dur.
+- Le dribble resserré s'applique à tous les joueurs, IA comprise : ses bons dribbleurs gardent eux aussi le ballon plus près, ce qui les rend plus difficiles à arrêter. Le désactiver avec F1 si défendre devient trop dur. Le message « CLOSE DRIBBLING: ON/OFF (F1) » affiché au coup d'envoi et après chaque appui sur F1 se masque avec la case « Afficher le message à l'écran (F1) » ; F1 continue de commuter.
 - À deux joueurs sur le même PC, les directions libres choisissent la manette dont le stick correspond à la touche de dribble ; ce cas n'a pas été testé.
 
 ## Traductions
