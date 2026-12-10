@@ -74,4 +74,4 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## 6. Vault (connaissances et règles de travail)
 
-Le vault est un dépôt git séparé, `PES6PatcherVault` (sur le PC principal : `C:\dev\PES6PatcherVault`). Au début d'une session, lire son index `PES6Patcher.md`, puis `Méthode\Règles de travail avec Claude.md` (langue, branches, mesures, pièges). Tout fait de jeu nouveau y est écrit dans le même tour. Si le dossier est absent sur ce PC, le dire à l'utilisateur.
+Le vault est un dépôt git séparé, `PES6PatcherVault` (sur le PC principal : `C:\dev\PES6PatcherVault`). Au début d'une session, lire son index `PES6Patcher.md`, puis `Méthode\Règles de travail avec Claude.md` (langue, branches, mesures, pièges). Tout fait de jeu nouveau y est écrit dans le même tour. Le vault est partagé entre deux PC : `git pull --ff-only` au début de la session, puis commit + push du vault après chaque modification. Si le dossier est absent sur ce PC, le dire à l'utilisateur.
