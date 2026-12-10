@@ -110,7 +110,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	/// default (tested in matches: median off-ball speed 3.8 -> 2.6 m/s, the real matches' 2.0; sprints 25 -> 10 %, real 2 to 3 %) and
 	/// limits. 100 % lets him sprint towards a place more than about 17 m away, 50 % from about 33 m; from 400 % on the cap hardly bites.
 	/// </summary>
-	public const int DefaultOffBallPace = 100, MinOffBallPace = 25, MaxOffBallPace = 400;
+	public const int DefaultOffBallPace = 75, MinOffBallPace = 25, MaxOffBallPace = 400;
 
 	/// <summary>Shot gauge fill speed, in % of the game's (100 = unchanged): default when the option is on (tuned in game: 75 % fills in about 0.33 s instead of 0.25 s) and limits.</summary>
 	public const int DefaultShotGaugeSpeed = 75, MinShotGaugeSpeed = 40, MaxShotGaugeSpeed = 100;
