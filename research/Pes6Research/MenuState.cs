@@ -136,6 +136,9 @@ static class MenuPlan
 
     const int French = 1, MatchItem = 0, Exhibition = 0, OkRow = 8;
 
+    /// <summary>The entry taken in the Match sub-menu: 0 Exhibition (default), 3 Tirs au but (penalty shoot-out, startmatch -Shootout).</summary>
+    public static int MatchSubItem = Exhibition;
+
     /// <summary>
     /// The next key toward an Exhibition match with nobody at the controls (the keyboard's controller on no side), <paramref name="home"/>
     /// against <paramref name="away"/>; Wait while a screen loads or is not ready, Done in mode 8; None on a screen that is not mapped.
@@ -168,7 +171,7 @@ static class MenuPlan
         {
             if (v.Level == 0) return v.MainItem == MatchItem ? MenuAction.Enter : v.MainItem <= 5 ? MenuAction.Up : MenuAction.Down;   // 11 items, wrapping
             if (v.MainItem != MatchItem) return MenuAction.Esc;
-            return v.SubItem == Exhibition ? MenuAction.Enter : v.SubItem <= 2 ? MenuAction.Up : MenuAction.Down;                      // 4 items, wrapping
+            return v.SubItem == MatchSubItem ? MenuAction.Enter : (MatchSubItem - v.SubItem + 4) % 4 <= 2 ? MenuAction.Down : MenuAction.Up;   // 4 items, wrapping
         }
         if (v.Menu != 5) return MenuAction.Wait;
         if (v.Ready == 0) return MenuAction.Wait;

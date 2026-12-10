@@ -14,10 +14,11 @@ namespace Pes6Research;
 /// </summary>
 static class StartMatchCommand
 {
-    public const string Usage = "startmatch [-Fast] [-Home France] [-Away England] [-Exe PES6.exe] [-Shots folder] [-Timeout 240] [-Window 1024x768]\n" +
+    public const string Usage = "startmatch [-Fast] [-Home France] [-Away England] [-Exe PES6.exe] [-Shots folder] [-Timeout 240] [-Window 1024x768] [-Shootout]\n" +
                                 "                                                 a CPU-vs-CPU match through the menus, read in memory; carries on\n" +
                                 "                                                 from the screen the game shows (-Fast: about 37 s, the game's demo;\n" +
-                                "                                                 -Window: starts the game in a window of that size)";
+                                "                                                 -Window: starts the game in a window of that size;\n" +
+                                "                                                 -Shootout: Match > Tirs au but instead of Exhibition, CPU against CPU)";
 
     const int Enter = 28, Down = 336;
 
@@ -28,6 +29,7 @@ static class StartMatchCommand
         var fast = o.Flag("Fast");
         var timeout = o.Int("Timeout", 240);
         var window = o.String("Window");
+        if (o.Flag("Shootout")) { if (fast) throw new ToolException("-Shootout goes through the menus: not with -Fast"); MenuPlan.MatchSubItem = 3; }
         var (homeName, awayName) = (o.String("Home") ?? "France", o.String("Away") ?? "England");   // two of the best sides by default
         o.CheckAllUsed();
         var home = MenuPlan.Team(homeName);

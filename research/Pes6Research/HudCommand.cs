@@ -14,12 +14,13 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility [-Trial a,b]] [-GuideDefend] [-GuideSubs] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility [-Trial a,b]] [-GuideDefend] [-GuideSubs] [-GuidePenaltyPower] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
                                 "                                                 -GuideShotTypes: one shot gesture per step (implies -Calls), same log as -GuidePassTypes plus one SHOT line per call of the shot function 0x5B9130 (return address = which shot type, phase +0x18);\n" +
                                 "                                                 -GuideFreeKicks / -GuidePenalties / -GuideCorners: -GuideShotTypes for the training mode's free kicks, penalties or corners (one at a time); -GuideFirstTime: first-time shots on a received pass (types 0x18 / 0x1B);\n" +
+                                "                                                 -GuidePenaltyPower: the patch penalty-power (#14) in the training penalties (Entrainement > Coups francs): one step per kick of the user, bar, PEN line per changed kick (read-only);\n" +
                                 "                                                 -GuideCurl: two free kicks and two wrapped shots (short), each kick logs the ball's curl +0x6A, side +0x6C and spin +0x74 and, 100 ms later, the flight copy (+0x144C, +0x144E, +0x1440);\n" +
                                 "                                                 -GuideAgility: blind A/B by feel of the reaction and agility memory patches (react-window, agility-window, agility-stride, or the patches.json names given to -Trial), toggled by the guide;\n" +
                                 "                                                 -GuideDefend: X, R2 + X, stick alone and R2 alone against the CPU carrier, logs pad 0's player every 45 ms (state, +0x3A, speed, directions, buttons, stick, carrier, interception point);\n" +
@@ -56,10 +57,11 @@ static class HudCommand
         var trial = o.String("Trial")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var guideDefend = o.Flag("GuideDefend");
         var guideSubs = o.Flag("GuideSubs");
+        var guidePenaltyPower = o.Flag("GuidePenaltyPower");
         var guideStepOver = o.Flag("GuideStepOver");
         var guideStepOverRs = o.Flag("GuideStepOverRs");
         HudTracker.AnimLog = guideStepOver || guideStepOverRs;
-        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs || guideStepOver || guideStepOverRs;
+        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs || guidePenaltyPower || guideStepOver || guideStepOverRs;
         var log = Path.GetFullPath(o.String("Log") ?? Path.Combine(AppContext.BaseDirectory, "hud-events.log"));
         o.CheckAllUsed();
         using var game = GameProcess.Open(processName, write: guideAgility);
@@ -113,7 +115,7 @@ static class HudCommand
             }
             Application.EnableVisualStyles();
             Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass, guideLofted, guidePassTypes,
-                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record, trial) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
+                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record, trial) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guidePenaltyPower ? "penaltypower" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
             return 0;
         }
         finally { stop.Cancel(); debugger?.Join(); }   // the debugger must detach cleanly, or the game crashes on the leftover breakpoint
@@ -797,6 +799,60 @@ sealed class HudForm : Form
         tracker.Mark($"SUBS {subsLine} | etape: {guideText}", clock.ElapsedMilliseconds);
     }
 
+    // -GuidePenaltyPower (issue #14, patch penalty-power): Gureen's penalty bar and Panenka, in the training mode's penalties. Read-only: the patch's data
+    // block 0x3D59E00 (+0 state, +1 bar, +0xC pad bits at the press, +0x10..+0x12 frames left/right/up held, +0x30.. the game's dir/speed/height, +0x3C.. the new
+    // ones, +0x48 result, +0x4C kicks changed). One PEN line per changed kick; a NOFRAPPE line when a bar ended without a changed kick.
+    // Played in Entrainement > Coups francs > penalty (or a shoot-out): the steps follow the user's kicks, not the clock (step 1 at Ctrl+G, then one
+    // step per kick of the user); the Seconds are unused. The bar line also shows +0x50, the count of the taker state's frames the patch saw.
+    static readonly (string Label, int Seconds)[] PenaltyPowerSteps =
+    [
+        ("MENU : ENTRAINEMENT > COUPS FRANCS > PENALTY, puis Ctrl+G", 0),
+        ("TIR 1 : CARRE TAPE (relache tout de suite), stick vers un cote", 0),
+        ("TIR 2 : CARRE TENU jusqu'au tir (barre pleine)", 0),
+        ("TIR 3 : stick a DROITE ou a GAUCHE tenu 1 s en visant, puis CARRE a moitie sans lacher le stick", 0),
+        ("TIR 4 : PANENKA : L1 tenu + CARRE bref", 0),
+        ("TIR 5 : PANENKA : L1 tenu + CARRE tenu (barre pleine)", 0),
+        ("TIR 6 : stick en HAUT tenu 1 s en visant, puis CARRE moyen", 0),
+        ("TIR 7 : TIR BAS : stick en BAS + CARRE", 0),
+        ("TIR 8 : CARRE tenu a MOITIE, sans stick", 0),
+        ("FINI, merci", 0),
+    ];
+    readonly bool penaltyProbe;
+    string penaltyBar = "BARRE --", penaltySeen = "";
+    bool penaltyDanger;
+    readonly List<string> penaltyLines = [];
+    int penaltyKicks = -1, penaltyState, penaltyStep;
+
+    void SamplePenaltyPower()
+    {
+        var d = game.ReadOrZero(0x3D59E00, 0x54);
+        int I(int o) => BitConverter.ToInt32(d, o);
+        int state = d[0], bar = d[1];
+        var bits = (uint)I(0xC);
+        penaltyBar = $"BARRE {new string('#', bar / 2)}{new string('.', 18 - bar / 2)} {bar}/36" + ((bits & 0x400) != 0 ? " L1" : "");
+        penaltySeen = $"tireur vu par le patch : {I(0x50)} images";
+        penaltyDanger = bar > 28;
+        if (penaltyKicks < 0) penaltyKicks = I(0x4C);
+        if (I(0x4C) != penaltyKicks)
+        {
+            penaltyKicks = I(0x4C);
+            string[] res = ["cote non tenu", "reussi", "rate: trop haut", "rate: plus large", "panenka"];
+            var line = $"PEN barre={bar} bits={bits:X8} G/D/H={d[0x10]}/{d[0x11]}/{d[0x12]} jeu dir={I(0x30) & 0xFFFF} vit={I(0x34)} haut={I(0x38)} -> dir={I(0x3C) & 0xFFFF} vit={I(0x40)} haut={I(0x44)} " +
+                       $"({(I(0x48) is >= 0 and < 5 ? res[I(0x48)] : I(0x48).ToString())})";
+            penaltyLines.Add(line);
+            tracker.Mark($"{line} | etape: {guideText}", clock.ElapsedMilliseconds);
+            if (penaltyStep > 0) penaltyStep++;
+        }
+        else if (penaltyState == 2 && state != 2 && state != 3)
+        {
+            tracker.Mark($"NOFRAPPE barre={bar} etat {penaltyState}->{state}: la frappe n'a pas ete changee | etape: {guideText}", clock.ElapsedMilliseconds);
+            penaltyLines.Add($"NOFRAPPE barre={bar}: frappe non changee");
+            if (penaltyStep > 0) penaltyStep++;
+        }
+        penaltyState = state;
+        if (guideStart >= 0 && penaltyStep == 0) penaltyStep = 1;   // Ctrl+G pressed: first kick
+    }
+
     // -GuidePass (issue #49): ground passes held for set times, to find what the game counts while the pass button is down.
     static readonly (string Label, int Seconds)[] PassSteps =
     [
@@ -1145,9 +1201,17 @@ sealed class HudForm : Form
         }
         var t = (clock.ElapsedMilliseconds - guideStart) / 1000.0;
         var step = 0; var begin = 0.0;
-        while (step < steps.Length - 1 && t >= begin + steps[step].Seconds) { begin += steps[step].Seconds; step++; }
-        var left = Math.Max(0, begin + steps[step].Seconds - t);
-        guideText = $"{steps[step].Label}   {left:F0} s{agilityNote}";
+        if (penaltyProbe)   // one step per kick of the user (SamplePenaltyPower), no clock
+        {
+            step = Math.Min(penaltyStep, steps.Length - 1);
+            guideText = steps[step].Label;
+        }
+        else
+        {
+            while (step < steps.Length - 1 && t >= begin + steps[step].Seconds) { begin += steps[step].Seconds; step++; }
+            var left = Math.Max(0, begin + steps[step].Seconds - t);
+            guideText = $"{steps[step].Label}   {left:F0} s{agilityNote}";
+        }
         if (step == guideStep) return;
         guideStep = step;
         if (agility != null) agilityNote = agility.Step(game, steps[step].Label, step == steps.Length - 1) is { } told ? $"   ({told})" : "";
@@ -1158,9 +1222,9 @@ sealed class HudForm : Form
 
     public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false, bool loftedSteps = false, bool passTypeSteps = false, AgilityTrial? agility = null, bool shotTypeSteps = false, string? setPiece = null)
     {
-        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; passTypeProbe = passTypeSteps;
+        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; penaltyProbe = setPiece == "penaltypower"; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "stepover" ? StepOverSteps : setPiece == "stepoverrs" ? StepOverRsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "penaltypower" ? PenaltyPowerSteps : setPiece == "stepover" ? StepOverSteps : setPiece == "stepoverrs" ? StepOverRsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
@@ -1206,6 +1270,7 @@ sealed class HudForm : Form
         if (crossProbe) SampleCross();
         if (steerProbe) SampleSteer();
         if (subsProbe) SampleSubs();
+        if (penaltyProbe) SamplePenaltyPower();
         if (passTypeProbe) SamplePassTypes();
         Guide();
         if (!shown) return;
@@ -1232,6 +1297,12 @@ sealed class HudForm : Form
             using var big = new Font("Consolas", 28f, FontStyle.Bold); using var bold14 = new Font("Consolas", 14f, FontStyle.Bold); using var lime = new SolidBrush(Color.LimeGreen);
             g.DrawString(guideText, big, lime, new RectangleF(4, y, ClientSize.Width - 8, 150)); y += 154;
             if (subsProbe) { g.DrawString(subsLine, bold14, Brushes.Gold, 4, y); y += 26; }
+            else if (penaltyProbe)
+            {
+                g.DrawString(penaltyBar, big, penaltyDanger ? Brushes.OrangeRed : Brushes.Gold, 4, y); y += 48;
+                g.DrawString(penaltySeen, bold14, Brushes.Gold, 4, y); y += 26;
+                foreach (var l in penaltyLines.TakeLast(4)) { g.DrawString(l.Length > 112 ? l[..112] : l, small, Brushes.White, 4, y); y += 14; }
+            }
             else if (steerProbe)
                 foreach (var l in steerLines) { g.DrawString(l.Length > 95 ? l[..95] : l, font, Brushes.Gold, 4, y); y += 15; }
             else if (crossProbe)
