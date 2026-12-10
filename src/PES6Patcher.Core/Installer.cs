@@ -49,6 +49,7 @@ namespace PES6Patcher.Core;
 /// <param name="StrideTurns">Sharper turns with the ball: the carrier turns 70 to 112 degrees as quickly as the smaller turns.</param>
 /// <param name="StickSkills">With BallPush: step-overs (from the front of the player to a side) and roulettes (a full turn) on the right stick; a flick to the front pushes the ball on release.</param>
 /// <param name="BodyBalance">Wider Body Balance gaps: the game's balance checks get clamp(3 x balance - 175, 0, 100) instead of 2 x (balance - 50).</param>
+/// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
 /// <param name="AiDribble">AI dribbling in 360 degrees: the computer's dribble touches leave the game's 8 directions.</param>
@@ -160,7 +161,8 @@ public sealed record InstallSettings(
     bool BoxRush = false,
     bool StrideTurns = false,
     bool StickSkills = false,
-    bool BodyBalance = false
+    bool BodyBalance = false,
+    bool CloseDribbleMessage = true
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -357,7 +359,8 @@ public static class Installer
                         boxRush,
                         strideTurns,
                         stickSkills,
-                        bodyBalance
+                        bodyBalance,
+                        settings.CloseDribbleMessage
                     )
                 )
                 : original;
