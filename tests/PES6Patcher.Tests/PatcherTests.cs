@@ -417,6 +417,9 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal([0x60, 0x8B, 0x74, 0x24, 0x24, 0x80, 0x7E, 0x16, 0x07], image.Read(cave, 9));   // pushad ; mov esi,[esp+0x24] ; cmp byte [esi+0x16],7
         Assert.Equal(0x4C9DC5, image.Rel32Target(cave + popad + 6));
         var body = image.Read(cave, popad + 1);
+        // the defender clamp: mov dword [esp+0xC], 8960 (the edge of the box), and the guard against a z that is not a number (test edx,edx ; js) before its width test
+        Assert.True(body.AsSpan().IndexOf(new byte[] { 0xC7, 0x44, 0x24, 0x0C, 0x00, 0x23, 0x00, 0x00 }) > 0);
+        Assert.True(body.AsSpan().IndexOf(new byte[] { 0x85, 0xD2, 0x0F, 0x88 }) > 0);
 
         // every frame: the start of the state-7 routine jumps to a cave that builds a fake call frame from the player's place (+0x6C/+0x70), runs the same body,
         // writes the place back, and replays the start

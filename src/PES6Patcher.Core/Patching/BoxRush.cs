@@ -101,6 +101,8 @@ internal static class BoxRush
 		code.Jump(0x79, "dabs");                                                        // jns .dabs
 		code.Bytes(0xF7, 0xDA);                                                         // neg edx
 		code.Mark("dabs");
+		code.Bytes(0x85, 0xD2);                                                         // test edx, edx   (still negative: a z that is not a number, 0x80000000)
+		code.JumpNear(0x88, "pop");                                                     // js .pop
 		code.Bytes([0x81, 0xFA], BoxHalfWidth);                                         // cmp edx, half the box width
 		code.JumpNear(0x8D, "pop");                                                     // jge .pop   (his place is beside the box)
 		code.Bytes(0xD9, 0x44, 0x24, 0x38);                                             // fld dword [esp+0x38]   (his place's x)
@@ -205,6 +207,8 @@ internal static class BoxRush
 			return code.Build();
 		}
 
+		if (plan.Exists(entry => entry.Va == sites.FrameEntry))
+			throw new InvalidOperationException("another option already hooks the start of the state-7 routine");
 		int frameAt = cave(BuildFrame(0).Length);
 		plan.Add((frameAt, BuildFrame(frameAt)));
 		plan.Add((sites.FrameEntry, CodeBuilder.JumpPatch(sites.FrameEntry, frameAt, 5)));
