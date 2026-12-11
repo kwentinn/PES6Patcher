@@ -310,7 +310,8 @@ internal sealed record GroundPassLiftSites(int Call, int Direction, int Back);
 /// <param name="Ball">The pointer to the ball (x +0x10, height +0x14, growing downwards, z +0x18).</param>
 /// <param name="OffsideLine">The offside line of each camp, a float per camp (the last defender), indexed by the player's camp (+0x13).</param>
 /// <param name="AttackLevel">The team strategy, a byte per team (0 defensive to 4 offensive, 2 normal), indexed by the player's team (+0x12).</param>
-internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHasBall, int Ball, int OffsideLine, int AttackLevel);
+/// <param name="FrameEntry">The start of the state-7 routine (a player placing himself, called every frame), whose first five bytes are sub esp,12 ; push ebx ; push ebp.</param>
+internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHasBall, int Ball, int OffsideLine, int AttackLevel, int FrameEntry);
 
 /// <summary>The stride turns: the frame-10 gate of the carrier's dribbling stride and the turn threshold of its fallback path.</summary>
 /// <param name="Gate">The gate start (fld dword [edx+0x38] ; fcomp [10.0], 5 bytes replaced): the anim's frame against 10.</param>
@@ -1037,6 +1038,9 @@ internal sealed class ExeLocator
 	/// <summary>movzx eax,byte [ebp+0x12] ; movzx edx,byte [eax+attack level] ; movzx ecx,byte [ebp+0x13] ; mov eax,4 ; sub eax,edx (the defensive line's height by the team strategy, 0x5E1F4F in the reference build).</summary>
 	private const string BoxRushAttackLevel = "0F B6 45 12 0F B6 90 ?? ?? ?? ?? 0F B6 4D 13 B8 04 00 00 00 2B C2";
 
+	/// <summary>The start of the state-7 routine (0x54F8A0 in the reference build): sub esp,12 ; push ebx ; push ebp ; push esi ; mov esi,[esp+0x1C] ; push edi ; push esi ; xor edi,edi ; mov byte [esi+0x66],2 ; call ; add esp,4 ; test al,al ; jne +11 ; push 1 ; push esi ; call ; add esp,8 ; fld dword [esi+0x70].</summary>
+	private const string BoxRushFrameEntry = "83 EC 0C 53 55 56 8B 74 24 1C 57 56 33 FF C6 46 66 02 E8 ?? ?? ?? ?? 83 C4 04 84 C0 75 0B 6A 01 56 E8 ?? ?? ?? ?? 83 C4 08 D9 46 70";
+
 	/// <summary>The sites of the box rush. Null when one of them is not found exactly once, or when the offside line or the strategy is not in a data section.</summary>
 	public static BoxRushSites? LocateBoxRush(byte[] exe)
 	{
@@ -1053,7 +1057,9 @@ internal sealed class ExeLocator
 		if (levels.Count != 1) return null;
 		int level = image.ReadInt32(levels[0] + 7);
 		if (!image.Sections.Any(s => !s.IsCode && level >= s.Va && (long)level + 2 <= (long)s.Va + s.VirtualSize)) return null;
-		return new BoxRushSites(spread.Entry, pace.RestartState, pace.OtherSideHasBall, pace.Ball, line, level);
+		var frames = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(BoxRushFrameEntry).FindAll(image, s)).ToList();
+		if (frames.Count != 1) return null;
+		return new BoxRushSites(spread.Entry, pace.RestartState, pace.OtherSideHasBall, pace.Ball, line, level, frames[0]);
 	}
 
 	/// <summary>The stride's anim dispatch and its frame-10 gate (0x4DD1FC in the reference build): mov edx,[esi+4] ; movzx eax,word [edx+0x30] ; add eax,-0x3D ;

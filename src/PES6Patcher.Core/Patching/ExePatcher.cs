@@ -1069,6 +1069,9 @@ public static class ExePatcher
 			var sites = ExeLocator.LocateCounterLongBall(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.CounterLongBall"), 0)]);
 			CounterLongBall.Plan(sites, plan, Cave);
 		}
+		// the box rush's every-frame placement (allocated after all the other caves)
+		if (options.BoxRush)
+			BoxRush.PlanFrame(ExeLocator.LocateBoxRush(original)!, plan, Cave);
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);
 		if (options.PassPowerGauges)
