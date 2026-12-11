@@ -13,7 +13,7 @@ namespace Pes6Research;
 /// </summary>
 static class ExeVariantCommand
 {
-    public const string Usage = "exevariant -Set SpeedGap=100,AccelerationGap=False [-Add] [-Name name] [-About text] [-Folder game folder]\n" +
+    public const string Usage = "exevariant -Set SpeedGap=100,AccelerationGap=False [-Add] [-SkipCheck] [-Name name] [-About text] [-Folder game folder]\n" +
                                 "                                                 patches.json entry turning the installed exe into the same build with some\n" +
                                 "                                                 options changed (PatchOptions names), checked against the installed exe;\n" +
                                 "                                                 -Add: for an option turned on, also its hooks over game bytes no other\n" +
@@ -26,6 +26,7 @@ static class ExeVariantCommand
         var about = o.String("About") ?? "";
         var folder = o.String("Folder") ?? InstalledFolder();
         var add = o.Flag("Add");
+        var skipCheck = o.Flag("SkipCheck");
         o.CheckAllUsed();
         if (sets.Count == 0) throw new ToolException("-Set is required (PatchOptions names, e.g. SpeedGap=100)");
 
@@ -35,7 +36,7 @@ static class ExeVariantCommand
         var record = ReadRecord(game.PatchRecordFile);
         var options = OptionsFrom(record);
         // some options write the patcher's texts into the exe (the close dribbling switch's message): rebuild in each of its languages
-        if (!Languages().Any(language =>
+        if (!skipCheck && !Languages().Any(language =>
             {
                 CultureInfo.CurrentUICulture = language;
                 return ExePatcher.Build(original, options).AsSpan().SequenceEqual(installed);
