@@ -11,8 +11,8 @@ namespace Pes6Research;
 /// </summary>
 static class SandboxCommand
 {
-    public const string Usage = "sandbox [-Target id] [-Speeds 12000,18000,24000,30000] [-Repeat 1] [-Distance 800] [-Height 400] [-Every 4] [-Watch 1500] [-Seconds 300] [-Out sandbox.log]\n" +
-                                "                                                 fires the ball at a player's head (id 1-22, or a random outfield player), one try per speed and repeat, in play only; logs the player's state, animation and the ball after each try";
+    public const string Usage = "sandbox [-Target id] [-Speeds 12000,18000,24000,30000] [-Repeat 1] [-Distance 800] [-Height 400] [-Every 4] [-Watch 1500] [-Seconds 300] [-OwnBox 0] [-Out sandbox.log]\n" +
+                                "                                                 fires the ball at a player's head (id 1-22, or a random outfield player), one try per speed and repeat, in play only (-OwnBox 1: a random outfield player inside his own penalty box); logs the player's state, animation and the ball after each try";
 
     // ball block written in one go: from +0x10 (position) to +0x5A (end of the direction)
     const int BlockStart = GameLayout.BallPosition, BlockLength = GameLayout.BallDirection + 2 - GameLayout.BallPosition, PreviousPosition = 0x20;
@@ -34,6 +34,7 @@ static class SandboxCommand
         var every = o.Int("Every", 4);
         var watch = o.Int("Watch", 1500);
         var seconds = o.Int("Seconds", 300);
+        var ownBox = o.Int("OwnBox", 0) != 0;
         var outPath = o.String("Out") ?? "sandbox.log";
         o.CheckAllUsed();
         if (target is < 0 or > GameLayout.PlayerCount) throw new ToolException("-Target: 1 to 22, or 0 for a random outfield player");
@@ -56,7 +57,7 @@ static class SandboxCommand
             if (ball == 0) continue;
             int carrier = game.ReadOrZero(GameLayout.Carrier, 1)[0];
             if (carrier != 0) continue;   // a carrier's touches overwrite the ball: fire only at a loose ball
-            var id = target != 0 ? target : PickOutfield(game, rng, carrier);
+            var id = target != 0 ? target : PickOutfield(game, rng, carrier, ownBox);
             if (id == 0) continue;
 
             var p = game.Read(GameLayout.Player(id), GameLayout.PlayerSize);
@@ -107,12 +108,22 @@ static class SandboxCommand
         BitConverter.GetBytes(s.Direction).CopyTo(block, GameLayout.BallDirection - BlockStart);
     }
 
-    static int PickOutfield(IGameMemory game, Random rng, int carrier)
+    static int PickOutfield(IGameMemory game, Random rng, int carrier, bool ownBox = false)
     {
         var ids = Enumerable.Range(1, GameLayout.PlayerCount)
-            .Where(i => i != carrier && game.ReadU8(GameLayout.Player(i) + GameLayout.Slot) != 0 && game.ReadU8(GameLayout.Player(i) + GameLayout.State) != 0xFF)
+            .Where(i => i != carrier && game.ReadU8(GameLayout.Player(i) + GameLayout.Slot) != 0 && game.ReadU8(GameLayout.Player(i) + GameLayout.State) != 0xFF
+                        && (!ownBox || InOwnBox(game, i)))
             .ToList();
         return ids.Count == 0 ? 0 : ids[rng.Next(ids.Count)];
+    }
+
+    // inside his own penalty box: the game's in_penalty_box 0x48C610 with side (+0x13 ^ 1): |z| <= 5160 and x > 9241 (side 0) or x < -9241 (side 1)
+    static bool InOwnBox(IGameMemory game, int id)
+    {
+        var p = game.Read(GameLayout.Player(id), GameLayout.PlayerSize);
+        float x = BitConverter.ToSingle(p, GameLayout.X), z = BitConverter.ToSingle(p, GameLayout.Z);
+        var side = p[0x13] ^ 1;
+        return Math.Abs(z) <= 5160 && (side == 0 ? x > 9241 : x < -9241);
     }
 
     // every 5 ms: the player's state and animation when they change, the ball's closest pass, and what the face-hit counters saw
@@ -147,6 +158,9 @@ static class SandboxCommand
         }
         var b2 = game.ReadOrZero(ball, 0x60);
         var after = game.ReadOrZero(FaceHitCounters, 0x40);
+        // handball patches (patches.json handball-*): handballs whistled 0x3D59FA0, fouler id 0x3D59FA4; restart state after the try
+        var hand = game.ReadOrZero(0x3D59FA0, 5);
+        say($"  handballs {BitConverter.ToInt32(hand, 0)} (last fouler {hand[4]}), touch bone 0x{game.ReadOrZero(0x3BE0E57, 1)[0]:X2}, restart state {game.ReadOrZero(GameLayout.RestartState, 1)[0]}");
         int Delta(int at) => BitConverter.ToInt32(after, at) - BitConverter.ToInt32(countersBefore, at);
         int calls = Delta(0), falls = Delta(16), reactions = Delta(0x14), falls2 = Delta(0x18), falls3 = Delta(0x28), rolls = Delta(0x34), injuries = Delta(0x38);
         say($"  closest {atClosest}; ball after: speed {BitConverter.ToInt32(b2, GameLayout.BallSpeed)}, direction {GameLayout.Degrees(BitConverter.ToUInt16(b2, GameLayout.BallDirection))}, " +
