@@ -76,6 +76,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="CloseDribbleMessage">With <paramref name="CloseDribble"/>: show the Kitserver message at kick-off and after an F1 switch (#65). Off: no message, F1 still switches.</param>
 /// <param name="CounterLongBall">Counter-attack long ball: a computer ball carrier whose team has the Counter attack strategy on, in his own half, turns one cross (ground pass) in two into a circle (lofted pass).</param>
 /// <param name="BallHit">Ball in the face or in the groin: a player hit by a ball of at least 22000 (previous-frame speed +0xFC) falls as after a tackle instead of the game's hit reaction, and the game's injury roll is called; hit between 150 and 300 high (the groin), the injury stays light and he stays on the ground, injured, for about 8 s while play goes on.</param>
+/// <param name="Handball">Handball: in running play, a touch of the ball with an elbow or a wrist calls the game's handball foul (type 1, placed where the player stands, score 2: no direct card) anywhere, the carrier included; the keeper only outside his own box; the foul's random bias and box cut are skipped, so a defender's handball in his own box is a penalty.</param>
 /// <param name="GroundPassCurve">Curved ground passes: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked (its curl and side are already written on every pass, but a rolling ball ignored them); a human's ground pass without R2 goes straight (the game bent the ones that lift off by a hair), L1 + triangle keeps the game's curve.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -87,7 +88,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, bool Handball = false)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -315,6 +316,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The game's hit-by-the-ball reaction, start_fall, injury_roll and its follow-up, the injury and contact cells and the match stats are found.</summary>
 	public bool BallHit { get; init; }
 
+	/// <summary>The game's handball check, the touch bone and restart state bytes, in_penalty_box and the handball foul are found.</summary>
+	public bool Handball { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -329,7 +333,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit;
+	public bool AnyFix => ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -393,6 +397,7 @@ public static class ExePatcher
 				BodyBalance = ExeLocator.LocateBodyBalance(exe) != null,
 				CounterLongBall = ExeLocator.LocateCounterLongBall(exe) != null,
 				BallHit = ExeLocator.LocateBallHit(exe) != null,
+				Handball = ExeLocator.LocateHandball(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -1083,6 +1088,13 @@ public static class ExePatcher
 		{
 			var sites = ExeLocator.LocateBallHit(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.BallHit"), 0)]);
 			BallHit.Plan(sites, plan, Cave);
+		}
+
+		// handball (allocated last): an elbow or wrist touch is a foul anywhere, a penalty in the own box
+		if (options.Handball)
+		{
+			var sites = ExeLocator.LocateHandball(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.Handball"), 0)]);
+			Handball.Plan(sites, plan, Cave);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

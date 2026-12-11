@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -574,6 +574,50 @@ public class PatcherTests(ITestOutputHelper output)
             BitConverter.GetBytes(target - (cave + at + 5)).CopyTo(expected, at + 1);
         Assert.Equal(expected, image.Read(cave, expected.Length));
         Assert.Equal(0x476870, image.Rel32Target(cave + 0xE7));
+    }
+
+    [Fact]
+    public void Handball_replaces_the_game_s_handball_check()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).Handball);
+        var sites = ExeLocator.LocateHandball(original)!;
+        Assert.Equal((0x52FCC0, 0x3BE0E57, 0x3BE0AA4, 0x48C610), (sites.Check, sites.Bone, sites.Restart, sites.InBox));
+        Assert.Equal((0x52E8C0, 0x52E97B, 0x52EA2A), (sites.Foul, sites.Bias, sites.Scored));
+
+        // no other option touches the check's entry or the foul's bias
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
+            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
+            FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
+            FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
+            PassAccuracy: true, LoftedThrough: true, CrossGauge: true, BodyBalance: true, CounterLongBall: true, BallHit: true);
+        var plain = new PeImage(ExePatcher.Build(original, every));
+        Assert.Equal([0x83, 0xEC, 0x08, 0xE9, 0x4E], plain.Read(0x52FCC0, 5));
+        Assert.Equal([0x85, 0xC0, 0x74, 0x57, 0x8A], plain.Read(0x52E97B, 5));
+
+        var image = new PeImage(ExePatcher.Build(original, every with { Handball = true }));
+        Assert.Equal(0xE9, image.Read(0x52FCC0, 1)[0]);
+        int cave = image.Rel32Target(0x52FCC0);
+        // the bias and the box cut of the foul are jumped over
+        Assert.Equal([0xE9, 0xAA, 0x00, 0x00, 0x00], image.Read(0x52E97B, 5));
+
+        // the cave validated in game on 2026-12-11 (research/patches.json: handball-rules), there with a debug counter and the fouler's id in
+        // .data1 (13 bytes after the foul call); the rest is the same code
+        byte[] expected = [
+            0x56, 0x8B, 0x74, 0x24, 0x08, 0x80, 0x3D, 0xA4, 0x0A, 0xBE, 0x03, 0x00, 0x0F, 0x85, 0x5D, 0x00, 0x00, 0x00, 0x0F, 0xB6,
+            0x05, 0x57, 0x0E, 0xBE, 0x03, 0x3C, 0x0E, 0x0F, 0x84, 0x1D, 0x00, 0x00, 0x00, 0x3C, 0x0F, 0x0F, 0x84, 0x15, 0x00, 0x00,
+            0x00, 0x3C, 0x11, 0x0F, 0x84, 0x0D, 0x00, 0x00, 0x00, 0x3C, 0x12, 0x0F, 0x84, 0x05, 0x00, 0x00, 0x00, 0xE9, 0x31, 0x00,
+            0x00, 0x00, 0x80, 0x7E, 0x11, 0x00, 0x0F, 0x85, 0x19, 0x00, 0x00, 0x00, 0x0F, 0xB6, 0x46, 0x13, 0x83, 0xF0, 0x01, 0x50,
+            0x56, 0xE8, 0x00, 0x00, 0x00, 0x00, 0x83, 0xC4, 0x08, 0x85, 0xC0, 0x0F, 0x85, 0x0E, 0x00, 0x00, 0x00, 0x8B, 0xC6, 0xE8,
+            0x00, 0x00, 0x00, 0x00, 0xB8, 0x01, 0x00, 0x00, 0x00, 0x5E, 0xC3, 0x33, 0xC0, 0x5E, 0xC3,
+        ];
+        foreach (var (at, target) in new[] { (0x51, 0x48C610), (0x63, 0x52E8C0) })
+            BitConverter.GetBytes(target - (cave + at + 5)).CopyTo(expected, at + 1);
+        Assert.Equal(expected, image.Read(cave, expected.Length));
     }
 
     [Fact]

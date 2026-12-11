@@ -354,6 +354,16 @@ internal sealed record CounterLongBallSites(int Entry, int Carrier, int Ball, in
 /// <param name="Knocks">The knocks-taken word of the match stats, at +0x80 of a player's 0x348-byte record (0x3BCF628 for team 0 slot 0).</param>
 internal sealed record BallHitSites(int Hook, int Ball, int After, int StartFall, int InjuryRoll, int InjuryNext, int Pending, int ContactId, int ContactForce, int Knocks);
 
+/// <summary>Handball (#107): the game's handball check, the bytes and functions the cave reads and calls, and the jump in the handball foul.</summary>
+/// <param name="Check">handball_check(player) (0x52FCC0 in the reference build), cdecl, called after each touch of the ball: sub esp,8 ; jmp (the protection).</param>
+/// <param name="Bone">The touch bone byte (0x3BE0E57): the skeleton bone that last touched the ball (0xE/0xF elbows, 0x11/0x12 wrists), read by the check.</param>
+/// <param name="Restart">The restart state byte (0x3BE0AA4, 0 in play; see <see cref="OffBallPaceSites"/>).</param>
+/// <param name="InBox">in_penalty_box(player, camp) (0x48C610), cdecl: |z| within the box and x beyond its line on that camp's side; called twice by the check.</param>
+/// <param name="Foul">handball_foul (0x52E8C0), EAX = player: the game's type 1 foul, placed where the player stands, score 2.</param>
+/// <param name="Bias">In handball_foul, the test of a random draw that starts the score's bias then the box cut (0x52E97B): test eax,eax ; jz ; mov dl,[edi+0x12].</param>
+/// <param name="Scored">Where handball_foul goes on with the score (0x52EA2A), the target of the jge that skips the box cut for a score of 20 or more.</param>
+internal sealed record HandballSites(int Check, int Bone, int Restart, int InBox, int Foul, int Bias, int Scored);
+
 /// <summary>Step-overs and roulettes on the right stick: the ball push's sites, the ball carrier's id byte, the player array, the human team scores and a state.</summary>
 /// <param name="Push">The ball push (its pad cave goes on to the gesture cave; its state is read and set).</param>
 /// <param name="Carrier">The byte of the ball carrier's id (see <see cref="CarrierTurnSites"/>).</param>
@@ -1242,6 +1252,56 @@ internal sealed class ExeLocator
 		int ball = image.ReadInt32(reactions[0] + 0xC), knocks = image.ReadInt32(nexts[0] + 0x1D) - 0x10;
 		if (!InData(ball, 4) || !InData(pending, 4) || !InData(contactId, 2) || !InData(contactForce, 4) || !InData(knocks, 0x348 * 64)) return null;
 		return new BallHitSites(hook, ball, after, falls[0], roll, nexts[0], pending, contactId, contactForce, knocks);
+	}
+
+	/// <summary>The handball check's entry (0x52FCC0 in the reference build): sub esp,8 ; jmp (the protection) ; then, where the protection comes back,
+	/// call ; cdq ; sub eax,edx ; sar eax,1 ; mov [esp+8],eax ; mov al,[byte] ; add esp,4 ; test al,al.</summary>
+	private const string HandballCheck = "83 EC 08 E9 ?? ?? ?? ?? E8 ?? ?? ?? ?? 99 2B C2 D1 F8 89 44 24 08 A0 ?? ?? ?? ?? 83 C4 04 84 C0";
+
+	/// <summary>The check's read of the touch bone, at <c>Check + 0x115</c>: movzx eax,byte [bone] ; add eax,-0xE ; cmp eax,4 ; ja.</summary>
+	private const string HandballBone = "0F B6 05 ?? ?? ?? ?? 83 C0 F2 83 F8 04 77";
+
+	/// <summary>The check's two calls of in_penalty_box, at <c>Check + 0x50</c> and <c>Check + 0x7C</c>: push esi ; call.</summary>
+	private const string HandballInBox = "56 E8";
+
+	/// <summary>The check's call of the handball foul, at <c>Check + 0x16A</c>: mov eax,esi ; call.</summary>
+	private const string HandballFoulCall = "8B C6 E8";
+
+	/// <summary>handball_foul's start: sub esp,0x24 ; push ebp ; push esi ; push edi ; mov edi,eax ; movzx eax,byte [edi+0x13].</summary>
+	private const string HandballFoul = "83 EC 24 55 56 57 8B F8 0F B6 47 13";
+
+	/// <summary>In handball_foul, at <c>Foul + 0xBB</c>: test eax,eax ; jz ; mov dl,[edi+0x12] (the random draw that starts the bias).</summary>
+	private const string HandballBias = "85 C0 74 ?? 8A 57 12";
+
+	/// <summary>In handball_foul, at <c>Foul + 0x110</c>: cmp cx,0x14 ; jge (a score of 20 or more skips the box cut).</summary>
+	private const string HandballHigh = "66 83 F9 14 7D";
+
+	/// <summary>Where that jge lands: cmp byte [mode],5.</summary>
+	private const string HandballScored = "80 3D ?? ?? ?? ?? 05";
+
+	/// <summary>The sites of the handball. Null when the check, its reads and calls, the foul function or the restart state are not where they are
+	/// in the reference build, when the two calls of in_penalty_box disagree, or when a byte read is not in a data section.</summary>
+	public static HandballSites? LocateHandball(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		List<int> Find(string signature) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(signature).FindAll(image, s))];
+		bool InData(int va, int size) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + size <= (long)s.Va + s.VirtualSize);
+		var checks = Find(HandballCheck);
+		var restarts = Find(PassGaugeRestartSignature);
+		if (checks.Count != 1 || restarts.Count != 1) return null;
+		int check = checks[0];
+		if (!new Signature(HandballBone).IsAt(image, check + 0x115) || !new Signature(HandballInBox).IsAt(image, check + 0x50)
+			|| !new Signature(HandballInBox).IsAt(image, check + 0x7C) || !new Signature(HandballFoulCall).IsAt(image, check + 0x16A)) return null;
+		int inBox = image.Rel32Target(check + 0x51);
+		if (inBox != image.Rel32Target(check + 0x7D)) return null;
+		int foul = image.Rel32Target(check + 0x16C);
+		if (!new Signature(HandballFoul).IsAt(image, foul) || !new Signature(HandballBias).IsAt(image, foul + 0xBB)
+			|| !new Signature(HandballHigh).IsAt(image, foul + 0x110)) return null;
+		int scored = foul + 0x116 + (sbyte)image.Read(foul + 0x115, 1)[0];
+		if (!new Signature(HandballScored).IsAt(image, scored)) return null;
+		int bone = image.ReadInt32(check + 0x118), restart = image.ReadInt32(restarts[0] + 3);
+		if (!InData(bone, 1) || !InData(restart, 1)) return null;
+		return new HandballSites(check, bone, restart, inBox, foul, foul + 0xBB, scored);
 	}
 
 	/// <summary>The sites of the step-overs and roulettes on the right stick. Null when the ball push, the carrier byte, the player array or the

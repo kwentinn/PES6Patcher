@@ -1175,4 +1175,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Log.BallHit" xml:space="preserve">
     <value>Ballon au visage ou dans l'entrejambe : un joueur touché par un ballon puissant tombe ; touché dans l'entrejambe, il reste au sol environ 8 s.</value>
   </data>
+  <data name="Gameplay.Handball" xml:space="preserve">
+    <value>Fautes de main</value>
+  </data>
+  <data name="Log.Handball" xml:space="preserve">
+    <value>Main : une touche du ballon avec le bras est une faute partout, un penalty dans la surface du fautif ; le gardien seulement hors de sa surface.</value>
+  </data>
+  <data name="Info.Handball" xml:space="preserve">
+    <value>Dans le jeu, une main n'est sifflée que si un bras envoie le ballon dans le but depuis le dernier tiers, ce qui n'arrive jamais en match : les touches de bras restent impunies. Avec cette option, pendant le jeu, une touche du ballon avec un coude ou un poignet (le jeu sait quelle partie du corps a touché le ballon) est une faute partout sur le terrain, porteur du ballon compris : un coup franc, ou un penalty dans la surface du fautif. Le gardien ne fait main que hors de sa surface. Pas de carton direct : comme une faute légère, elle compte seulement dans le total de fautes du joueur. Les touches et autres remises en jeu ne sont pas concernées. Les deux équipes sont concernées. Mesuré en matchs ordinateur contre ordinateur avec des ballons lancés à hauteur de bras : mains naturelles sifflées avec un coup franc, aucune main pour le gardien dans sa surface, 3 penalties sur 5 mains de défenseurs dans leur surface (les 2 autres sur sa ligne ou hors d'elle : coups francs).</value>
+  </data>
+  <data name="Hook.Handball" xml:space="preserve">
+    <value>contrôle de la main après une touche du ballon</value>
+  </data>
 </root>

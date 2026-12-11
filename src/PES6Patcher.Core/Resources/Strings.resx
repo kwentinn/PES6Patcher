@@ -1175,4 +1175,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Log.BallHit" xml:space="preserve">
     <value>Ball in the face or in the groin: a player hit by a powerful ball falls; hit in the groin, he stays down for about 8 s.</value>
   </data>
+  <data name="Gameplay.Handball" xml:space="preserve">
+    <value>Handball fouls</value>
+  </data>
+  <data name="Log.Handball" xml:space="preserve">
+    <value>Handball: a touch of the ball with the arm is a foul anywhere, a penalty in the player's own box; the keeper only outside his box.</value>
+  </data>
+  <data name="Info.Handball" xml:space="preserve">
+    <value>In the game, a handball is only whistled when an arm sends the ball into the goal from the last third, which never happens in a match: arm touches go unpunished. With this option, in running play, a touch of the ball with an elbow or a wrist (the game knows which part of the body touched the ball) is a foul anywhere on the pitch, the player on the ball included: a free kick, or a penalty in the player's own box. The keeper only commits a handball outside his box. No direct card: like a light foul, it only adds to the player's foul total. Throw-ins and other restarts are not concerned. Both teams are concerned. Measured in computer-vs-computer matches with balls fired at arm height: natural arm touches whistled with a free kick, no handball for the keeper in his box, 3 penalties out of 5 handballs by defenders in their own box (the 2 others on or outside its line: free kicks).</value>
+  </data>
+  <data name="Hook.Handball" xml:space="preserve">
+    <value>handball check after a touch of the ball</value>
+  </data>
 </root>
