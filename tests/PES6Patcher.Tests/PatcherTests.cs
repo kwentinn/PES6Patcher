@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -525,6 +525,55 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(validated, image.Read(cave, validated.Length));
         Assert.Equal(0x483EF0, image.Rel32Target(cave + 0x52));
         Assert.Equal(0x4D9B2D, image.Rel32Target(cave + validated.Length - 5));
+    }
+
+    [Fact]
+    public void Ball_hit_takes_the_game_s_hit_by_the_ball_reaction()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).BallHit);
+        var sites = ExeLocator.LocateBallHit(original)!;
+        Assert.Equal((0x476869, 0xBCCE94, 0x476990, 0x4ED310, 0x47E6C0), (sites.Hook, sites.Ball, sites.After, sites.StartFall, sites.InjuryRoll));
+        Assert.Equal((0x47E320, 0x3BDC7F0, 0x3BDC7C1, 0x3BDC7D0, 0x3BCF628), (sites.InjuryNext, sites.Pending, sites.ContactId, sites.ContactForce, sites.Knocks));
+
+        // no other option touches the hook site
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
+            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
+            FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
+            FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
+            PassAccuracy: true, LoftedThrough: true, CrossGauge: true, BodyBalance: true, CounterLongBall: true);
+        byte[] hook = [0x81, 0x7E, 0x1C, 0x00, 0x0C, 0x00, 0x00];
+        Assert.Equal(hook, new PeImage(ExePatcher.Build(original, every)).Read(0x476869, 7));
+
+        var image = new PeImage(ExePatcher.Build(original, every with { BallHit = true }));
+        Assert.Equal(0xE9, image.Read(0x476869, 1)[0]);
+        int cave = image.Rel32Target(0x476869);
+        Assert.Equal(Enumerable.Repeat((byte)0x90, 2), image.Read(0x47686E, 2));
+
+        // the cave validated in game on 2026-12-11 (research/patches.json: ball-hit), there with ten debug counters in .data1 (the speed and the
+        // groin flag kept in memory): here the height goes through the stack and the speed and the groin flag are pushed, the rest is the same code
+        byte[] expected = [
+            0x8B, 0x0D, 0x94, 0xCE, 0xBC, 0x00, 0x8B, 0x81, 0xFC, 0x00, 0x00, 0x00, 0x3D, 0xF0, 0x55, 0x00, 0x00, 0x0F, 0x8C, 0xC9,
+            0x00, 0x00, 0x00, 0x83, 0xEC, 0x04, 0xD9, 0x41, 0x14, 0xDB, 0x1C, 0x24, 0x5A, 0x81, 0xFA, 0xD4, 0xFE, 0xFF, 0xFF, 0x7E,
+            0x10, 0x81, 0xFA, 0x6A, 0xFF, 0xFF, 0xFF, 0x0F, 0x8F, 0xAB, 0x00, 0x00, 0x00, 0x6A, 0x01, 0xEB, 0x02, 0x6A, 0x00, 0x50,
+            0x8B, 0x4E, 0x04, 0x0F, 0xB6, 0x49, 0x2D, 0x51, 0x6A, 0x00, 0x56, 0xE8, 0x00, 0x00, 0x00, 0x00, 0x83, 0xC4, 0x0C, 0x58,
+            0xC1, 0xF8, 0x0A, 0x83, 0xE8, 0x05, 0x0F, 0xB6, 0x4E, 0x12, 0xC1, 0xE1, 0x05, 0x0F, 0xB6, 0x56, 0x11, 0x01, 0xD1, 0x69,
+            0xC9, 0x48, 0x03, 0x00, 0x00, 0x66, 0x01, 0x81, 0x28, 0xF6, 0xBC, 0x03, 0x8A, 0x16, 0x88, 0x15, 0xC2, 0xC7, 0xBD, 0x03,
+            0xC6, 0x05, 0xC1, 0xC7, 0xBD, 0x03, 0x00, 0x59, 0x85, 0xC9, 0x75, 0x08, 0x66, 0xA3, 0xD2, 0xC7, 0xBD, 0x03, 0xEB, 0x09,
+            0x66, 0xC7, 0x05, 0xD2, 0xC7, 0xBD, 0x03, 0x00, 0x00, 0x51, 0x83, 0xF8, 0x0F, 0x7E, 0x14, 0x56, 0xE8, 0x00, 0x00, 0x00,
+            0x00, 0x83, 0xC4, 0x04, 0x85, 0xC0, 0x74, 0x07, 0x89, 0xF0, 0xE8, 0x00, 0x00, 0x00, 0x00, 0x59, 0x85, 0xC9, 0x74, 0x27,
+            0x80, 0x3D, 0xF0, 0xC7, 0xBD, 0x03, 0x00, 0x75, 0x1E, 0xC6, 0x05, 0xF0, 0xC7, 0xBD, 0x03, 0x01, 0x8A, 0x06, 0xA2, 0xF1,
+            0xC7, 0xBD, 0x03, 0x8A, 0x46, 0x12, 0xA2, 0xF2, 0xC7, 0xBD, 0x03, 0x8A, 0x46, 0x11, 0xA2, 0xF3, 0xC7, 0xBD, 0x03, 0xE9,
+            0x00, 0x00, 0x00, 0x00, 0x81, 0x7E, 0x1C, 0x00, 0x0C, 0x00, 0x00, 0xE9, 0x00, 0x00, 0x00, 0x00,
+        ];
+        foreach (var (at, target) in new[] { (0x47, 0x4ED310), (0x9C, 0x47E6C0), (0xAA, 0x47E320), (0xDB, 0x476990), (0xE7, 0x476870) })
+            BitConverter.GetBytes(target - (cave + at + 5)).CopyTo(expected, at + 1);
+        Assert.Equal(expected, image.Read(cave, expected.Length));
+        Assert.Equal(0x476870, image.Rel32Target(cave + 0xE7));
     }
 
     [Fact]

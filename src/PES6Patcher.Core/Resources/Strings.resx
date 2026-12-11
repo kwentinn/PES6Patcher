@@ -1163,4 +1163,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Log.CounterLongBall" xml:space="preserve">
     <value>Counter Attack long ball: a computer team with Counter Attack on plays one ground pass in two from its own half as a lofted pass.</value>
   </data>
+  <data name="Hook.BallHit" xml:space="preserve">
+    <value>ball in the face</value>
+  </data>
+  <data name="Gameplay.BallHit" xml:space="preserve">
+    <value>Ball in the face or in the groin: the player falls, and stays down if hit low</value>
+  </data>
+  <data name="Info.BallHit" xml:space="preserve">
+    <value>In the game, a player hit by a powerful ball only flinches (a short reaction while standing), and only for a ball above the waist. With this option, a player hit by a powerful ball (a hard shot or clearance, not a pass) falls to the ground as after a tackle. Hit in the face, he gets up after about a second; the game may injure him, as after a hard contact, if its injuries setting is on. Hit lower, in the groin, he stays on the ground holding himself for about 8 seconds, with the game's own injured animations, then plays on; his injury, if any, stays light. Play goes on meanwhile: the referee does not stop the game, as in PES6 for every injury. Both teams are concerned. Measured with balls fired at players: 6 falls in 6 balls at the face, 5 players on the ground for about 8 s in 6 balls at the groin, nothing for slower balls.</value>
+  </data>
+  <data name="Log.BallHit" xml:space="preserve">
+    <value>Ball in the face or in the groin: a player hit by a powerful ball falls; hit in the groin, he stays down for about 8 s.</value>
+  </data>
 </root>

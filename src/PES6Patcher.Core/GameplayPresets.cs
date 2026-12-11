@@ -66,6 +66,7 @@ public static class GameplayPresets
 			ForwardRuns = true,
 			BallPush = true,
 			AiDribble = true,
+			BallHit = true,
 		};
 	}
 

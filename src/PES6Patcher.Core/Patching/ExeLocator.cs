@@ -341,6 +341,19 @@ internal sealed record BodyBalanceSites(int Function, int Balance, int[] Calls, 
 /// read by the computer's strategy choice.</param>
 internal sealed record CounterLongBallSites(int Entry, int Carrier, int Ball, int Random, int ActiveStrategies);
 
+/// <summary>Ball in the face or in the groin: the game's "hit by the ball" reaction, and what the cave calls and writes.</summary>
+/// <param name="Hook">The reaction's speed test in ball_touch_player (0x476869 in the reference build): cmp dword [esi+0x1C],0xC00 ; jle, 7 bytes.</param>
+/// <param name="Ball">The pointer to the ball (read just before the hook: mov edx,[ball] ; mov ecx,[edx+0xFC]); height +0x14, previous-frame speed +0xFC.</param>
+/// <param name="After">Where the touch function goes on after the reaction (0x476990), the target of the jz after the animation tests that follow the reaction.</param>
+/// <param name="StartFall">start_fall(player, kind, side) (0x4ED310), cdecl: state 20, the tackle fall for kind 0.</param>
+/// <param name="InjuryRoll">injury_roll(player) (0x47E6C0), cdecl, called by the protected contact code; non-zero when an injury came out.</param>
+/// <param name="InjuryNext">The follow-up of an injury (0x47E320), EAX = player, called by the same code when the roll returned non-zero.</param>
+/// <param name="Pending">The injury-pending byte (0x3BDC7F0), then its player id, team and slot (read first by injury_roll).</param>
+/// <param name="ContactId">The two player ids of the last contact (0x3BDC7C1), read by injury_roll to pick its force word.</param>
+/// <param name="ContactForce">The two force words of the last contact (0x3BDC7D0): 0 keeps injury_roll's severity at 1 at most.</param>
+/// <param name="Knocks">The knocks-taken word of the match stats, at +0x80 of a player's 0x348-byte record (0x3BCF628 for team 0 slot 0).</param>
+internal sealed record BallHitSites(int Hook, int Ball, int After, int StartFall, int InjuryRoll, int InjuryNext, int Pending, int ContactId, int ContactForce, int Knocks);
+
 /// <summary>Step-overs and roulettes on the right stick: the ball push's sites, the ball carrier's id byte, the player array, the human team scores and a state.</summary>
 /// <param name="Push">The ball push (its pad cave goes on to the gesture cave; its state is read and set).</param>
 /// <param name="Carrier">The byte of the ball carrier's id (see <see cref="CarrierTurnSites"/>).</param>
@@ -1180,6 +1193,55 @@ internal sealed class ExeLocator
 		if (!InData(carrier, 1) || !InData(ball, 4) || !InData(active, 8)
 			|| !image.Sections.Any(s => s.IsCode && random >= s.Va && random < s.Va + s.VirtualSize)) return null;
 		return new CounterLongBallSites(entry, carrier, ball, random, active);
+	}
+
+	/// <summary>The "hit by the ball" reaction of ball_touch_player (0x476847 in the reference build): push 0x600 ; call random_below ; mov edx,[ball] ;
+	/// mov ecx,[edx+0xFC] ; add eax,0x4C00 ; add esp,4 ; cmp ecx,eax ; jl ; cmp dword [esi+0x1C],0xC00 ; jle.</summary>
+	private const string BallHitReaction = "68 00 06 00 00 E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 8B 8A FC 00 00 00 05 00 4C 00 00 83 C4 04 3B C8 7C ?? 81 7E 1C 00 0C 00 00 7E";
+
+	/// <summary>The animation tests after the reaction, at <c>Hook + 0x70</c>: cmp eax,0x10E ; jz after ; cmp eax,0x239 ; jz after.</summary>
+	private const string BallHitAfter = "3D 0E 01 00 00 0F 84 ?? ?? ?? ?? 3D 39 02 00 00 0F 84";
+
+	/// <summary>start_fall's start (0x4ED310): push ebx ; push ebp ; push esi ; mov esi,[esp+0x10] ; push edi ; xor edi,edi ; push esi ; xor ebx,ebx ;
+	/// mov byte [esi+0x16],0x14 ; mov [esi+0x18],di ; call.</summary>
+	private const string BallHitStartFall = "53 55 56 8B 74 24 10 57 33 FF 56 33 DB C6 46 16 14 66 89 7E 18 E8";
+
+	/// <summary>injury_roll's start (0x47E6C0): sub esp,0x20 ; mov al,[pending] ; push ebp ; mov ebp,[esp+0x28] ; push esi ; push edi ; xor edi,edi ;
+	/// xor esi,esi ; test al,al.</summary>
+	private const string BallHitInjuryRoll = "83 EC 20 A0 ?? ?? ?? ?? 55 8B 6C 24 28 56 57 33 FF 33 F6 84 C0";
+
+	/// <summary>The injury's follow-up (0x47E320): push ebx ; push ebp ; push esi ; push edi ; mov edi,eax ; movzx esi,byte [edi+0x12] ;
+	/// movzx eax,byte [edi+0x11] ; shl esi,5 ; add esi,eax ; imul esi,esi,0x348 ; push 1 ; add esi,stats + 0x90.</summary>
+	private const string BallHitInjuryNext = "53 55 56 57 8B F8 0F B6 77 12 0F B6 47 11 C1 E6 05 03 F0 69 F6 48 03 00 00 6A 01 81 C6";
+
+	/// <summary>The sites of the ball in the face or in the groin. Null when a signature is not found exactly once, when the two jumps after the
+	/// reaction disagree, when injury_roll's reads of the pending byte and of the contact record are not where they are in the reference build,
+	/// or when an address read is not in a data section.</summary>
+	public static BallHitSites? LocateBallHit(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		List<int> Find(string signature) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(signature).FindAll(image, s))];
+		bool InData(int va, int size) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + size <= (long)s.Va + s.VirtualSize);
+		var reactions = Find(BallHitReaction);
+		var falls = Find(BallHitStartFall);
+		var rolls = Find(BallHitInjuryRoll);
+		var nexts = Find(BallHitInjuryNext);
+		if (reactions.Count != 1 || falls.Count != 1 || rolls.Count != 1 || nexts.Count != 1) return null;
+		int hook = reactions[0] + 0x22, roll = rolls[0];
+		if (!new Signature(BallHitAfter).IsAt(image, hook + 0x70)) return null;
+		int after = image.Rel32Target(hook + 0x76);
+		if (after != image.Rel32Target(hook + 0x81)) return null;
+		int pending = image.ReadInt32(roll + 4);
+		// injury_roll clears the pending byte (mov byte [pending],0), compares the contact ids (cmp [id 0],al ; cmp [id 1],al) and tests the force word
+		// of the contact (cmp word [edx*2+force],0)
+		if (!new Signature("C6 05 ?? ?? ?? ?? 00").IsAt(image, roll + 0x27) || image.ReadInt32(roll + 0x29) != pending
+			|| !new Signature("38 05").IsAt(image, roll + 0xBA) || !new Signature("38 05").IsAt(image, roll + 0xC8)
+			|| !new Signature("66 83 3C 55 ?? ?? ?? ?? 00").IsAt(image, roll + 0x315)) return null;
+		int contactId = image.ReadInt32(roll + 0xBC), contactForce = image.ReadInt32(roll + 0x319);
+		if (image.ReadInt32(roll + 0xCA) != contactId + 1) return null;
+		int ball = image.ReadInt32(reactions[0] + 0xC), knocks = image.ReadInt32(nexts[0] + 0x1D) - 0x10;
+		if (!InData(ball, 4) || !InData(pending, 4) || !InData(contactId, 2) || !InData(contactForce, 4) || !InData(knocks, 0x348 * 64)) return null;
+		return new BallHitSites(hook, ball, after, falls[0], roll, nexts[0], pending, contactId, contactForce, knocks);
 	}
 
 	/// <summary>The sites of the step-overs and roulettes on the right stick. Null when the ball push, the carrier byte, the player array or the

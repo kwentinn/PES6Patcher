@@ -1163,4 +1163,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Log.CounterLongBall" xml:space="preserve">
     <value>Contre-attaque en jeu long : une équipe de l'ordinateur qui a la Contre-attaque activée joue en passe haute une passe au sol sur deux depuis son camp.</value>
   </data>
+  <data name="Hook.BallHit" xml:space="preserve">
+    <value>ballon au visage</value>
+  </data>
+  <data name="Gameplay.BallHit" xml:space="preserve">
+    <value>Ballon au visage ou dans l'entrejambe : le joueur tombe, et reste au sol s'il est touché bas</value>
+  </data>
+  <data name="Info.BallHit" xml:space="preserve">
+    <value>Dans le jeu, un joueur touché par un ballon puissant a seulement un mouvement de recul (une courte réaction debout), et seulement pour un ballon au-dessus de la taille. Avec cette option, un joueur touché par un ballon puissant (un tir ou un dégagement appuyé, pas une passe) tombe au sol comme après un tacle. Touché au visage, il se relève au bout d'une seconde environ ; le jeu peut le blesser, comme après un contact appuyé, si son réglage des blessures est activé. Touché plus bas, dans l'entrejambe, il reste au sol en se tenant pendant environ 8 secondes, avec les animations de blessé du jeu, puis il reprend le jeu ; sa blessure éventuelle reste légère. Le jeu continue pendant ce temps : l'arbitre n'arrête pas le match, comme dans PES6 pour toutes les blessures. Les deux équipes sont concernées. Mesuré avec des ballons tirés sur des joueurs : 6 chutes sur 6 ballons au visage, 5 joueurs au sol environ 8 s sur 6 ballons dans l'entrejambe, rien pour des ballons plus lents.</value>
+  </data>
+  <data name="Log.BallHit" xml:space="preserve">
+    <value>Ballon au visage ou dans l'entrejambe : un joueur touché par un ballon puissant tombe ; touché dans l'entrejambe, il reste au sol environ 8 s.</value>
+  </data>
 </root>
