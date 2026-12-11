@@ -1159,6 +1159,12 @@
       }
     ]
   },
+  "box-rush-frame3": {
+    "about": "RESULT 2026-12-11 (8 CPU matches, research/logs/2026-12-11-box-rush-frame3, A = frame2, B = frame3): NO GAIN, not adopted. Winger past the last defender: striker still 8.8-9.0 m behind the ball in B (A 6.2-8.0 m); team-mates in the box on a wing attack 0.98 -> 1.12, strikers in the box 33 % -> 31 %; counters into the own box 5/63 -> 11/55 (worse). Only the case where the winger is still behind the line improves (gap -10 m -> -6 m: the forwards wait further up). PROTOTYPE 2026-12-11: box-rush-frame2 (apply it first) with the final-third test of its every-frame cave lowered from 4480 (17.5 m) to 2048 (8 m): the rush starts when the ball is 8 m past halfway, so the forwards have time to catch up with a winger carrying the ball (they were 7-9 m behind the ball on average when the winger was past the last defender). In ab with PRE=box-rush-frame2: A = frame2, B = frame3. Specific to the installed exe of 2026-12-10.",
+    "bytes": [
+      { "address": "0x418A91", "original": "80 11 00 00", "patched": "00 08 00 00" }
+    ]
+  },
   "box-rush-frame": {
     "about": "RESULT 2026-12-11 (6 CPU matches, ab -Phase 90 -Cycles 2, logs research/logs/2026-12-11-box-rush-frame): A = installed exe, B = with: the strikers' target followed the box-rush rule 44 % of the samples in A, 99 % in B (the set_target cave alone only runs when the game recomputes a target); ball on a wing of the final third: team-mates in the box 0.67 -> 1.34, none 65 % -> 47 %, strikers in the box 26 % -> 42 %, ball entering the box from a wing 1.83 -> 2.74 team-mates; counters (ball lost high, then in the own box in 12 s) 7/43 -> 2/39. PER-FRAME box rush (branch feat/box-rush-per-frame): the state-7 entry 0x54F8A0 runs the box-rush body every frame and writes +0x6C/+0x70. Built by pes6r exevariant -Set BoxRush=True from the installed exe's settings. In ab: A = installed exe, B = variant. Specific to that installed exe.",
     "bytes": [
