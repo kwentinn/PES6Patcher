@@ -19,7 +19,8 @@ static class SandboxCommand
     // measured 2026-12-11 (ball logs at about 16 ms): the ball moves about speed / 4200 units per ms; gravity adds about 7.7 to the
     // vertical speed per ms
     const double UnitsPerMsPerSpeed = 1 / 4200.0, GravityPerMs = 7.7;
-    // face-hit counters (patches.json): calls, last speed, last height, last kind, falls; then face-hit2: reactions, falls, last +0xFC, last height
+    // face-hit counters (patches.json): calls, last speed, last height, last kind, falls; then face-hit2: reactions, falls, last +0xFC, last height;
+    // then face-hit3 (0x3D59EA4): reactions, falls, last +0xFC, last height, injury rolls, injuries, last hits
     const uint FaceHitCounters = 0x3D59E80;
 
     public static int Run(Options o, string processName)
@@ -65,7 +66,7 @@ static class SandboxCommand
             var shot = Aim(px, pz, facing, distance, height, speed);
             var block = game.Read(ball + BlockStart, BlockLength);
             Fill(block, shot);
-            var before = game.ReadOrZero(FaceHitCounters, 0x24);
+            var before = game.ReadOrZero(FaceHitCounters, 0x40);
             game.Write(ball + BlockStart, block);
             done++;
             Say($"{clock.Elapsed.TotalSeconds:F1}s try {done}/{tries.Count}: P{id} (state {p[GameLayout.State]}, facing {GameLayout.Degrees(facing)}) at {px:F0},{pz:F0}; " +
@@ -145,12 +146,13 @@ static class SandboxCommand
             Thread.Sleep(5);
         }
         var b2 = game.ReadOrZero(ball, 0x60);
-        var after = game.ReadOrZero(FaceHitCounters, 0x24);
+        var after = game.ReadOrZero(FaceHitCounters, 0x40);
         int Delta(int at) => BitConverter.ToInt32(after, at) - BitConverter.ToInt32(countersBefore, at);
-        int calls = Delta(0), falls = Delta(16), reactions = Delta(0x14), falls2 = Delta(0x18);
+        int calls = Delta(0), falls = Delta(16), reactions = Delta(0x14), falls2 = Delta(0x18), falls3 = Delta(0x28), rolls = Delta(0x34), injuries = Delta(0x38);
         say($"  closest {atClosest}; ball after: speed {BitConverter.ToInt32(b2, GameLayout.BallSpeed)}, direction {GameLayout.Degrees(BitConverter.ToUInt16(b2, GameLayout.BallDirection))}, " +
             $"carrier {game.ReadOrZero(GameLayout.Carrier, 1)[0]}; face-hit calls {calls}, falls {falls}; face-hit2 reactions {reactions}, falls {falls2}" +
-            (reactions > 0 ? $" (last +0xFC {BitConverter.ToInt32(after, 0x1C)}, height {-BitConverter.ToInt32(after, 0x20)})" : ""));
+            (reactions > 0 ? $" (last +0xFC {BitConverter.ToInt32(after, 0x1C)}, height {-BitConverter.ToInt32(after, 0x20)})" : "") +
+            $"; face-hit3 falls {falls3}, injury rolls {rolls}, injuries {injuries}" + (falls3 > 0 ? $" (hits {BitConverter.ToInt32(after, 0x3C)})" : ""));
         say($"  P{id} state/animation: {string.Join(", ", states)}");
         say($"  ball height every 50 ms: {string.Join(" ", heights)}");
     }
