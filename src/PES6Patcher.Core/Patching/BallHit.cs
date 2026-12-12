@@ -9,12 +9,12 @@ namespace PES6Patcher.Core.Patching;
 /// and its height +0x10BC is low enough; the reaction then picks its animation by the player's speed (cmp [esi+0x1C],0xC00,
 /// <see cref="BallHitSites.Hook"/>). That compare jumps to a cave. With the ball's previous-frame speed +0xFC of at least
 /// <see cref="FallSpeed"/>:
-/// - ball at <see cref="FaceHeight"/> or higher (the face): the player falls as after a tackle (start_fall(player, 0, side), state 20), his
+/// - ball touched by the head or the neck (the face, <see cref="TouchBone"/>): the player falls as after a tackle (start_fall(player, 0, side), state 20), his
 ///   match stats word +0x80 (the knocks taken, which the game's own contact code feeds) gets FC / 1024 - 5, the contact record names him
 ///   with that force, and above 15 the game's injury roll (injury_roll, 0x47E6C0) decides, as the protected contact code does; when it
 ///   returns non-zero the game's follow-up (0x47E320, EAX = player) is called. He gets up after about 1.3 s, unless the game made the
 ///   injury a lasting one.
-/// - ball between <see cref="GroinHeight"/> and <see cref="FaceHeight"/> (the groin): the same, with a contact force of 0, so the injury
+/// - ball touched by the pelvis or a hip (the groin): the same, with a contact force of 0, so the injury
 ///   roll keeps the injury at severity 1 at most, and the injury-pending cells (pending, id, team, slot) are set when the game did not:
 ///   at the end of the fall the game keeps him on the ground, injured (state 70, about 8 s, its own injured animations), while play goes
 ///   on (no stoppage: the game never stops play for an injury).
@@ -27,8 +27,13 @@ internal static class BallHit
 	/// <summary>The ball's previous-frame speed (+0xFC) from which a hit is a fall (the game's own reaction starts from 0x4C00 to 0x5200).</summary>
 	public const int FallSpeed = 22000;
 
-	/// <summary>Ball heights (above the ground, the game's y is negative upwards): the face from 300, the groin from 150.</summary>
-	public const int FaceHeight = 300, GroinHeight = 150;
+	/// <summary>The ball's byte naming the skeleton bone of its last contact with a body (written by the game's contact test before the
+	/// reaction runs, copied to the touch bone byte that <see cref="Handball"/> reads).</summary>
+	public const int TouchBone = 0x1484;
+
+	/// <summary>Bones of the face (head, neck) and of the groin (pelvis, right hip, left hip); any other bone (arms, shoulders, chest, legs)
+	/// keeps the game's reaction (#114).</summary>
+	public const byte HeadBone = 0x10, NeckBone = 0x0B, RightHipBone = 0x02, LeftHipBone = 0x03;
 
 	/// <summary>Knocks taken = speed / 1024 - this; above <see cref="RollKnocks"/> the injury is rolled (the protected contact code's threshold).</summary>
 	public const int KnockOffset = 5, RollKnocks = 15;
@@ -49,14 +54,18 @@ internal static class BallHit
 		.Bytes(0x8B, 0x81, 0xFC, 0x00, 0x00, 0x00)                  // mov eax,[ecx+0xFC]   (its previous-frame speed)
 		.Bytes([0x3D], FallSpeed)                                   // cmp eax,22000
 		.JumpNear(0x8C, "game")                                     // jl .game
-		.Bytes(0x83, 0xEC, 0x04)                                    // sub esp,4
-		.Bytes(0xD9, 0x41, 0x14)                                    // fld dword [ecx+0x14]   (its height, negative upwards)
-		.Bytes(0xDB, 0x1C, 0x24)                                    // fistp dword [esp]
-		.Bytes(0x5A)                                                // pop edx
-		.Bytes([0x81, 0xFA], -FaceHeight)                           // cmp edx,-300
-		.Jump(0x7E, "face")                                         // jle .face
-		.Bytes([0x81, 0xFA], -GroinHeight)                          // cmp edx,-150
-		.JumpNear(0x8F, "game")                                     // jg .game   (too low)
+		.Bytes([0x0F, 0xB6, 0x91], TouchBone)                       // movzx edx,byte [ecx+0x1484]   (the bone that touched it)
+		.Bytes(0x80, 0xFA, HeadBone)                                // cmp dl,0x10
+		.Jump(0x74, "face")                                         // je .face
+		.Bytes(0x80, 0xFA, NeckBone)                                // cmp dl,0xB
+		.Jump(0x74, "face")                                         // je .face
+		.Bytes(0x84, 0xD2)                                          // test dl,dl   (the pelvis)
+		.Jump(0x74, "groin")                                        // je .groin
+		.Bytes(0x80, 0xFA, RightHipBone)                            // cmp dl,2
+		.Jump(0x74, "groin")                                        // je .groin
+		.Bytes(0x80, 0xFA, LeftHipBone)                             // cmp dl,3
+		.JumpNear(0x85, "game")                                     // jne .game   (an arm, the chest, a leg...)
+		.Mark("groin")
 		.Bytes(0x6A, 0x01)                                          // push 1   (the groin)
 		.Jump(0xEB, "fall")                                         // jmp .fall
 		.Mark("face")

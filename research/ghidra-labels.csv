@@ -163,3 +163,5 @@ f,471770,player_controller_kind,"(player in ESI) returns 0 for players 1/12, pad
 f,4B2710,dir_bits_to_pitch_frame,"(bits) rotates the 4 direction bits 0xF0 of a pad into the pitch frame by the attack side 0x3BE091A"
 f,4B3080,input_direction_or_run,"[0x3BE09FC] != 0 -> 0x4B27E0 (protected: direction bits -> angle); else +0x2C when running (+0x16 = 2), else +0x26"
 d,3BE09FC,input_dir_bits,"direction bits 0xF0 (pitch frame) of the player being updated: the pad's D-pad or stick bits for a human; +0xB0 & 0xF0 for the computer, which positioning_dispatch clears, so 0. Non-zero = human steering"
+f,50EE20,ball_body_contact,"(player, ...; 7 args, cdecl; entry jmp [0x445FFD4]) ball-body contact test over the 24 points of 0xB8BEF4 (bone, radius); on contact writes the bone to [ball+0x1484] and 0x3BE0E57 and returns 1. 29 callers; 0x477010 calls it before the hit reaction 0x476570 (#114)"
+f,476570,ball_hit_reaction,"(player, ?, ?, ?) reaction of a player reached by the ball, called at 0x477041 only after ball_body_contact found a contact (also 0x479538): block 0x47680F hit reaction (state 16) or control (state 14); BallHit hooks 0x476869"
