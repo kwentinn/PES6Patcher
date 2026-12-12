@@ -73,6 +73,9 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="StrideTurns">Sharper turns with the ball: the carrier's dribbling stride takes the turns of 70 to 112 degrees the quick way (the fallback path from 112 degrees instead of 70), with the frame-10 gate widened so that no new stride starts every frame.</param>
 /// <param name="StickSkills">With <paramref name="BallPush"/>: step-overs and roulettes on the right stick. From the front of the carrier, a sweep to a side then a stop is a step-over (R2 twice), a full turn a roulette (the game's quarter turn fed to the stick); a flick to the front alone pushes the ball on release.</param>
 /// <param name="BodyBalance">Wider Body Balance gaps (#99): the game's balance checks (106 calls of the stat-to-chance function, and 3 in the protected section) get clamp(3 x balance - 175, 0, 100) instead of 2 x (balance - 50): 60 gives 5 instead of 20, 90 gives 95 instead of 80.</param>
+/// <param name="CornerBox">Corners (#109): on a corner the tallest players of the defending team who are outside the box are put in it, until <paramref name="CornerBoxPlayers"/> outfield players are there (one more for a team that leads in the last minutes). The game itself puts 5 to 7 there.</param>
+/// <param name="CornerBoxPlayers">The outfield players of the defending team wanted in the box on a corner, 5 to 10.</param>
+/// <param name="CornerKeeper">Corners (#109): the keeper of the team that attacks the corner goes up to the opponents' penalty spot when his team is behind from the 85th minute.</param>
 /// <param name="CloseDribbleMessage">With <paramref name="CloseDribble"/>: show the Kitserver message at kick-off and after an F1 switch (#65). Off: no message, F1 still switches.</param>
 /// <param name="CounterLongBall">Counter-attack long ball: a computer ball carrier whose team has the Counter attack strategy on, in his own half, turns his cross (ground pass) into a circle (lofted pass) when the receiver the game chose is a team-mate ahead of him and more than 25 m away (#115).</param>
 /// <param name="BallHit">Ball in the face or in the groin: a player hit by a ball of at least 22000 (previous-frame speed +0xFC) falls as after a tackle instead of the game's hit reaction, and the game's injury roll is called; hit on the pelvis or a hip (the groin), the injury stays light and he stays on the ground, injured, for about 8 s while play goes on; hit on the chest or a shoulder, he falls with a chance of <paramref name="BallHitTorso"/> %, with no injury, and on the chest, with <paramref name="Breath"/>, he is out of breath.</param>
@@ -103,7 +106,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning, int HeaderRise = 0, int HeaderRiseTeams = 0, int PressSpeed = 0)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning, int HeaderRise = 0, int HeaderRiseTeams = 0, int PressSpeed = 0, bool CornerBox = false, int CornerBoxPlayers = PatchOptions.DefaultCornerBoxPlayers, bool CornerKeeper = false)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -232,6 +235,8 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 
 	/// <summary>Pressing speed: top speed of a human player pressing with the button alone, in % of the sprint (pad test 2026-12-19: 80 %, "better"), limits.</summary>
 	public const int DefaultPressSpeed = 80, MinPressSpeed = 50, MaxPressSpeed = 100;
+	/// <summary>The outfield players of the defending team wanted in the box on a corner (the game already puts 5 to 7 there): tuned in game, 7 gave 6.75 against 4.25.</summary>
+	public const int DefaultCornerBoxPlayers = 7, MinCornerBoxPlayers = 5, MaxCornerBoxPlayers = 10;
 
 	/// <summary>Team spread across the pitch, in % away from the centre of the team: default and limits (tuned in game).</summary>
 	public const int DefaultSpread = 20, MinSpread = 10, MaxSpread = 40;
@@ -350,6 +355,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	/// <summary>The stat-to-chance function and its 106 + 3 balance calls are found.</summary>
 	public bool BodyBalance { get; init; }
+	public bool CornerBox { get; init; }
 
 	/// <summary>The computer's buttons-to-action function, the carrier byte, the ball, random_below and the active strategies are found.</summary>
 	public bool CounterLongBall { get; init; }
@@ -395,7 +401,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps || HeaderRise || PressSpeed;
+	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps || HeaderRise || PressSpeed || CornerBox;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -467,6 +473,7 @@ public static class ExePatcher
 				Cramps = ExeLocator.LocateCramps(exe) != null,
 				HeaderRise = ExeLocator.LocateHeaderRise(exe) != null,
 				PressSpeed = ExeLocator.LocatePressSpeed(exe) != null,
+				CornerBox = ExeLocator.LocateCornerBox(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -1207,6 +1214,14 @@ public static class ExePatcher
 		{
 			var sites = ExeLocator.LocatePressSpeed(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.PressSpeed"), 0)]);
 			PressSpeed.Plan(sites, options.PressSpeed, plan, Cave);
+		}
+
+		// corners (allocated after the box rush's every-frame hook, which it chains): the tallest defenders go into the box, and the keeper of a team
+		// that is behind goes up late in the match
+		if (options.CornerBox || options.CornerKeeper)
+		{
+			var sites = ExeLocator.LocateCornerBox(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.CornerBox"), 0)]);
+			CornerBox.Plan(sites, options, plan, Cave);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

@@ -1,0 +1,199 @@
+namespace PES6Patcher.Core.Patching;
+
+/// <summary>
+/// Corners: more of the defending team in the box (the tallest first), and the keeper of a team that is behind goes up late in the match.
+/// </summary>
+/// <remarks>
+/// On a corner (restart state 3) the game teleports its defenders (roles 1, 7, 8, 9, 12) into the box 2.5 s in, and 5 to 7 outfield players end up there
+/// (measured 2026-12-11, research/logs/2026-12-11-corner-109). The start of the state-7 routine (a player placing himself, run every frame) goes to a cave:
+/// <list type="bullet">
+/// <item>Defence: for a player of the defending team who is not the keeper and is outside the box (his x towards his attack above -9216 or |z| from 5161), the cave counts
+/// his team-mates in the box and the taller ones outside it (the height is the byte at +0x24 of his squad record: cm = 148 + byte / 4); when that is below
+/// the number of players wanted (7 by default, one more for a team that leads in the last minutes) he is put in the box, his place and his target (+0xE0/+0xE8 and +0x6C/+0x70)
+/// at 11000 from the goal he defends and 1200 across, on the side he is on. The tallest go first and the number sent is what the game left out.</item>
+/// <item>Keeper: the keeper of the team attacking the corner goes to 10300 from his own goal line, in the middle (his place written every frame) when his team is behind
+/// from the 85th minute (second half, timer from 8040, 201 a minute).</item>
+/// </list>
+/// Validated in game on 2026-12-11 (research/patches.json: corner-2): 8 forced corners 6.75 players in the box against 4.25 without; the keeper at 10250 only when behind late;
+/// 8 players for the team that leads late.
+/// </remarks>
+internal static class CornerBox
+{
+	/// <summary>The edge of the box (36 m from the goal line: 1 m short of its 16.5 m depth plus margin) and half its width, in units (256 a metre).</summary>
+	public const int BoxEdge = -9216, BoxHalfWidth = 5161;
+
+	/// <summary>Where a player sent into the box stands: 11000 from the goal he defends, 1200 across.</summary>
+	public const int PlaceX = 11000, PlaceZ = 1200;
+
+	/// <summary>Where the keeper stands: 10300 from his own goal line (near the penalty spot), in the middle.</summary>
+	public const int KeeperX = 10300;
+
+	/// <summary>The timer from which the last minutes start: 201 units a minute, from the 85th minute of the clock (40 minutes into the second half).</summary>
+	public const int LateTimer = 8040;
+
+	private const int Esi = 6, Ebp = 5;
+
+	/// <summary>Adds to <paramref name="plan"/> the cave and the hook on the state-7 start (allocated after the box rush's every-frame hook, which it chains).</summary>
+	internal static void Plan(CornerBoxSites sites, PatchOptions options, List<(int Va, byte[] Bytes)> plan, Func<int, int> cave)
+	{
+		if (options.CornerBoxPlayers is < PatchOptions.MinCornerBoxPlayers or > PatchOptions.MaxCornerBoxPlayers)
+			throw new ArgumentOutOfRangeException(nameof(options), options.CornerBoxPlayers, null);
+		bool defence = options.CornerBox, keeper = options.CornerKeeper;
+
+		// what the routine's start goes to: its own start (replayed in the cave), or the cave of the box rush's every-frame hook
+		var hooked = plan.FindLast(entry => entry.Va == sites.FrameEntry);
+		int? previous = hooked.Bytes == null ? null : sites.FrameEntry + 5 + BitConverter.ToInt32(hooked.Bytes, 1);
+
+		byte[] Build(int at)
+		{
+			var code = new CodeBuilder(at);
+			int players = sites.Players + 0x240;                                            // the first player (id 1)
+			code.Bytes(0x60);                                                               // pushad
+			code.Bytes(0x8B, 0x74, 0x24, 0x24);                                             // mov esi, [esp+0x24]   (the player)
+			code.Bytes([0x80, 0x3D], sites.RestartState).Bytes(0x03);                       // cmp byte [restart], 3   (a corner)
+			code.JumpNear(0x85, "done0");                                                   // jne .done0
+			code.Bytes(0x83, 0xEC, 0x10);                                                   // sub esp, 16   ([esp] and [esp+4] scratch, [esp+8] his height, [esp+0xC] his rank)
+			if (keeper)
+				for (int team = 0; team < 2; team++)
+				{
+					string next = "nk" + team;
+					int keeperAt = players + 0x240 * 11 * team;
+					code.Bytes([0x80, 0x3D], sites.Defending + team).Bytes(0x00);          // cmp byte [team defends], 0
+					code.JumpNear(0x85, next);                                              // jne .next   (his team defends)
+					code.Bytes([0x0F, 0xBF, 0x05], sites.Score + 2 * team);                 // movsx eax, word [his goals]
+					code.Bytes([0x0F, 0xBF, 0x15], sites.Score + 2 * (1 - team));           // movsx edx, word [the other goals]
+					code.Bytes(0x39, 0xD0);                                                 // cmp eax, edx
+					code.JumpNear(0x8D, next);                                              // jge .next   (not behind)
+					code.Bytes([0x80, 0x3D], sites.Half).Bytes(0x01);                       // cmp byte [half], 1
+					code.JumpNear(0x82, next);                                              // jb .next   (first half)
+					code.Bytes([0x81, 0x3D], sites.Timer).Bytes(BitConverter.GetBytes(LateTimer));   // cmp dword [timer], late
+					code.JumpNear(0x82, next);                                              // jb .next   (not the last minutes)
+					code.Bytes([0x80, 0x3D], keeperAt + 0x10).Bytes(0x00);                  // cmp byte [keeper's role], 0
+					code.JumpNear(0x85, next);                                              // jne .next
+					code.Bytes([0x0F, 0xBF, 0x05], keeperAt + 0x14);                        // movsx eax, word [his attacking direction]
+					code.Bytes([0x69, 0xC0], KeeperX);                                      // imul eax, eax, keeper x
+					code.Bytes(0x50, 0xDB, 0x04, 0x24);                                     // push eax ; fild dword [esp]
+					code.Bytes([0xD9, 0x1D], keeperAt + 0xE0).Bytes(0x58);                  // fstp dword [keeper x] ; pop eax
+					code.Bytes([0xC7, 0x05], keeperAt + 0xE8).Bytes(BitConverter.GetBytes(0));   // mov dword [keeper z], 0
+					code.Mark(next);
+				}
+			if (defence)
+			{
+				code.Bytes(0x80, 0x7E, 0x16, 0x07);                                         // cmp byte [esi+0x16], 7   (placing himself)
+				code.JumpNear(0x85, "doneD");                                               // jne .doneD
+				code.Bytes(0x0F, 0xB6, 0x5E, 0x12);                                         // movzx ebx, byte [esi+0x12]   (his team)
+				code.Bytes([0x80, 0xBB], sites.Defending).Bytes(0x00);                      // cmp byte [ebx+defends], 0
+				code.JumpNear(0x84, "doneD");                                               // je .doneD   (his team attacks)
+				code.Bytes(0x80, 0x7E, 0x10, 0x00);                                         // cmp byte [esi+0x10], 0   (the keeper)
+				code.JumpNear(0x84, "doneD");                                               // je .doneD
+				InBox(code, Esi, "pnb");
+				code.JumpTo("doneD");                                                       // already in the box
+				code.Mark("pnb");
+				Height(code, Esi, sites.Stats);
+				code.Bytes(0x89, 0x44, 0x24, 0x08);                                         // mov [esp+8], eax   (his height)
+				code.Bytes(0x31, 0xC9);                                                     // xor ecx, ecx   (team-mates in the box)
+				code.Bytes([0xC7, 0x44, 0x24, 0x0C], 0);                                    // mov dword [esp+0xC], 0   (taller ones outside)
+				code.Bytes(0x31, 0xFF);                                                     // xor edi, edi
+				code.Mark("loop");
+				code.Bytes(0x89, 0xF8);                                                     // mov eax, edi
+				code.Bytes([0x69, 0xC0], 0x240);                                            // imul eax, eax, 0x240
+				code.Bytes([0x8D, 0xA8], players);                                          // lea ebp, [eax + first player]
+				code.Bytes(0x39, 0xF5);                                                     // cmp ebp, esi
+				code.JumpNear(0x84, "next");                                                // je .next   (himself)
+				code.Bytes(0x38, 0x5D, 0x12);                                               // cmp [ebp+0x12], bl
+				code.JumpNear(0x85, "next");                                                // jne .next   (the other team)
+				code.Bytes(0x80, 0x7D, 0x10, 0x00);                                         // cmp byte [ebp+0x10], 0
+				code.JumpNear(0x84, "next");                                                // je .next   (the keeper)
+				InBox(code, Ebp, "qnb");
+				code.Bytes(0x41);                                                           // inc ecx
+				code.JumpTo("next");
+				code.Mark("qnb");
+				Height(code, Ebp, sites.Stats);
+				code.Bytes(0x3B, 0x44, 0x24, 0x08);                                         // cmp eax, [esp+8]
+				code.JumpNear(0x82, "next");                                                // jb .next   (shorter)
+				code.JumpNear(0x87, "taller");                                              // ja .taller
+				code.Bytes(0x39, 0xF5);                                                     // cmp ebp, esi   (the same height: the lower address counts as taller)
+				code.JumpNear(0x83, "next");                                                // jae .next
+				code.Mark("taller");
+				code.Bytes(0xFF, 0x44, 0x24, 0x0C);                                         // inc dword [esp+0xC]
+				code.Mark("next");
+				code.Bytes(0x47);                                                           // inc edi
+				code.Bytes(0x83, 0xFF, 0x16);                                               // cmp edi, 22
+				code.JumpNear(0x8C, "loop");                                                // jl .loop
+				code.Bytes([0xB8], options.CornerBoxPlayers);                               // mov eax, players wanted
+				code.Bytes([0x80, 0x3D], sites.Half).Bytes(0x01);                           // cmp byte [half], 1
+				code.JumpNear(0x82, "noLead");                                              // jb .noLead
+				code.Bytes([0x81, 0x3D], sites.Timer).Bytes(BitConverter.GetBytes(LateTimer));   // cmp dword [timer], late
+				code.JumpNear(0x82, "noLead");                                              // jb .noLead
+				code.Bytes([0x0F, 0xBF, 0x14, 0x5D], sites.Score);                          // movsx edx, word [ebx*2 + goals]   (his goals)
+				code.Bytes(0x89, 0xDF);                                                     // mov edi, ebx
+				code.Bytes(0x83, 0xF7, 0x01);                                               // xor edi, 1
+				code.Bytes([0x0F, 0xBF, 0x3C, 0x7D], sites.Score);                          // movsx edi, word [edi*2 + goals]   (the other goals)
+				code.Bytes(0x39, 0xFA);                                                     // cmp edx, edi
+				code.JumpNear(0x8E, "noLead");                                              // jle .noLead   (not leading)
+				code.Bytes(0x40);                                                           // inc eax   (a team that leads late keeps one more back)
+				code.Mark("noLead");
+				code.Bytes(0x03, 0x4C, 0x24, 0x0C);                                         // add ecx, [esp+0xC]
+				code.Bytes(0x39, 0xC1);                                                     // cmp ecx, eax
+				code.JumpNear(0x8D, "doneD");                                               // jge .doneD   (enough in the box)
+				code.Bytes(0x0F, 0xBF, 0x46, 0x14);                                         // movsx eax, word [esi+0x14]   (his attacking direction)
+				code.Bytes([0x69, 0xC0], -PlaceX);                                          // imul eax, eax, -place x
+				code.Bytes(0x50, 0xDB, 0x04, 0x24);                                         // push eax ; fild dword [esp]
+				code.Bytes(0xD9, 0x96, 0xE0, 0x00, 0x00, 0x00);                             // fst dword [esi+0xE0]   (his position)
+				code.Bytes(0xD9, 0x5E, 0x6C, 0x58);                                         // fstp dword [esi+0x6C] ; pop eax   (and his target)
+				code.Bytes(0x8B, 0x96, 0xE8, 0x00, 0x00, 0x00);                             // mov edx, [esi+0xE8]   (his z, as float bits: the sign says his side)
+				code.Bytes([0xB8], PlaceZ);                                                 // mov eax, place z
+				code.Bytes(0x85, 0xD2);                                                     // test edx, edx
+				code.Jump(0x79, "side");                                                    // jns .side
+				code.Bytes(0xF7, 0xD8);                                                     // neg eax
+				code.Mark("side");
+				code.Bytes(0x50, 0xDB, 0x04, 0x24);                                         // push eax ; fild dword [esp]
+				code.Bytes(0xD9, 0x96, 0xE8, 0x00, 0x00, 0x00);                             // fst dword [esi+0xE8]
+				code.Bytes(0xD9, 0x5E, 0x70, 0x58);                                         // fstp dword [esi+0x70] ; pop eax
+				code.Mark("doneD");
+			}
+			code.Bytes(0x83, 0xC4, 0x10);                                                   // add esp, 16
+			code.Mark("done0");
+			code.Bytes(0x61);                                                               // popad
+			if (previous is int next2)
+				code.JumpTo(next2);                                                         // jmp the box rush's cave (it replays the start)
+			else
+			{
+				code.Bytes(0x83, 0xEC, 0x0C, 0x53, 0x55);                                   // the start, replayed: sub esp, 12 ; push ebx ; push ebp
+				code.JumpTo(sites.FrameEntry + 5);                                          // jmp back
+			}
+			return code.Build();
+		}
+
+		int at = cave(Build(0).Length);
+		plan.Add((at, Build(at)));
+		plan.Add((sites.FrameEntry, CodeBuilder.JumpPatch(sites.FrameEntry, at, 5)));
+	}
+
+	/// <summary>Jumps to <paramref name="notInBox"/> when the player in <paramref name="reg"/> (esi or ebp) is not in the box he defends (x towards his attack below -9216, |z| below 5161); falls through when he is.</summary>
+	private static void InBox(CodeBuilder code, int reg, string notInBox)
+	{
+		code.Bytes(0xD9, (byte)(0x80 | reg)).Bytes(BitConverter.GetBytes(0xE0));            // fld dword [reg+0xE0]   (x)
+		code.Bytes(0xDE, (byte)(0x48 | reg), 0x14);                                         // fimul word [reg+0x14]   (his attacking direction: own half negative)
+		code.Bytes(0xDB, 0x1C, 0x24);                                                       // fistp dword [esp]
+		code.Bytes([0x81, 0x3C, 0x24], BoxEdge);                                            // cmp dword [esp], box edge
+		code.JumpNear(0x8D, notInBox);                                                      // jge .notInBox
+		code.Bytes(0xD9, (byte)(0x80 | reg)).Bytes(BitConverter.GetBytes(0xE8));            // fld dword [reg+0xE8]   (z)
+		code.Bytes(0xDB, 0x5C, 0x24, 0x04);                                                 // fistp dword [esp+4]
+		code.Bytes(0x8B, 0x44, 0x24, 0x04);                                                 // mov eax, [esp+4]
+		code.Bytes(0x99, 0x31, 0xD0, 0x29, 0xD0);                                           // cdq ; xor eax, edx ; sub eax, edx   (|z|)
+		code.Bytes([0x3D], BoxHalfWidth);                                                   // cmp eax, half the box width
+		code.JumpNear(0x83, notInBox);                                                      // jae .notInBox   (also a z that is not a number)
+	}
+
+	/// <summary>Leaves in eax the height byte (cm = 148 + byte / 4) of the squad record of the player in <paramref name="reg"/>: stats + (team x 32 + slot) x 0x348 + 0x24.</summary>
+	private static void Height(CodeBuilder code, int reg, int stats)
+	{
+		code.Bytes(0x0F, 0xB6, (byte)(0x40 | reg), 0x12);                                   // movzx eax, byte [reg+0x12]   (team)
+		code.Bytes(0xC1, 0xE0, 0x05);                                                       // shl eax, 5
+		code.Bytes(0x0F, 0xB6, (byte)(0x40 | (2 << 3) | reg), 0x11);                        // movzx edx, byte [reg+0x11]   (slot)
+		code.Bytes(0x01, 0xD0);                                                             // add eax, edx
+		code.Bytes([0x69, 0xC0], 0x348);                                                    // imul eax, eax, 0x348
+		code.Bytes([0x0F, 0xB6, 0x80], stats + 0x24);                                       // movzx eax, byte [eax + stats + 0x24]
+	}
+}

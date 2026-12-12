@@ -69,6 +69,9 @@ namespace PES6Patcher.Core;
 /// <param name="HeaderRiseTeams">Gentler headers: 0 = every player, 1 = the humans only, 2 = the computer only.</param>
 /// <param name="PressSpeed">Pressing speed: a human player who presses with the pressing button alone runs at most at <paramref name="PressSpeedPercent"/> of the sprint speed.</param>
 /// <param name="PressSpeedPercent">Pressing speed: the top speed, in % of the sprint (<see cref="PatchOptions.MinPressSpeed"/> to <see cref="PatchOptions.MaxPressSpeed"/>).</param>
+/// <param name="CornerBox">Corners: on a corner the tallest players of the defending team who are outside the box are put in it, until <paramref name="CornerBoxPlayers"/> outfield players are there (one more for a team that leads in the last minutes). The game itself puts 5 to 7 there.</param>
+/// <param name="CornerBoxPlayers">The outfield players of the defending team wanted in the box on a corner, 5 to 10.</param>
+/// <param name="CornerKeeper">Corners: the keeper of the team that attacks the corner goes up to the opponents' penalty spot when his team is behind from the 85th minute.</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -202,7 +205,10 @@ public sealed record InstallSettings(
     int HeaderRise = 0,
     int HeaderRiseTeams = 0,
     bool PressSpeed = false,
-    int PressSpeedPercent = PatchOptions.DefaultPressSpeed
+    int PressSpeedPercent = PatchOptions.DefaultPressSpeed,
+    bool CornerBox = false,
+    int CornerBoxPlayers = PatchOptions.DefaultCornerBoxPlayers,
+    bool CornerKeeper = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -275,6 +281,8 @@ public static class Installer
         bool cramps = breath && settings.Cramps;
         int headerRise = settings.Gameplay ? settings.HeaderRise : 0;
         int pressSpeed = settings.Gameplay && settings.PressSpeed ? settings.PressSpeedPercent : 0;
+        bool cornerBox = settings.Gameplay && settings.CornerBox;
+        bool cornerKeeper = settings.Gameplay && settings.CornerKeeper;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -333,6 +341,8 @@ public static class Installer
             || pressingStrategy
             || keeperExit > 0
             || breath
+            || cornerBox
+            || cornerKeeper
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -433,7 +443,10 @@ public static class Installer
                         settings.CrampWarning,
                         headerRise,
                         settings.HeaderRiseTeams,
-                        pressSpeed
+                        pressSpeed,
+                        cornerBox,
+                        settings.CornerBoxPlayers,
+                        cornerKeeper
                     )
                 )
                 : original;
@@ -553,6 +566,10 @@ public static class Installer
             log(Loc.T("Log.Breath", settings.BreathDrain, settings.BreathResume));
         if (cramps)
             log(Loc.T("Log.Cramps", settings.CrampChance, settings.CrampEnergy, settings.CrampWarning));
+        if (cornerBox)
+            log(Loc.T("Log.CornerBox", settings.CornerBoxPlayers));
+        if (cornerKeeper)
+            log(Loc.T("Log.CornerKeeper"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)
