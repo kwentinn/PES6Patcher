@@ -1158,10 +1158,10 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
     <value>counter attack long ball</value>
   </data>
   <data name="Info.CounterLongBall" xml:space="preserve">
-    <value>In the game, the computer plays almost everything in short ground passes (in CPU matches about 40 ground passes and fewer than 3 lofted passes per minute on the ball), even with the Counter Attack strategy on, which only holds its forwards against the defenders' line. With this option, when a computer team has Counter Attack on, its ball carrier in his own half turns one ground pass in two into a lofted pass: long balls towards the forwards, won or lost. The receiver is still the game's choice. Your own players are not affected. Measured in CPU matches: England, with Counter Attack on, went from 2.6 to 13.4 lofted passes per minute on the ball, and from 7 % to 19 % of passes over 25 m.</value>
+    <value>In the game, the computer plays almost everything in short ground passes (in CPU matches about 40 ground passes and fewer than 3 lofted passes per minute on the ball), even with the Counter Attack strategy on, which only holds its forwards against the defenders' line. With this option, when a computer team has Counter Attack on, its ball carrier in his own half plays a lofted pass instead of a ground pass when the team-mate the game picked is ahead of him and more than 25 m away: long balls towards the forwards, won or lost. Short passes, sideways passes and back passes stay on the ground. The receiver is still the game's choice. Your own players are not affected. Measured in CPU matches: England, with Counter Attack on, went from 10 % to 33 % of lofted passes from its own half, with a median length of 31 m.</value>
   </data>
   <data name="Log.CounterLongBall" xml:space="preserve">
-    <value>Counter Attack long ball: a computer team with Counter Attack on plays one ground pass in two from its own half as a lofted pass.</value>
+    <value>Counter Attack long ball: a computer team with Counter Attack on plays its passes from its own half to a team-mate ahead and more than 25 m away as lofted passes.</value>
   </data>
   <data name="Hook.BallHit" xml:space="preserve">
     <value>ball in the face</value>

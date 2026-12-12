@@ -49,7 +49,7 @@ namespace PES6Patcher.Core;
 /// <param name="StrideTurns">Sharper turns with the ball: the carrier turns 70 to 112 degrees as quickly as the smaller turns.</param>
 /// <param name="StickSkills">With BallPush: step-overs (from the front of the player to a side) and roulettes (a full turn) on the right stick; a flick to the front pushes the ball on release.</param>
 /// <param name="BodyBalance">Wider Body Balance gaps: the game's balance checks get clamp(3 x balance - 175, 0, 100) instead of 2 x (balance - 50).</param>
-/// <param name="CounterLongBall">Counter-attack long ball: a computer team with the Counter attack strategy on plays one ground pass in two out of its own half as a long ball.</param>
+/// <param name="CounterLongBall">Counter-attack long ball: a computer team with the Counter attack strategy on plays its passes from its own half to a team-mate ahead and more than 25 m away as lofted passes (#115).</param>
 /// <param name="BallHit">Ball in the face or in the groin: a player hit by a powerful ball falls; in the groin he stays on the ground, lightly injured, for about 8 s while play goes on.</param>
 /// <param name="Handball">Handball: an elbow or wrist touch of the ball is a foul anywhere (the keeper only outside his box), a penalty in the player's own box, with no direct card.</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>

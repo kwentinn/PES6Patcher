@@ -1158,10 +1158,10 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>jeu long en contre-attaque</value>
   </data>
   <data name="Info.CounterLongBall" xml:space="preserve">
-    <value>Dans le jeu, l'ordinateur joue presque tout en passes courtes au sol (en matchs ordinateur contre ordinateur, environ 40 passes au sol et moins de 3 passes hautes par minute de possession), même avec la stratégie Contre-attaque, qui ne fait que maintenir ses attaquants contre la ligne des défenseurs. Avec cette option, quand une équipe de l'ordinateur a la Contre-attaque activée, son porteur dans son propre camp transforme une passe au sol sur deux en passe haute : des ballons longs vers les attaquants, gagnés ou perdus. Le receveur reste celui que choisit le jeu. Vos joueurs ne sont pas concernés. Mesuré en matchs ordinateur contre ordinateur : l'Angleterre, avec la Contre-attaque, passe de 2,6 à 13,4 passes hautes par minute de possession, et de 7 % à 19 % de passes de plus de 25 m.</value>
+    <value>Dans le jeu, l'ordinateur joue presque tout en passes courtes au sol (en matchs ordinateur contre ordinateur, environ 40 passes au sol et moins de 3 passes hautes par minute de possession), même avec la stratégie Contre-attaque, qui ne fait que maintenir ses attaquants contre la ligne des défenseurs. Avec cette option, quand une équipe de l'ordinateur a la Contre-attaque activée, son porteur dans son propre camp joue une passe haute au lieu d'une passe au sol quand le coéquipier choisi par le jeu est devant lui et à plus de 25 m : des ballons longs vers les attaquants, gagnés ou perdus. Les passes courtes, latérales et en retrait restent au sol. Le receveur reste celui que choisit le jeu. Vos joueurs ne sont pas concernés. Mesuré en matchs ordinateur contre ordinateur : l'Angleterre, avec la Contre-attaque, passe de 10 % à 33 % de passes hautes depuis son camp, d'une longueur médiane de 31 m.</value>
   </data>
   <data name="Log.CounterLongBall" xml:space="preserve">
-    <value>Contre-attaque en jeu long : une équipe de l'ordinateur qui a la Contre-attaque activée joue en passe haute une passe au sol sur deux depuis son camp.</value>
+    <value>Contre-attaque en jeu long : une équipe de l'ordinateur qui a la Contre-attaque activée joue en passe haute ses passes depuis son camp vers un coéquipier devant et à plus de 25 m.</value>
   </data>
   <data name="Hook.BallHit" xml:space="preserve">
     <value>ballon au visage</value>
