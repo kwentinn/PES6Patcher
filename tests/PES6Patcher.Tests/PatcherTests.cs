@@ -2561,7 +2561,7 @@ const string trotCode =
         var mcode = with.Bytes.AsSpan(with.Offset(marking), 56).ToArray();
         Assert.Equal(Hex("FF 74 24 08 FF 74 24 08 E8"), mcode[..9]);
         Assert.Equal(0x60A7C0, with.Rel32Target(marking + 8));
-        Assert.Equal(Hex("83 C4 08 8B 44 24 04 0F B6 48 10 83 F9 09 77 12 D9 05 C0 DC BC 03 D8 0D"), mcode[13..37]);
+        Assert.Equal(Hex("83 C4 08 8B 44 24 04 0F B6 48 10 83 F9 07 77 12 D9 05 C0 DC BC 03 D8 0D"), mcode[13..37]);
         Assert.Equal(marking + 52, BitConverter.ToInt32(mcode, 37));
         Assert.Equal(Hex("D9 1D C0 DC BC 03 C3 CC CC CC CC 33 33 33 3F"), mcode[41..]);   // 70 % = 0.7f
 

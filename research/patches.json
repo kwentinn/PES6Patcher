@@ -2659,4 +2659,10 @@
       { "address": "0x4D9B23", "original": "8B 74 24 10 8B AE B0 00 00 00", "patched": "E9 D8 D2 03 05 90 90 90 90 90" }
     ]
   }
+  ,"marking-fullbacks-out": {
+    "about": "#117 (2026-12-12): the marking factor (0.7 on the target z, 0x60D005 call cave in the installed exe at 0x40AFF0) applied to the roles up to 9, so a fullback marking a winger stood 30 percent too far inside. B = the cave tests `cmp ecx, 7`: the fullbacks (roles 8 and 9) keep the marked winger's z, the central defenders keep 0.7. A = installed exe (roles up to 9). Specific to the installed exe (cave 0x40AFF0, cmp immediate at 0x40B00A).",
+    "bytes": [
+      { "address": "0x40B00A", "original": "09", "patched": "07" }
+    ]
+  }
 }

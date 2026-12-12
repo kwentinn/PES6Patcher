@@ -1,7 +1,7 @@
 namespace PES6Patcher.Core.Patching;
 
 /// <summary>
-/// Tighter defence: the fullbacks stand closer to the pitch's axis when their team defends, and so do the defenders (fullbacks included) who mark.
+/// Tighter defence: the fullbacks stand closer to the pitch's axis when their team defends, and so do the central defenders who mark.
 /// </summary>
 /// <remarks>
 /// Measured in CPU matches, the four deepest outfield players of a team span 36 to 37.5 m of the pitch's width, against 30.7 m in the real
@@ -9,7 +9,7 @@ namespace PES6Patcher.Core.Patching;
 /// defending; the fullbacks 17 to 25 m: the line's width is mostly the two fullbacks apart. Two small caves multiply the target's z (the base
 /// target 0x3BCDCC0, 0 on the axis): one on the call of the role adjustment in the defending base target (roles 8 and 9, chained after the cave
 /// of <see cref="CentralWidth"/> when it is there), one on the call that copies the marked opponent's z into the target in the marking mode
-/// (roles up to 9). 85 % for the fullbacks and 70 % for the marking resulted together in -3.4 m (37.0 to 33.6 m) and no more sliding in CPU
+/// (roles up to 7, the central defenders: a fullback marking a winger would stand 7 m inside him, #117). 85 % for the fullbacks and 70 % for the marking resulted together in -3.4 m (37.0 to 33.6 m) and no more sliding in CPU
 /// matches, and "much better" for the user in a match, 2026-11-29 (research/patches.json: defence-narrow).
 /// </remarks>
 internal static class DefenceWidth
@@ -72,8 +72,8 @@ internal static class DefenceWidth
 				code.Bytes(0x83, 0xC4, 0x08);                                                   // add esp, 8
 				code.Bytes(0x8B, 0x44, 0x24, 0x04);                                             // mov eax, [esp+4]   (the caller's player)
 				code.Bytes(0x0F, 0xB6, 0x48, Role);                                             // movzx ecx, byte [eax+0x10]   (role)
-				code.Bytes(0x83, 0xF9, 0x09);                                                   // cmp ecx, 9
-				code.Jump(0x77, "done");                                                        // ja .done   (not a defender)
+				code.Bytes(0x83, 0xF9, 0x07);                                                   // cmp ecx, 7
+				code.Jump(0x77, "done");                                                        // ja .done   (not a central defender: the fullbacks, 8 and 9, go out to their winger)
 				code.Bytes([0xD9, 0x05], width.TargetZ);                                        // fld [target z]
 				code.AddressOf([0xD8, 0x0D], "factor");                                         // fmul [factor]
 				code.Bytes([0xD9, 0x1D], width.TargetZ);                                        // fstp [target z]
