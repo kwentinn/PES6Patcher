@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, CornerBox: true, CornerKeeper: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -391,6 +391,51 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0x5B7BC0, both.Rel32Target(both.Rel32Target(0x5A6376)));
         Assert.Equal(0xE9, both.Read(0x5A6399, 1)[0]);
         Assert.Equal(0xE9, both.Read(0x5A632C, 1)[0]);
+    }
+
+    [Fact]
+    public void Corner_box_hooks_the_state_7_start_and_chains_the_box_rush()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).CornerBox);
+        var sites = ExeLocator.LocateCornerBox(original)!;
+        Assert.Equal((0x54F8A0, 0x3BE0AA4, 0x3BE09E7, 0x3BDC980, 0x3BCF5A8, 0x3A873A0, 0x3A87258, 0x3BE148C), (sites.FrameEntry, sites.RestartState, sites.Defending, sites.Players, sites.Stats, sites.Score, sites.Timer, sites.Half));
+
+        // alone: the start of the state-7 routine (sub esp,12 ; push ebx ; push ebp) goes to the cave, which replays it and jumps back
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true, CornerBox: true, CornerKeeper: true);
+        var image = new PeImage(ExePatcher.Build(original, options));
+        Assert.Equal(0xE9, image.Read(0x54F8A0, 1)[0]);
+        int cave = image.Rel32Target(0x54F8A0);
+        byte[] tail = [0x61, 0x83, 0xEC, 0x0C, 0x53, 0x55, 0xE9];
+        var bytes = image.Read(cave, 800);
+        int popad = bytes.AsSpan().IndexOf(tail);
+        Assert.True(popad > 200 && popad < 800);
+        Assert.Equal([0x60, 0x8B, 0x74, 0x24, 0x24, 0x80, 0x3D], image.Read(cave, 7));   // pushad ; mov esi,[esp+0x24] ; cmp byte [restart],3
+        Assert.Equal(0x54F8A5, image.Rel32Target(cave + popad + 6));
+        var body = image.Read(cave, popad);
+        Assert.True(body.AsSpan().IndexOf(BitConverter.GetBytes(8040)) > 0);                 // the last minutes
+
+        // the number of players wanted is an immediate; the keeper part goes with its option
+        var nine = ExePatcher.Build(original, options with { CornerBoxPlayers = 9 });
+        var nineBody = new PeImage(nine).Read(new PeImage(nine).Rel32Target(0x54F8A0), popad);
+        Assert.Equal(1, Enumerable.Range(0, body.Length).Count(i => body[i] != nineBody[i]));
+        var defenceOnly = new PeImage(ExePatcher.Build(original, options with { CornerKeeper = false }));
+        Assert.True(defenceOnly.Read(defenceOnly.Rel32Target(0x54F8A0), 800).AsSpan().IndexOf(tail) < popad);
+        var keeperOnly = new PeImage(ExePatcher.Build(original, options with { CornerBox = false }));
+        Assert.True(keeperOnly.Read(keeperOnly.Rel32Target(0x54F8A0), 800).AsSpan().IndexOf(tail) < popad);
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CornerBoxPlayers = PatchOptions.MinCornerBoxPlayers - 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CornerBoxPlayers = PatchOptions.MaxCornerBoxPlayers + 1 }));
+
+        // with the box rush, which hooks the same start: the corner cave runs first, then goes on to the box rush's cave (which replays the start)
+        var rush = new PeImage(ExePatcher.Build(original, options with { BoxRush = true }));
+        var rushAlone = new PeImage(ExePatcher.Build(original, options with { CornerBox = false, CornerKeeper = false, BoxRush = true }));
+        int rushCave = rushAlone.Rel32Target(0x54F8A0);
+        int corner = rush.Rel32Target(0x54F8A0);
+        Assert.NotEqual(rushCave, corner);
+        Assert.Equal(0x61, rush.Read(corner + popad, 1)[0]);
+        Assert.Equal((0xE9, rushCave), (rush.Read(corner + popad + 1, 1)[0], rush.Rel32Target(corner + popad + 1)));
     }
 
     [Fact]

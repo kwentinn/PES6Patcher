@@ -313,6 +313,17 @@ internal sealed record GroundPassLiftSites(int Call, int Direction, int Back);
 /// <param name="FrameEntry">The start of the state-7 routine (a player placing himself, called every frame), whose first five bytes are sub esp,12 ; push ebx ; push ebp.</param>
 internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHasBall, int Ball, int OffsideLine, int AttackLevel, int FrameEntry);
 
+/// <summary>The corner box: where the every-frame routine of a player placing himself starts, and the match data the cave reads.</summary>
+/// <param name="FrameEntry">The start of the state-7 routine (see <see cref="BoxRushSites"/>).</param>
+/// <param name="RestartState">The restart state byte (3 during a corner, see <see cref="OffBallPaceSites"/>).</param>
+/// <param name="Defending">The byte per team that is not 0 while the other team has the ball (the team defends), see <see cref="BoxRushSites.OtherSideHasBall"/>.</param>
+/// <param name="Players">The player array (0x240 bytes each, id 1 at +0x240; see <see cref="SpreadSites"/>).</param>
+/// <param name="Stats">The squads' stats records (0x348 bytes each, by team x 32 + slot; the height is the byte at +0x24).</param>
+/// <param name="Score">The goals, an int16 per team (the first team, then the second).</param>
+/// <param name="Timer">The match timer (int32, 201 a minute of the clock, counted from the start of each half).</param>
+/// <param name="Half">The half, a byte (0 the first, 1 the second).</param>
+internal sealed record CornerBoxSites(int FrameEntry, int RestartState, int Defending, int Players, int Stats, int Score, int Timer, int Half);
+
 /// <summary>The stride turns: the frame-10 gate of the carrier's dribbling stride and the turn threshold of its fallback path.</summary>
 /// <param name="Gate">The gate start (fld dword [edx+0x38] ; fcomp [10.0], 5 bytes replaced): the anim's frame against 10.</param>
 /// <param name="Ten">The float 10.0 the gate compares the frame with.</param>
@@ -1063,6 +1074,35 @@ internal sealed class ExeLocator
 
 	/// <summary>The start of the state-7 routine (0x54F8A0 in the reference build): sub esp,12 ; push ebx ; push ebp ; push esi ; mov esi,[esp+0x1C] ; push edi ; push esi ; xor edi,edi ; mov byte [esi+0x66],2 ; call ; add esp,4 ; test al,al ; jne +11 ; push 1 ; push esi ; call ; add esp,8 ; fld dword [esi+0x70].</summary>
 	private const string BoxRushFrameEntry = "83 EC 0C 53 55 56 8B 74 24 1C 57 56 33 FF C6 46 66 02 E8 ?? ?? ?? ?? 83 C4 04 84 C0 75 0B 6A 01 56 E8 ?? ?? ?? ?? 83 C4 08 D9 46 70";
+
+	/// <summary>push ecx ; push goals ; push [second object] ; push [third object]: the call that registers the match objects, whose first pushed address is the score (0x3A873A0 in the reference build).</summary>
+	private const string CornerBoxScore = "8B 4C 24 1C 51 68 ?? ?? ?? ?? 68 ??";
+
+	/// <summary>mov al,[half] ; mov dl,0Bh (the half byte read next to the restart code, 0x4C959C in the reference build).</summary>
+	private const string CornerBoxHalf = "44 24 0C 84 C0 A0 ?? ?? ?? ?? B2 0B";
+
+	/// <summary>The match timer is 0x148 below the score in the same block of objects (0x3A87258 and 0x3A873A0 in the reference build): no code names its address.</summary>
+	private const int CornerBoxTimerBelowScore = 0x148;
+
+	/// <summary>The sites of the corner box. Null when one of them is not found exactly once, or when the score, the timer or the half is not in a data section.</summary>
+	public static CornerBoxSites? LocateCornerBox(byte[] exe)
+	{
+		var rush = LocateBoxRush(exe);
+		var spread = LocateSpread(exe);
+		var stats = LocatePassStats(exe);
+		if (rush == null || spread == null || stats == null) return null;
+		var image = new PeImage(exe);
+		var scores = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CornerBoxScore).FindAll(image, s)).ToList();
+		if (scores.Count != 1) return null;
+		int score = image.ReadInt32(scores[0] + 6);
+		int timer = score - CornerBoxTimerBelowScore;
+		var halves = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CornerBoxHalf).FindAll(image, s)).ToList();
+		if (halves.Count != 1) return null;
+		int half = image.ReadInt32(halves[0] + 6);
+		if (!image.Sections.Any(s => !s.IsCode && score >= s.Va && (long)score + 4 <= (long)s.Va + s.VirtualSize && timer >= s.Va)) return null;
+		if (!image.Sections.Any(s => !s.IsCode && half >= s.Va && (long)half + 1 <= (long)s.Va + s.VirtualSize)) return null;
+		return new CornerBoxSites(rush.FrameEntry, rush.RestartState, rush.OtherSideHasBall, spread.Players, stats.Stats, score, timer, half);
+	}
 
 	/// <summary>The sites of the box rush. Null when one of them is not found exactly once, or when the offside line or the strategy is not in a data section.</summary>
 	public static BoxRushSites? LocateBoxRush(byte[] exe)

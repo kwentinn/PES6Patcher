@@ -1187,4 +1187,28 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Hook.Handball" xml:space="preserve">
     <value>contrôle de la main après une touche du ballon</value>
   </data>
+  <data name="Hook.CornerBox" xml:space="preserve">
+    <value>corners : plus de défenseurs dans la surface et gardien qui monte</value>
+  </data>
+  <data name="Gameplay.CornerBox" xml:space="preserve">
+    <value>Corners : les défenseurs les plus grands vont dans la surface</value>
+  </data>
+  <data name="Gameplay.CornerBoxPlayers" xml:space="preserve">
+    <value>joueurs de champ de l'équipe qui défend voulus dans la surface</value>
+  </data>
+  <data name="Gameplay.CornerKeeper" xml:space="preserve">
+    <value>Corners : le gardien d'une équipe menée monte en fin de match</value>
+  </data>
+  <data name="Log.CornerBox" xml:space="preserve">
+    <value>Corners : les joueurs les plus grands de l'équipe qui défend et qui sont hors de la surface y vont, jusqu'à {0} joueurs de champ (un de plus pour une équipe qui mène à partir de la 85e minute).</value>
+  </data>
+  <data name="Log.CornerKeeper" xml:space="preserve">
+    <value>Corners : à partir de la 85e minute, le gardien d'une équipe menée monte vers le point de penalty adverse quand son équipe tire un corner.</value>
+  </data>
+  <data name="Info.CornerBox" xml:space="preserve">
+    <value>Sur un corner, le jeu place 5 à 7 joueurs de champ de l'équipe qui défend dans la surface (mesuré en matches ordinateur contre ordinateur), les autres restent au milieu du terrain. Avec cette option, les joueurs les plus grands qui sont encore dehors (la taille est dans la fiche du joueur) y vont aussi, jusqu'au nombre choisi (7 par défaut : dans nos essais, 6,75 joueurs dans la surface contre 4,25 sans). Une équipe qui mène à partir de la 85e minute garde un joueur de plus dans sa surface. Les joueurs apparaissent dans la surface au moment où le jeu place ses propres défenseurs, 2,5 s après le début du corner.</value>
+  </data>
+  <data name="Info.CornerKeeper" xml:space="preserve">
+    <value>En fin de match, une équipe menée qui tire un corner envoie son gardien devant (à partir de la 85e minute de l'horloge, en seconde mi-temps seulement) : il reste près du point de penalty adverse pendant le corner, puis le jeu le ramène à son but. Le jeu avance déjà le gardien d'environ 26 m sur chaque corner : ici il va à l'autre bout. À combiner avec l'option de défense des corners : une équipe qui mène en fin de match a alors un défenseur de plus dans sa surface.</value>
+  </data>
 </root>

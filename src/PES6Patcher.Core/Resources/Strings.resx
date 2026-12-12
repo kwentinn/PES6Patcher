@@ -1187,4 +1187,28 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Hook.Handball" xml:space="preserve">
     <value>handball check after a touch of the ball</value>
   </data>
+  <data name="Hook.CornerBox" xml:space="preserve">
+    <value>corners: more defenders in the box and the keeper going up</value>
+  </data>
+  <data name="Gameplay.CornerBox" xml:space="preserve">
+    <value>Corners: the tallest defenders go into the box</value>
+  </data>
+  <data name="Gameplay.CornerBoxPlayers" xml:space="preserve">
+    <value>outfield players of the defending team wanted in the box</value>
+  </data>
+  <data name="Gameplay.CornerKeeper" xml:space="preserve">
+    <value>Corners: the keeper of a team that is behind goes up late in the match</value>
+  </data>
+  <data name="Log.CornerBox" xml:space="preserve">
+    <value>Corners: the tallest players of the defending team who are outside the box go into it, until {0} outfield players are there (one more for a team that leads from the 85th minute).</value>
+  </data>
+  <data name="Log.CornerKeeper" xml:space="preserve">
+    <value>Corners: from the 85th minute the keeper of a team that is behind goes up to the opponents' penalty spot when his team takes a corner.</value>
+  </data>
+  <data name="Info.CornerBox" xml:space="preserve">
+    <value>On a corner the game puts 5 to 7 outfield players of the defending team in the box (measured in CPU matches), the others stay in the middle of the pitch. With this option, the tallest players who are still outside it (the height is on the player's record) go in too, until the number you set is there (7 by default: in our CPU tests 6.75 players were in the box against 4.25 without). A team that leads from the 85th minute keeps one more player in its box. The players appear in the box at the moment the game places its own defenders, 2.5 s after the corner starts.</value>
+  </data>
+  <data name="Info.CornerKeeper" xml:space="preserve">
+    <value>Late in the match, a team that is behind and takes a corner sends its keeper up (from the 85th minute of the clock, in the second half only): he stands near the opponents' penalty spot while the corner is taken, then the game takes him back to his goal. The game already moves the keeper about 26 m out on every corner: this takes him to the other end. Use it with the corner defence option: a team that leads late then has one more defender in its box.</value>
+  </data>
 </root>
