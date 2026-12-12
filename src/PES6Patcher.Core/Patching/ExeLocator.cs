@@ -336,10 +336,10 @@ internal sealed record BodyBalanceSites(int Function, int Balance, int[] Calls, 
 /// mov ebp,[esi+0xB0]. The hook takes the two moves (10 bytes at <c>Entry + 3</c>).</param>
 /// <param name="Carrier">The byte of the ball carrier's id (read by the same function: mov al,[carrier] ; cmp [esi],al).</param>
 /// <param name="Ball">The pointer to the ball (read by the same function: movsx eax,word [esi+0x14] ; mov ecx,[ball]); its x is at +0x10.</param>
-/// <param name="Random">The game's random_below(n) (cdecl, 0 to n - 1), called by the computer's strategy choice (push 5 ; call).</param>
 /// <param name="ActiveStrategies">The 4 bytes per team of the active strategies (the id of each slot turned on, 0 otherwise; 8 is Counter attack),
 /// read by the computer's strategy choice.</param>
-internal sealed record CounterLongBallSites(int Entry, int Carrier, int Ball, int Random, int ActiveStrategies);
+/// <param name="Players">The player array (0x240 bytes each; see <see cref="SpreadSites"/>), where the cave reads the receiver's position.</param>
+internal sealed record CounterLongBallSites(int Entry, int Carrier, int Ball, int ActiveStrategies, int Players);
 
 /// <summary>Ball in the face or in the groin: the game's "hit by the ball" reaction, and what the cave calls and writes.</summary>
 /// <param name="Hook">The reaction's speed test in ball_touch_player (0x476869 in the reference build): cmp dword [esi+0x1C],0xC00 ; jle, 7 bytes.</param>
@@ -1178,31 +1178,27 @@ internal sealed class ExeLocator
 	/// <summary>The ball read of buttons_to_action, at <c>Entry + 0xFF</c>: movsx eax,word [esi+0x14] ; mov ecx,[ball].</summary>
 	private const string CounterLongBallBall = "0F BF 46 14 8B 0D ?? ?? ?? ??";
 
-	/// <summary>The computer's strategy choice (0x480944 in the reference build): push 5 ; call random_below ; add esp,4 ; cmp eax,3 ; jnz ; jmp.</summary>
-	private const string CounterLongBallRandom = "6A 05 E8 ?? ?? ?? ?? 83 C4 04 83 F8 03 0F 85 ?? ?? ?? ?? E9";
-
 	/// <summary>The same function's loop over the active strategies (0x4809C0 in the reference build): mov bl,[edi+0x12] ; movzx esi,bl ;
 	/// mov al,[eax+esi*4+active strategies] ; test al,al ; jbe ; cmp al,6 ; jbe ; cmp al,8 ; jnz.</summary>
 	private const string CounterLongBallActive = "8A 5F 12 0F B6 F3 8A 84 B0 ?? ?? ?? ?? 84 C0 0F 86 ?? ?? ?? ?? 3C 06 76 ?? 3C 08 0F 85";
 
 	/// <summary>The sites of the counter-attack long ball. Null when a signature is not found exactly once, when the carrier test or the ball read
-	/// is not where it is in buttons_to_action, when random_below is not in code, or when an address read is not in a data section.</summary>
+	/// is not where it is in buttons_to_action, when the player array is not found, or when an address read is not in a data section.</summary>
 	public static CounterLongBallSites? LocateCounterLongBall(byte[] exe)
 	{
 		var image = new PeImage(exe);
 		List<int> Find(string signature) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(signature).FindAll(image, s))];
 		bool InData(int va, int size) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + size <= (long)s.Va + s.VirtualSize);
 		var entries = Find(CounterLongBallEntry);
-		var randoms = Find(CounterLongBallRandom);
 		var actives = Find(CounterLongBallActive);
-		if (entries.Count != 1 || randoms.Count != 1 || actives.Count != 1) return null;
+		var players = LocateSpread(exe)?.Players;
+		if (entries.Count != 1 || actives.Count != 1 || players == null) return null;
 		int entry = entries[0];
 		if (!new Signature(CounterLongBallCarrier).IsAt(image, entry + 0x4C1) || !new Signature(CounterLongBallBall).IsAt(image, entry + 0xFF)) return null;
 		int carrier = image.ReadInt32(entry + 0x4C2), ball = image.ReadInt32(entry + 0x105);
-		int random = image.Rel32Target(randoms[0] + 2), active = image.ReadInt32(actives[0] + 9);
-		if (!InData(carrier, 1) || !InData(ball, 4) || !InData(active, 8)
-			|| !image.Sections.Any(s => s.IsCode && random >= s.Va && random < s.Va + s.VirtualSize)) return null;
-		return new CounterLongBallSites(entry, carrier, ball, random, active);
+		int active = image.ReadInt32(actives[0] + 9);
+		if (!InData(carrier, 1) || !InData(ball, 4) || !InData(active, 8)) return null;
+		return new CounterLongBallSites(entry, carrier, ball, active, players.Value);
 	}
 
 	/// <summary>The "hit by the ball" reaction of ball_touch_player (0x476847 in the reference build): push 0x600 ; call random_below ; mov edx,[ball] ;
