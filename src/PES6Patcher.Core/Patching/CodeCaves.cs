@@ -1882,6 +1882,24 @@ internal static class CodeCaves
 	/// stack and 4 bytes below ESP.
 	/// </summary>
 	private static CodeBuilder OffBallPaceCap(CodeBuilder code, OffBallPaceSites sites, byte player, int percent, string skip) => code
+		// a defender (role 1-7) whose side defends is left alone while the ball is in the half he defends: capped, the centre-backs
+		// jogged back at a winger running at them, their place moving away with the retreating line (issue #118)
+		.Bytes(0x8A, (byte)(0x48 | player), 0x10)                           // mov cl,[player+0x10] ; the role
+		.Bytes(0xFE, 0xC9)                                                  // dec cl
+		.Bytes(0x80, 0xF9, 0x06)                                            // cmp cl,6
+		.Jump(0x77, "forward")                                              // ja forward           ; not a defender (1-7)
+		.Bytes(0x0F, 0xB6, (byte)(0x48 | player), 0x12)                    // movzx ecx,byte [player+0x12] ; the team
+		.Bytes([0x80, 0xB9], sites.OtherSideHasBall).Bytes(0x00)           // cmp byte [ecx+other side has the ball],0
+		.Jump(0x74, "forward")                                              // je forward           ; his side has the ball
+		.Bytes([0x8B, 0x0D], sites.Ball)                                    // mov ecx,[ball]
+		.Bytes(0x85, 0xC9)                                                  // test ecx,ecx
+		.Jump(0x74, "forward")                                              // jz forward
+		.Bytes(0xD9, 0x41, 0x10)                                            // fld dword [ecx+0x10] ; the ball's x
+		.Bytes(0xDE, (byte)(0x48 | player), 0x14)                           // fimul word [player+0x14] ; x the way he attacks (1 or -1)
+		.Bytes(0x83, 0xEC, 0x04, 0xDB, 0x1C, 0x24, 0x59)                    // sub esp,4 ; fistp dword [esp] ; pop ecx
+		.Bytes(0x85, 0xC9)                                                  // test ecx,ecx
+		.JumpNear(0x8C, skip)                                               // jl skip              ; the ball is in his half
+		.Mark("forward")
 		// a forward whose side has the ball deep in the half he attacks is left alone: capped, he jogged behind his place, which
 		// moves away with the retreating last line, and nobody was in the box for a cross from a wing (issue #64)
 		.Bytes(0x80, (byte)(0x78 | player), 0x10, PaceFreeRoleFirst)       // cmp byte [player+0x10],0x18 ; the role

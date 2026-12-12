@@ -1182,15 +1182,17 @@ public class PatcherTests(ITestOutputHelper output)
 
         // the two caves, byte for byte (the encodings are those that ran in matches, pace12 in research/patches.json, with the
         // distance scaled by imul ecx,ecx,256 ; shr ecx,8 for 100 %): state 7 only, the runs (modes 9, 0x0A, 0x0F) left alone,
-        // 0x600 + 100 % of the distance; in front, the forwards (role 0x18 and over) whose side has the ball more than 0x1400 into the
+        // 0x600 + 100 % of the distance; in front, the defenders (roles 1-7) of the side without the ball while the ball is in their half (issue #118, no research/patches.json entry: the block is a mirror of the forwards one, checked below), and the forwards (role 0x18 and over) whose side has the ball more than 0x1400 into the
         // half they attack are left alone (issue #64, pace-box-forwards in research/patches.json); the first replays the 5 bytes, the second the jmp [pointer]
         const string animationCode =
+            "8A 4E 10 FE C9 80 F9 06 77 2C 0F B6 4E 12 80 B9 E7 09 BE 03 00 74 1F 8B 0D 94 CE BC 00 85 C9 74 15 D9 41 10 DE 4E 14 83 EC 04 DB 1C 24 59 85 C9 0F 8C 8C 00 00 00 " +
             "80 7E 10 18 72 30 0F B6 4E 12 80 B9 E7 09 BE 03 00 75 23 8B 0D 94 CE BC 00 85 C9 74 19 D9 41 10 DE 4E 14 83 EC 04 DB 1C 24 59 81 F9 00 14 00 00 0F 8F 56 00 00 00 " +
             "80 3D A4 0A BE 03 00 75 4D 80 7E 16 07 75 47 8A 8E DD 01 00 00 80 E9 09 80 F9 01 76 39 80 F9 06 74 34 D9 46 6C D8 A6 E0 00 00 00 D9 E1 " +
             "D9 46 70 D8 A6 E8 00 00 00 D9 E1 DE C1 83 EC 04 DB 1C 24 59 69 C9 00 01 00 00 C1 E9 08 81 C1 00 06 00 00 " +
             "3B F9 7E 02 8B F9 8B 4E 04 33 D2 E9";
         const string moverCode =
-            "50 51 8B 44 24 0C 3D 80 C9 BD 03 0F 82 9B 00 00 00 3D 40 FD BD 03 0F 83 90 00 00 00 " +
+            "50 51 8B 44 24 0C 3D 80 C9 BD 03 0F 82 D1 00 00 00 3D 40 FD BD 03 0F 83 C6 00 00 00 " +
+            "8A 48 10 FE C9 80 F9 06 77 2C 0F B6 48 12 80 B9 E7 09 BE 03 00 74 1F 8B 0D 94 CE BC 00 85 C9 74 15 D9 41 10 DE 48 14 83 EC 04 DB 1C 24 59 85 C9 0F 8C 90 00 00 00 " +
             "80 78 10 18 72 30 0F B6 48 12 80 B9 E7 09 BE 03 00 75 23 8B 0D 94 CE BC 00 85 C9 74 19 D9 41 10 DE 48 14 83 EC 04 DB 1C 24 59 81 F9 00 14 00 00 0F 8F 5A 00 00 00 " +
             "80 3D A4 0A BE 03 00 75 51 80 78 16 07 75 4B 8A 88 DD 01 00 00 80 E9 09 80 F9 01 " +
             "76 3D 80 F9 06 74 38 D9 40 6C D8 A0 E0 00 00 00 D9 E1 D9 40 70 D8 A0 E8 00 00 00 D9 E1 DE C1 83 EC 04 DB 1C 24 59 " +
@@ -1211,7 +1213,7 @@ public class PatcherTests(ITestOutputHelper output)
         int trotCave = image.Rel32Target(animStart);
 const string trotCode =
             "50 51 52 56 0F B7 44 24 18 66 3D B6 00 74 41 66 3D BF 00 74 3B 66 3D B8 02 74 35 66 3D C0 02 74 2F 66 3D B4 02 74 29 66 3D C4 00 74 23 66 3D C2 00 74 1D 66 3D 2B 00 74 17 66 3D C5 " +
-            "00 74 11 66 3D C3 00 74 0B 66 3D 2D 00 74 05 E9 D1 00 00 00 8B 54 24 14 BE C0 CB BD 03 B9 16 00 00 00 39 56 04 74 0E 81 C6 40 02 00 00 49 75 F2 E9 B0 00 00 00 80 7E 10 18 72 30 0F " +
+            "00 74 11 66 3D C3 00 74 0B 66 3D 2D 00 74 05 E9 07 01 00 00 8B 54 24 14 BE C0 CB BD 03 B9 16 00 00 00 39 56 04 74 0E 81 C6 40 02 00 00 49 75 F2 E9 E6 00 00 00 8A 4E 10 FE C9 80 F9 06 77 2C 0F B6 4E 12 80 B9 E7 09 BE 03 00 74 1F 8B 0D 94 CE BC 00 85 C9 74 15 D9 41 10 DE 4E 14 83 EC 04 DB 1C 24 59 85 C9 0F 8C B0 00 00 00 80 7E 10 18 72 30 0F " +
             "B6 4E 12 80 B9 E7 09 BE 03 00 75 23 8B 0D 94 CE BC 00 85 C9 74 19 D9 41 10 DE 4E 14 83 EC 04 DB 1C 24 59 81 F9 00 14 00 00 0F 8F 7A 00 00 00 80 3D A4 0A BE 03 00 75 71 80 7E 16 07 " +
             "75 6B 8A 8E DD 01 00 00 80 E9 09 80 F9 01 76 5D 80 F9 06 74 58 D9 46 6C D8 A6 E0 00 00 00 D9 E1 D9 46 70 D8 A6 E8 00 00 00 D9 E1 DE C1 83 EC 04 DB 1C 24 59 69 C9 C0 00 00 00 C1 E9 " +
             "08 81 C1 00 06 00 00 81 F9 80 07 00 00 73 06 66 B8 8E 04 EB 0C 81 F9 00 0E 00 00 73 14 66 B8 06 04 66 89 44 24 18 66 39 42 30 75 05 5E 5A 59 58 C3 5E 5A 59 58 66 8B 44 24 08 E9";
@@ -1226,7 +1228,7 @@ const string trotCode =
         Assert.Equal(128, CodeCaves.OffBallPaceScale(50));
         Assert.Equal(512, CodeCaves.OffBallPaceScale(200));
         var half = ExePatcher.Build(original, options with { OffBallPace = 50 });
-        Assert.Equal(0x80, half[image.Offset(animationCave) + 54 + 58 + 9]);   // imul ecx,ecx,128: the scale's low byte (after the forwards and restart state tests)
+        Assert.Equal(0x80, half[image.Offset(animationCave) + 54 + 54 + 58 + 9]);   // imul ecx,ecx,128: the scale's low byte (after the defenders, the forwards and restart state tests)
 
         // nothing else changes: the two entries and the two caves
         int firstSize = firstExpected.Length + 4, secondSize = secondExpected.Length, trotSize = trotExpected.Length + 4;
