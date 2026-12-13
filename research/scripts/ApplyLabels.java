@@ -1,6 +1,6 @@
 // Names the known functions and data of PES6.exe in the Ghidra project, from research/ghidra-labels.csv.
 // Args: the csv file. Lines: kind,address,name,comment (kind f = function, d = data; '#' starts a comment line).
-// A function that does not exist yet is created from its entry (the project is imported without analysis).
+// A function that does not exist yet is created from its entry.
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.*;
 import ghidra.program.model.listing.*;
