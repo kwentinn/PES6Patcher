@@ -32,8 +32,8 @@ namespace PES6Patcher.Core;
 /// <param name="SpeedGapDebug">Test key: F6 in a match changes the speed gap.</param>
 /// <param name="SprintTurn">Most the ball may turn per sprint touch for a star dribbler, in degrees (0 = unchanged).</param>
 /// <param name="SprintTurnDebug">Test key: F7 in a match changes the sprint turn maximum.</param>
-/// <param name="Tackle">Pressing challenge reach, in % of the game's (100 = unchanged).</param>
-/// <param name="TackleAi">With <paramref name="Tackle"/>, the pressing challenge reach of the AI's teams, in % of the game's (100 = the game's).</param>
+/// <param name="Tackle">Loose ball reach, in % of the game's (100 = unchanged).</param>
+/// <param name="TackleAi">With <paramref name="Tackle"/>, the loose ball reach of the AI's teams, in % of the game's (100 = the game's).</param>
 /// <param name="RefereeLadder">Referees ranked from soft to strict: the whistle and the card lines of the ten menu referees (Mario to Kazuki) are rewritten, yellow card from a foul total of 54 down to 35, straight red from a foul score of 110 down to 71.</param>
 /// <param name="RefereeBoxCut">A light foul in the fouler's own box no longer goes through the game's dice: it loses a fixed cut set by the referee (9 for Mario down to 0 for Kazuki).</param>
 /// <param name="PenaltyYellow">A foul that stands in the fouler's own box is always given and gets at least a yellow card; a booked player is sent off.</param>

@@ -412,19 +412,19 @@
     <value>VIRAGE EN SPRINT : {0} DEG MAX (F7)</value>
   </data>
   <data name="Log.Tackle" xml:space="preserve">
-    <value>Tacle au pressing : un joueur des équipes des joueurs qui presse tente de prendre le ballon à {0} % de la distance du jeu (l'IA garde celle du jeu).</value>
+    <value>Portée sur ballon libre : un joueur des équipes des joueurs qui va sur un ballon libre tente de le prendre à {0} % de la distance du jeu (l'IA garde celle du jeu).</value>
   </data>
   <data name="Hook.Tackle" xml:space="preserve">
-    <value>tacle au pressing</value>
+    <value>portée sur ballon libre</value>
   </data>
   <data name="Gameplay.Tackle" xml:space="preserve">
-    <value>Au pressing, les joueurs tentent de prendre le ballon de plus loin</value>
+    <value>Les joueurs prennent un ballon libre de plus loin</value>
   </data>
   <data name="Log.TackleDebug" xml:space="preserve">
-    <value>Touche de test de la portée des tacles : F8 en match ajoute 20 % (retour à 100 % = le jeu après 180 %), affiché à l'écran.</value>
+    <value>Touche de test de la portée sur ballon libre : F8 en match ajoute 20 % (retour à 100 % = le jeu après 180 %), affiché à l'écran.</value>
   </data>
   <data name="Overlay.Tackle" xml:space="preserve">
-    <value>PORTEE DES TACLES : {0} % (F8)</value>
+    <value>PORTEE BALLON LIBRE : {0} % (F8)</value>
   </data>
   <data name="Gameplay.TacklePercent" xml:space="preserve">
     <value>% de la portée du jeu</value>
@@ -817,7 +817,7 @@
     <value>Les joueurs se placent comme dans les vrais matchs. Tout le monde se replace plus loin du centre de son équipe, en largeur seulement (le réglage). En plus, avec des valeurs fixes testées en match : les joueurs centraux (défenseurs centraux, milieux axiaux, attaquants) se tiennent plus loin du milieu du terrain, donc le centre est moins encombré ; quand leur équipe défend, les latéraux et les défenseurs qui marquent un adversaire se tiennent plus près du milieu, donc la défense laisse moins de trous. La longueur des lignes reste celle du jeu. Les deux équipes, gardiens exceptés.</value>
   </data>
   <data name="Info.Tackle" xml:space="preserve">
-    <value>Au pressing, un joueur de tes équipes tente de prendre le ballon de plus loin (pourcentage de la distance du jeu). L'IA garde celle du jeu, sauf si tu relèves sa propre valeur (100 = celle du jeu).</value>
+    <value>Un joueur de tes équipes qui court vers un ballon libre (une passe, un rebond, un ballon perdu) tente de le prendre de plus loin (pourcentage de la distance du jeu, 160 unités). Le pressing sur un porteur ne change pas. L'IA garde celle du jeu, sauf si tu relèves sa propre valeur (100 = celle du jeu).</value>
   </data>
   <data name="Info.DefenceLine" xml:space="preserve">
     <value>Retire une partie du recul fixe de la ligne défensive (environ 11 m dans le jeu) : la ligne arrière se tient plus haut. Les deux équipes.</value>
@@ -912,7 +912,7 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>% de la portée du jeu pour les équipes de l'IA (100 = celle du jeu)</value>
   </data>
   <data name="Log.TackleAi" xml:space="preserve">
-    <value>Tacle au pressing : un joueur des équipes de l'IA qui presse tente de prendre le ballon à {0} % de la distance du jeu.</value>
+    <value>Portée sur ballon libre : un joueur des équipes de l'IA qui va sur un ballon libre tente de le prendre à {0} % de la distance du jeu.</value>
   </data>
   <data name="Gameplay.StrideWindow" xml:space="preserve">
     <value>Changements de direction plus rapides avec le ballon (le stick est relu plus tôt après une touche)</value>

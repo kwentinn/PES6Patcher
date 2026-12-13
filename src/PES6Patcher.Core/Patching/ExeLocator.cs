@@ -126,7 +126,7 @@ internal sealed record SpeedSites(int Entry, int Store);
 internal sealed record SprintTurnSites(int Limit, int Touch, int OtherTouch, int Ball, int Animation);
 
 /// <summary>
-/// Pressing challenge: in the pressing state, <see cref="Range"/> = cmp edi,0xA0 ; jge <see cref="Fail"/> ; push 0x50, before the
+/// Loose ball reach: in the loose ball state (27), <see cref="Range"/> = cmp edi,0xA0 ; jge <see cref="Fail"/> ; push 0x50, before the
 /// take-ball attempt (player, distance, 0x50). The attempt itself only goes on within speed / 128 + 2 * 0x50 of the ball.
 /// </summary>
 internal sealed record TackleSites(int Range, int Fail);
@@ -719,7 +719,7 @@ internal sealed class ExeLocator
 	private const string SprintTurnAnimation = "66 3D 08 00 73 08 5F 33 C0 5E 83 C4 28 C3 66 3D 50 00 72";
 
 	/// <summary>
-	/// Pressing state: mov [esp+0x20],edi ; call (direction) ; add esp,0x10 ; cmp edi,0xA0 (at +12) ; jge fail ; push 0x50 ;
+	/// Loose ball state (27, not pressing): mov [esp+0x20],edi ; call (direction) ; add esp,0x10 ; cmp edi,0xA0 (at +12) ; jge fail ; push 0x50 ;
 	/// push edi ; push esi ; call take-ball attempt.
 	/// </summary>
 	private const string TackleRange = "89 7C 24 20 E8 ?? ?? ?? ?? 83 C4 10 81 FF A0 00 00 00 7D ?? 6A 50 57 56 E8";
