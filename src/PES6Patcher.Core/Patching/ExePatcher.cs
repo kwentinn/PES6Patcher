@@ -34,8 +34,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="SpeedGap">Top speed gap between players: effect of the top speed stat on the maximum running speed, in % of the game's (100 = unchanged).</param>
 /// <param name="SprintTurn">Sharper turns when sprinting: most the ball may turn per sprint touch for a star dribbler, in degrees (0 = unchanged; the game's is 22.5, kept up to 65 in dribble accuracy).</param>
 /// <param name="SprintTurnDebug">Test key: F7 in game changes <paramref name="SprintTurn"/> by 15 degrees and shows it (through Kitserver).</param>
-/// <param name="Tackle">Pressing challenge reach: how far from the ball a pressing player tries to win it, in % of the game's (100 = unchanged).</param>
-/// <param name="TackleAi">With <paramref name="Tackle"/>, the pressing challenge reach of the AI's teams, in % of the game's (100 = the game's, the default): the players' teams keep <paramref name="Tackle"/>.</param>
+/// <param name="Tackle">Loose ball reach: how far from the expected ball point a player going for a loose ball tries to take it, in % of the game's (100 = unchanged).</param>
+/// <param name="TackleAi">With <paramref name="Tackle"/>, the loose ball reach of the AI's teams, in % of the game's (100 = the game's, the default): the players' teams keep <paramref name="Tackle"/>.</param>
 /// <param name="StrideWindow">Quicker strides with the ball: the wait since the last touch before the carrier's next dribbling stride (which reads the stick) goes from 17 - stat / 10 to 23 - stat / 5 frames.</param>
 /// <param name="TackleDebug">Test key: F8 in game changes <paramref name="Tackle"/> by 20 % (back to 100 % after the maximum) and shows it (through Kitserver).</param>
 /// <param name="AccelerationGap">Acceleration gap between players: the acceleration stat weighs twice as much on the time to reach a speed.</param>
@@ -139,7 +139,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	/// <summary>Cross gauge: time the circle must be held to fill the gauge, in milliseconds (tuned in game: 350 ms), and limits.</summary>
 	public const int DefaultCrossGaugeMs = 350, MinCrossGaugeMs = 150, MaxCrossGaugeMs = 1500;
 
-	/// <summary>Pressing challenge reach, in % of the game's (100 = unchanged): default (tested in game) and limits.</summary>
+	/// <summary>Loose ball reach, in % of the game's (100 = unchanged): default (tested in game) and limits.</summary>
 	public const int DefaultTackle = 180, MinTackle = 100, MaxTackle = 180;
 
 	/// <summary>Sprint turns: most a star dribbler's ball may turn per sprint touch, in degrees (the game's is 22.5): default and limits.</summary>
@@ -229,7 +229,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The sprint turns can be made sharper.</summary>
 	public bool SprintTurn { get; init; }
 
-	/// <summary>The pressing challenge reach can be widened.</summary>
+	/// <summary>The loose ball reach can be widened.</summary>
 	public bool Tackle { get; init; }
 
 	/// <summary>The lofted pass aim can be changed.</summary>
@@ -748,7 +748,7 @@ public static class ExePatcher
 			plan.Add((sites.Animation, [CodeCaves.SprintTurnAnimationAngle]));
 		}
 
-		// pressing challenge: a pressing player of a human team tries to win the ball from further (the reach test and the
+		// loose ball reach: a player of a human team going for a loose ball (state 27) tries to take it from further (the reach test and the
 		// attempt's own distance limit); the AI keeps the game's reach. With F8, the hook reads the percent at run time.
 		// Without the human teams (an exe where the shot sites are not found), both teams get it, as before 1.27.
 		if (tackle)

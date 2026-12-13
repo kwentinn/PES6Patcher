@@ -950,7 +950,7 @@ internal static class CodeCaves
 	/// <summary>Headers percent read at run time (F11), in the test keys state.</summary>
 	public static int HeadersStateAddress(FreeKickSites testKeys) => testKeys.State + HeadersState;
 
-	/// <summary>Pressing challenge percent read at run time (F8), in the test keys state.</summary>
+	/// <summary>Loose ball reach percent read at run time (F8), in the test keys state.</summary>
 	public static int TackleStateAddress(FreeKickSites testKeys) => testKeys.State + TackleState;
 
 	public static TestKey HeadersTestKey(int percent, int texts, int stride) =>
@@ -1488,10 +1488,10 @@ internal static class CodeCaves
 	public static TestKey PassLeadTestKey(int percent, int texts, int stride) =>
 		new(PassLeadKey, PassLeadState, percent, PatchOptions.MinPassLead, PatchOptions.MaxPassLead, texts, stride);
 
-	/// <summary>Pressing challenge: the game's reach (distance to the ball) and attempt parameter at 100 %.</summary>
+	/// <summary>Loose ball reach: the game's reach (distance to the expected ball point) and attempt parameter at 100 %.</summary>
 	public const int TackleBaseRange = 0xA0, TackleBaseParameter = 0x50;
 
-	/// <summary>F8 changes the challenge reach by 20 % (100 % = the game's).</summary>
+	/// <summary>F8 changes the loose ball reach by 20 % (100 % = the game's).</summary>
 	public const int TackleStep = 20;
 
 	/// <summary>The reach and the attempt parameter for <paramref name="percent"/> % (the parameter is pushed as a signed byte).</summary>
@@ -1499,11 +1499,11 @@ internal static class CodeCaves
 		(TackleBaseRange * percent / 100, (byte)Math.Min(0x7F, TackleBaseParameter * percent / 100));
 
 	/// <summary>
-	/// Pressing challenge: the reach test and the attempt parameter (cmp edi,0xA0 ; jge fail ; push 0x50 ; push edi ; push esi
-	/// ; call, esi = the pressing player) jump here to scale both by <paramref name="percent"/>, or by the F8 percent read at
+	/// Loose ball reach (player state 27, going for a loose ball; not pressing, which has its own test): the reach test and the
+	/// attempt parameter (cmp edi,0xA0 ; jge fail ; push 0x50 ; push edi ; push esi ; call, esi = the player) jump here to scale both by <paramref name="percent"/>, or by the F8 percent read at
 	/// <paramref name="stateAddress"/> once pressed (0: no test key). With <paramref name="humans"/>, only a player of a human
-	/// team (see <see cref="EmitHumanTeams"/>) gets it: the AI keeps the game's reach, so it no longer takes the ball from a
-	/// dribbling star from further (measured in a CPU match at 180 %: 8.6 balls won by a challenge per minute instead of 3.5).
+	/// team (see <see cref="EmitHumanTeams"/>) gets it: the AI keeps the game's reach, so it no longer wins more balls
+	/// (measured in a CPU match at 180 %: 8.6 balls won per minute instead of 3.5).
 	/// With <paramref name="aiPercent"/> over 100, the AI gets that share instead (fixed: the test key does not change it).
 	/// </summary>
 	public static Hook Tackle(int cave, TackleSites sites, int percent, int stateAddress, ShotSites? humans, int aiPercent = 100)

@@ -412,19 +412,19 @@
     <value>SPRINT TURN: {0} DEG MAX (F7)</value>
   </data>
   <data name="Log.Tackle" xml:space="preserve">
-    <value>Pressing challenge: a pressing player of the players' teams tries to win the ball from {0} % of the game's distance (the AI keeps the game's).</value>
+    <value>Loose ball reach: a player of the players' teams going for a loose ball tries to take it from {0} % of the game's distance (the AI keeps the game's).</value>
   </data>
   <data name="Hook.Tackle" xml:space="preserve">
-    <value>pressing challenge</value>
+    <value>loose ball reach</value>
   </data>
   <data name="Gameplay.Tackle" xml:space="preserve">
-    <value>Pressing players challenge for the ball from further</value>
+    <value>Players take a loose ball from further</value>
   </data>
   <data name="Log.TackleDebug" xml:space="preserve">
-    <value>Challenge reach test key: F8 in a match adds 20 % (back to 100 % = the game after 180 %), shown on screen.</value>
+    <value>Loose ball reach test key: F8 in a match adds 20 % (back to 100 % = the game after 180 %), shown on screen.</value>
   </data>
   <data name="Overlay.Tackle" xml:space="preserve">
-    <value>CHALLENGE REACH: {0} % (F8)</value>
+    <value>LOOSE BALL REACH: {0} % (F8)</value>
   </data>
   <data name="Gameplay.TacklePercent" xml:space="preserve">
     <value>% of the game's reach</value>
@@ -817,7 +817,7 @@
     <value>The players place themselves as in real matches. Everyone takes position further from the centre of their team, across the pitch only (the setting). On top of that, with fixed values tested in matches: the central players (centre backs, central midfielders, forwards) stand further from the middle of the pitch, so the centre is less crowded; when their team defends, the fullbacks and the defenders who mark an opponent stand closer to the middle, so the defence leaves fewer gaps. The length of the lines stays as in the game. Both teams, goalkeepers excepted.</value>
   </data>
   <data name="Info.Tackle" xml:space="preserve">
-    <value>When pressing, a player of your teams tries to take the ball from further away (a percentage of the game's distance). The AI keeps the game's unless you raise its own value (100 = the game's).</value>
+    <value>A player of your teams running to a loose ball (a pass, a rebound, a lost ball) tries to take it from further away (a percentage of the game's distance, 160 units). It does not change pressing a carrier. The AI keeps the game's unless you raise its own value (100 = the game's).</value>
   </data>
   <data name="Info.DefenceLine" xml:space="preserve">
     <value>Removes part of the defensive line's fixed drop (about 11 m in the game): the back line stands higher up the pitch. Both teams.</value>
@@ -912,7 +912,7 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
     <value>% of the game's reach for the AI's teams (100 = the game's)</value>
   </data>
   <data name="Log.TackleAi" xml:space="preserve">
-    <value>Pressing challenge: a pressing player of the AI's teams tries to win the ball from {0} % of the game's distance.</value>
+    <value>Loose ball reach: a player of the AI's teams going for a loose ball tries to take it from {0} % of the game's distance.</value>
   </data>
   <data name="Gameplay.StrideWindow" xml:space="preserve">
     <value>Quicker turns with the ball (the stick is read again sooner after a touch)</value>
