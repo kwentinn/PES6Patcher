@@ -1199,4 +1199,19 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Log.PressingStrategy" xml:space="preserve">
     <value>Estrategia de Presión: un equipo con Presión activada presiona al portador del balón con más jugadores.</value>
   </data>
+  <data name="Hook.KeeperExit" xml:space="preserve">
+    <value>salida del portero más tardía</value>
+  </data>
+  <data name="Gameplay.KeeperExit" xml:space="preserve">
+    <value>Portero: sale más tarde</value>
+  </data>
+  <data name="Gameplay.KeeperExitFrames" xml:space="preserve">
+    <value>fotogramas quitados a su tiempo de reacción</value>
+  </data>
+  <data name="Log.KeeperExit" xml:space="preserve">
+    <value>Portero: sale más tarde: su tiempo estimado para llegar al balón se reduce en {0} fotogramas, por lo que decide más tarde abandonar su línea.</value>
+  </data>
+  <data name="Info.KeeperExit" xml:space="preserve">
+    <value>En el juego, el portero detiene casi todo y sale muy rápido, incluso ante un delantero que corre hacia la portería. Va hacia el balón mientras el tiempo que estima para alcanzarlo supere el tiempo transcurrido desde el último toque. Esta opción quita a esa estimación el número de fotogramas elegido, así que se decide más tarde. En 8 partidos completos entre equipos del ordenador, con 12 fotogramas, los tiros a puerta acababan en gol el 32 % de las veces en lugar del 12 %. 0 es el juego; cuantos más fotogramas, más tarde se decide. Vale para los dos equipos.</value>
+  </data>
 </root>
