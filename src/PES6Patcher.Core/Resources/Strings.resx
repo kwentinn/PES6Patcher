@@ -1200,7 +1200,7 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
     <value>Pressing strategy: a team with Pressing on presses the ball carrier with more players.</value>
   </data>
   <data name="Gameplay.KeeperExit" xml:space="preserve">
-    <value>Keeper comes out later (and reacts later to shots)</value>
+    <value>Keeper comes out later</value>
   </data>
   <data name="Hook.KeeperExit" xml:space="preserve">
     <value>keeper comes out later</value>

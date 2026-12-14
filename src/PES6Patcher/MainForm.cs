@@ -492,7 +492,7 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
             navDribble,
             NavButton(Loc.T("Gameplay.Theme.Shooting"), shooting, () => Badge(_freeKick, _shot, _accuracy, _headers, _superShot, _manualShots, _freeKickPower, _strongerCurve)),
             NavButton(Loc.T("Gameplay.Theme.Passing"), passing, () => Badge(_loftedAim, _passLead, _passGauges, _crossGauge, _passAccuracy, _loftedThrough, _groundPassCurve, _groundPassLift)),
-            NavButton(Loc.T("Section.Team"), team, () => Badge(_spread, _tackle, _defenceLine, _offBallPace, _forwardRuns, _boxRush, _counterLongBall, _keeperExit, _pressingStrategy, _refereeLadder, _refereeBoxCut, _penaltyYellow, _handball, _fiveSubstitutions)),
+            NavButton(Loc.T("Section.Team"), team, () => Badge(_spread, _tackle, _defenceLine, _offBallPace, _forwardRuns, _boxRush, _counterLongBall, _pressingStrategy, _keeperExit, _refereeLadder, _refereeBoxCut, _penaltyYellow, _handball, _fiveSubstitutions)),
             NavButton(Loc.T("Section.Physics"), physics, () => Badge(_ballPush, _stickSkills, _speedGap, _accelerationGap, _bodyBalance, _ballHit, _fastTiring, _physicsMod)),
         ]);
         foreach (var button in sidebar.Controls.OfType<RadioButton>()) button.Width = button == navGeneral || button == navRecording ? 204 : 192;
