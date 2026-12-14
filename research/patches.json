@@ -2693,5 +2693,14 @@
         "patched": "E9 26 21 06 00 90 90 90"
       }
     ]
+  },
+  "handball-lenient": {
+    "about": "PROTOTYPE 2026-12-14 (#107, handballs less severe): on top of the installed exe's Handball option (its hook 0x52FCC0 jumps to the patcher cave 0x4120E0 in the 1.47.0 exe), no handball when the ball was touched or kicked less than 15 frames (0x41700000 = 15.0) before the arm touch: a deflection or a ball from point-blank range. The game's frames_since_ball_event 0x3BE1258 (float) is already reset to 0 when handball_check runs (0x477F3B then call 0x477F41), so a per-frame hook at 0x4CDCBC (FLD [0x3BE1258], before the +1 at 0x4CDCD9) copies it to 0x3D59FA8 first (cave 0x52C7D0). Cave 0x52C7A0: if [0x3D59FA8] < 15.0 (signed compare of the float bits: a kick sets the counter negative, -5 to -1, before the ball leaves the foot; the first version used jae and whistled those), counts spared arm touches (bones 0xE/0xF/0x11/0x12) in 0x3D59FAC and returns 0, else jumps to the patcher cave. Needs the installed exe patched with Handball (hook bytes E9 1B 24 EE FF).",
+    "bytes": [
+      { "address": "0x52C7A0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "A1 A8 9F D5 03 3D 00 00 70 41 7D 1C 0F B6 05 57 0E BE 03 2C 0E 3C 01 76 06 2C 03 3C 01 77 06 FF 05 AC 9F D5 03 33 C0 C3 E9 13 59 EE FF" },
+      { "address": "0x52C7D0", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "A1 58 12 BE 03 A3 A8 9F D5 03 D9 05 58 12 BE 03 E9 DD 14 FA FF" },
+      { "address": "0x4CDCBC", "original": "D9 05 58 12 BE 03", "patched": "E9 0F EB 05 00 90" },
+      { "address": "0x52FCC0", "original": "E9 1B 24 EE FF", "patched": "E9 DB CA FF FF" }
+    ]
   }
 }
