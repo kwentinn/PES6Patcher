@@ -67,9 +67,9 @@ public class LocalizationTests
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr-FR");
             Assert.Equal("Appliquer", Loc.T("Action.Apply"));
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("es-MX");
-            Assert.Equal("Aplicar", Loc.T("Action.Apply"));
+            Assert.Equal("Examinar…", Loc.T("Folder.Browse"));
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("pt-BR");
-            Assert.Equal("Aplicar", Loc.T("Action.Apply"));
+            Assert.Equal("Procurar…", Loc.T("Folder.Browse"));
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ja-JP");   // no translation: English
             Assert.Equal("Apply", Loc.T("Action.Apply"));
         }

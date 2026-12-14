@@ -133,19 +133,19 @@
     <value>Pular a introdução (vídeo de abertura e logos)</value>
   </data>
   <data name="Hook.Intro" xml:space="preserve">
-    <value>pular introdução</value>
+    <value>intro skip</value>
   </data>
   <data name="Hook.FreeKick" xml:space="preserve">
-    <value>faltas</value>
+    <value>free kicks</value>
   </data>
   <data name="Hook.ShotPower" xml:space="preserve">
-    <value>chutes</value>
+    <value>shots</value>
   </data>
   <data name="Hook.Spread" xml:space="preserve">
-    <value>abertura dos times</value>
+    <value>team spread</value>
   </data>
   <data name="Hook.Speed" xml:space="preserve">
-    <value>velocidade máxima</value>
+    <value>top speed</value>
   </data>
   <data name="Log.SkipIntro" xml:space="preserve">
     <value>Introdução: vídeo de abertura e logos pulados.</value>
@@ -163,7 +163,7 @@
     <value>Teste: F2 na partida altera (+10%)</value>
   </data>
   <data name="Hook.Dribble" xml:space="preserve">
-    <value>toques de drible</value>
+    <value>dribble touches</value>
   </data>
   <data name="Log.CloseDribble" xml:space="preserve">
     <value>Drible colado a {0}%: a 100%, os toques de drible chegam a x 0,875 correndo e x 0,81 em sprint, conforme a precisão de drible.</value>
@@ -313,40 +313,40 @@
     <value>{0} (0x{1:X})</value>
   </data>
   <data name="Check.Constants" xml:space="preserve">
-    <value>espaço livre para as constantes</value>
+    <value>free space for the constants</value>
   </data>
   <data name="Check.Width2D" xml:space="preserve">
-    <value>largura da camada 2D</value>
+    <value>2D layer width</value>
   </data>
   <data name="Check.Width3D" xml:space="preserve">
-    <value>largura 3D</value>
+    <value>3D width</value>
   </data>
   <data name="Check.CursorConstant" xml:space="preserve">
-    <value>espaço livre para o cursor</value>
+    <value>free space for the cursor</value>
   </data>
   <data name="Check.ViewRect" xml:space="preserve">
-    <value>retângulo de visão 2D</value>
+    <value>2D view rectangle</value>
   </data>
   <data name="Check.TurnThreshold" xml:space="preserve">
-    <value>limite de giro</value>
+    <value>turn threshold</value>
   </data>
   <data name="Check.Operand" xml:space="preserve">
-    <value>operando não encontrado</value>
+    <value>operand not found</value>
   </data>
   <data name="Check.HookCave" xml:space="preserve">
-    <value>espaço livre: {0}</value>
+    <value>free space: {0}</value>
   </data>
   <data name="Check.HookEntry" xml:space="preserve">
-    <value>ponto de entrada: {0}</value>
+    <value>entry point: {0}</value>
   </data>
   <data name="Hook.Clip" xml:space="preserve">
-    <value>corte das listas</value>
+    <value>list clipping</value>
   </data>
   <data name="Hook.Cursor" xml:space="preserve">
-    <value>cursor do jogador</value>
+    <value>player cursor</value>
   </data>
   <data name="Hook.FreeDirection" xml:space="preserve">
-    <value>direções livres</value>
+    <value>free directions</value>
   </data>
   <data name="Log.ReportCopied" xml:space="preserve">
     <value>Relatório copiado para a área de transferência.</value>
@@ -355,13 +355,13 @@
     <value>{0}: original, versão testada no jogo.</value>
   </data>
   <data name="Report.File" xml:space="preserve">
-    <value>Arquivo: {0} ({1:N0} bytes)</value>
+    <value>File: {0} ({1:N0} bytes)</value>
   </data>
   <data name="Report.Title" xml:space="preserve">
-    <value>PES6 Patcher {0} – relatório do executável</value>
+    <value>PES6 Patcher {0} – executable report</value>
   </data>
   <data name="Report.Missing" xml:space="preserve">
-    <value>Não encontrado: {0}</value>
+    <value>Not found: {0}</value>
   </data>
   <data name="Report.Hash" xml:space="preserve">
     <value>SHA-256: {0}</value>
@@ -376,7 +376,7 @@
     <value>(indisponível para este executável)</value>
   </data>
   <data name="Report.Result" xml:space="preserve">
-    <value>Já modificado: {0} | Correção widescreen: {1} | Direção livre: {2} | Drible colado: {3} | Pular introdução: {4} | Faltas mais fáceis: {5} | Chutes mais suaves e precisos: {6} | Testado no jogo: {7}</value>
+    <value>Already patched: {0} | Widescreen fix: {1} | Free direction: {2} | Close dribbling: {3} | Skip intro: {4} | Easier free kicks: {5} | Gentler and more accurate shots: {6} | Tested in game: {7}</value>
   </data>
   <data name="Error.AlreadyPatched" xml:space="preserve">
     <value>Este executável já foi modificado.</value>
@@ -391,7 +391,7 @@
     <value>{0}: original, versão ainda não testada no jogo (todos os locais foram encontrados).</value>
   </data>
   <data name="Hook.SprintTurn" xml:space="preserve">
-    <value>giros em sprint</value>
+    <value>sprint turns</value>
   </data>
   <data name="Log.SprintTurnDebug" xml:space="preserve">
     <value>Tecla de teste dos giros em sprint: F7 na partida soma 15 graus (volta a 45 depois de 90), exibido na tela.</value>
@@ -415,7 +415,7 @@
     <value>Alcance na bola solta: um jogador dos times dos jogadores que vai em uma bola solta tenta pegá-la a partir de {0}% da distância do jogo (a IA mantém a do jogo).</value>
   </data>
   <data name="Hook.Tackle" xml:space="preserve">
-    <value>alcance na bola solta</value>
+    <value>loose ball reach</value>
   </data>
   <data name="Gameplay.Tackle" xml:space="preserve">
     <value>Os jogadores pegam a bola solta de mais longe</value>
@@ -442,7 +442,7 @@
     <value>Passes altos: o tempo do toque define a distância, o analógico a direção</value>
   </data>
   <data name="Hook.LoftedAim" xml:space="preserve">
-    <value>mira dos passes altos</value>
+    <value>lofted pass aim</value>
   </data>
   <data name="Log.LoftedAim" xml:space="preserve">
     <value>Passes altos: um toque curto mira um companheiro mais próximo (mesmo máximo), e o receptor é procurado a até 22,5 graus do analógico (45 no jogo).</value>
@@ -451,7 +451,7 @@
     <value>% da antecipação do jogo</value>
   </data>
   <data name="Hook.PassLead" xml:space="preserve">
-    <value>antecipação dos passes</value>
+    <value>pass lead</value>
   </data>
   <data name="Gameplay.PassLeadDebug" xml:space="preserve">
     <value>Teste: F9 na partida altera (+10%)</value>
@@ -523,7 +523,7 @@
     <value>% do eixo (no jogo: 29%)</value>
   </data>
   <data name="Hook.StickDeadZone" xml:space="preserve">
-    <value>zona morta do analógico</value>
+    <value>stick dead zone</value>
   </data>
   <data name="Log.StickDeadZone" xml:space="preserve">
     <value>Analógico: zona morta de cada eixo a {0}% (no jogo: 29%), para que um analógico segurado perto de um eixo direcione o jogador em vez de travar no eixo.</value>
@@ -538,10 +538,10 @@
     <value>graus máx. por quadro (jogo: 1,4)</value>
   </data>
   <data name="Hook.SuperShot" xml:space="preserve">
-    <value>super chute (decisão da cobertura)</value>
+    <value>super shot (lob decision)</value>
   </data>
   <data name="Hook.CarrierTurn" xml:space="preserve">
-    <value>taxa de giro com a bola</value>
+    <value>turn rate with the ball</value>
   </data>
   <data name="Log.CarrierTurn" xml:space="preserve">
     <value>Giros com a bola: o jogador gira até {0} graus por quadro (no jogo: 1,4), para acompanhar a bola após um toque brusco (os dois times); os jogadores sem a bola mantêm os 1,4 do jogo.</value>
@@ -610,13 +610,13 @@
     <value>Maior diferença de aceleração entre os jogadores (o atributo de aceleração pesa o dobro)</value>
   </data>
   <data name="Hook.AccelerationGap" xml:space="preserve">
-    <value>diferença de aceleração</value>
+    <value>acceleration gap</value>
   </data>
   <data name="Log.AccelerationGap" xml:space="preserve">
     <value>Diferença de aceleração: o atributo de aceleração pesa o dobro no tempo para atingir uma velocidade.</value>
   </data>
   <data name="Hook.DefenceLine" xml:space="preserve">
-    <value>linha defensiva</value>
+    <value>defensive line</value>
   </data>
   <data name="Log.DefenceLine" xml:space="preserve">
     <value>Linha defensiva: {0}% do recuo fixo do jogo (cerca de 11 m) removido, então a linha de defesa fica mais adiantada no campo (os dois times).</value>
@@ -628,7 +628,7 @@
     <value>Linha defensiva mais alta:</value>
   </data>
   <data name="Hook.ForwardRuns" xml:space="preserve">
-    <value>infiltrações dos atacantes</value>
+    <value>forward runs</value>
   </data>
   <data name="Log.ForwardRuns" xml:space="preserve">
     <value>Infiltrações dos atacantes: os atacantes podem ser escolhidos para a corrida além da última linha (um infiltrado por time), algo que o jogo nunca fazia.</value>
@@ -637,7 +637,7 @@
     <value>Os atacantes se infiltram na área</value>
   </data>
   <data name="Hook.BallPush" xml:space="preserve">
-    <value>empurrão da bola</value>
+    <value>ball push</value>
   </data>
   <data name="Log.BallPush" xml:space="preserve">
     <value>Empurrão da bola: R1 pressionado três vezes, ou o analógico direito empurrado até o limite durante a corrida, manda o próximo toque mais à frente do jogador (analógico direito: na direção do analógico, a no máximo 20 graus da direção da corrida). Somente times humanos.</value>
@@ -646,7 +646,7 @@
     <value>Empurrar a bola à frente (R1 três vezes, ou analógico direito)</value>
   </data>
   <data name="Hook.CrossGauge" xml:space="preserve">
-    <value>medidor de cruzamento</value>
+    <value>cross gauge</value>
   </data>
   <data name="Log.CrossGauge" xml:space="preserve">
     <value>Medidor de cruzamento: o cruzamento de um jogador humano fica retido enquanto ○ é mantido e sua força segue o tempo de pressão (cheio em {0} ms); ele sai ao soltar ○, ou na hora quando o medidor enche. O analógico esquerdo o direciona (para onde o jogador olha quando nenhuma direção é segurada).</value>
@@ -661,7 +661,7 @@
     <value>Este executável não tem espaço para o medidor de cruzamento.</value>
   </data>
   <data name="Hook.PassStats" xml:space="preserve">
-    <value>passes conforme os atributos (código dos passes rasteiros)</value>
+    <value>passes by the stats (ground pass code)</value>
   </data>
   <data name="Log.PassAccuracy" xml:space="preserve">
     <value>Passes conforme os atributos: o erro de direção de um passe rasteiro segue a precisão de passe curto do passador (precisão de passe longo para L1 + △): a do jogo em {0}, menor acima, maior abaixo. L1 + △ também erra a distância pelo mesmo atributo.</value>
@@ -688,7 +688,7 @@
     <value>Precisão que erra como no jogo</value>
   </data>
   <data name="Hook.ShotGauge" xml:space="preserve">
-    <value>velocidade do medidor de chute</value>
+    <value>shot gauge speed</value>
   </data>
   <data name="Log.ShotGauge" xml:space="preserve">
     <value>Medidor de chute: enche a {0}% da velocidade do jogo, para dar mais tempo de dosar o chute.</value>
@@ -697,7 +697,7 @@
     <value>Velocidade de enchimento do medidor de chute (% do jogo):</value>
   </data>
   <data name="Hook.OffBallPace" xml:space="preserve">
-    <value>ritmo sem a bola</value>
+    <value>off-ball pace</value>
   </data>
   <data name="Log.OffBallPace" xml:space="preserve">
     <value>Ritmo sem a bola: os jogadores que se posicionam correm no máximo a 1,4 m/s mais {0}% da distância até seu lugar, então trotam até um lugar próximo em vez de correr em sprint (os dois times, somente em jogo corrido; as ultrapassagens, as infiltrações atrás da última linha e todas as reposições continuam as do jogo).</value>
@@ -850,10 +850,10 @@
     <value>O jogo inicia sem o vídeo de abertura e sem os logos.</value>
   </data>
   <data name="Hook.CentralWidth" xml:space="preserve">
-    <value>largura dos jogadores centrais</value>
+    <value>width of the central players</value>
   </data>
   <data name="Hook.DefenceWidth" xml:space="preserve">
-    <value>largura da defesa</value>
+    <value>width of the defence</value>
   </data>
   <data name="Log.Spacing" xml:space="preserve">
     <value>Espaçamento, formação: os jogadores centrais a {0}% da distância ao eixo do campo, os laterais a {1}% quando o time defende, os defensores que marcam a {2}%.</value>
@@ -871,7 +871,7 @@
     <value>Chutes manuais: o chute de um jogador humano vai para onde o analógico esquerdo aponta (o ângulo do analógico em relação ao eixo do gol x {0}%), sem erro aleatório. Analógico solto: a mira do próprio jogo.</value>
   </data>
   <data name="Hook.ManualShots" xml:space="preserve">
-    <value>chutes manuais</value>
+    <value>manual shots</value>
   </data>
   <data name="Preset.Export" xml:space="preserve">
     <value>Exportar…</value>
@@ -918,7 +918,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Giros mais rápidos com a bola (o analógico é lido de novo mais cedo após um toque)</value>
   </data>
   <data name="Hook.StrideWindow" xml:space="preserve">
-    <value>passadas mais rápidas com a bola</value>
+    <value>quicker strides with the ball</value>
   </data>
   <data name="Log.StrideWindow" xml:space="preserve">
     <value>Passadas mais rápidas com a bola: o analógico é lido de novo mais cedo após cada toque (23 − atributo / 5 quadros em vez de 17 − atributo / 10).</value>
@@ -927,7 +927,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>O jogo só lê o analógico de novo depois que passam quadros suficientes desde o último toque, e então uma passada precisa terminar antes que o jogador siga uma nova direção. Esta opção encurta essa espera, mais para os jogadores menos ágeis: quem está com a bola toca nela e muda de direção com mais frequência. Todos os jogadores, humanos e computador.</value>
   </data>
   <data name="Hook.StrongerCurve" xml:space="preserve">
-    <value>efeito mais forte</value>
+    <value>stronger curl</value>
   </data>
   <data name="Gameplay.StrongerCurve" xml:space="preserve">
     <value>Mais efeito nas faltas e nos chutes colocados (não nos passes)</value>
@@ -948,10 +948,10 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>O jogo curva uma bola com efeito ao longo de um arco, mas enfraquece esse arco a cada quadro em que a bola toca o chão, e um chute começa com um a quatro desses quadros: uma falta com efeito termina com uma curva cerca de 2,5 vezes mais fraca do que o jogo calculou. Esta opção reduz essa perda para a porcentagem definida (19% por padrão, 100% é a do jogo; menos = mais curva). Só os chutes (faltas, chutes colocados) são alterados: os passes mantêm a curva do jogo. A velocidade não é alterada; o lado da curva continua seguindo o analógico e o pé. Humano e computador.</value>
   </data>
   <data name="Hook.FreeKickPower" xml:space="preserve">
-    <value>força das faltas</value>
+    <value>free kick power</value>
   </data>
   <data name="Hook.AiDribble" xml:space="preserve">
-    <value>direções de drible do computador</value>
+    <value>the computer's dribbling directions</value>
   </data>
   <data name="Gameplay.AiDribble" xml:space="preserve">
     <value>Os jogadores do computador driblam em 360 graus (não só em 8 direções)</value>
@@ -963,7 +963,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>O jogo envia os toques de drible do computador exatamente em uma de 8 direções (reto pelo campo, na transversal ou a 45 graus), então seus jogadores driblam em linhas retas. Com esta opção, um toque desses vai a meio caminho da corrida do jogador, ou segue seu ponto de destino ou sua mira, quando um deles está a menos de 22,5 graus; senão, é girado em direção ao destino em no máximo 2,8 graus: o jogador continua virando para onde o jogo quer. Perto da linha lateral, quem está com a bola também deixa de driblar a bola para fora: a menos de 4 m da linha, um toque que sairia para fora ou exatamente ao longo dela é enviado ao longo da linha, 3 graus em direção ao campo (em 4 partidas computador contra computador, os dribles para fora da linha lateral caíram de 17 para 3). As escolhas do computador não mudam; os jogadores humanos não são afetados.</value>
   </data>
   <data name="Hook.RefereeLadder" xml:space="preserve">
-    <value>tabela dos árbitros</value>
+    <value>referee table</value>
   </data>
   <data name="Log.RefereeLadder" xml:space="preserve">
     <value>Árbitros: os dez árbitros do menu são classificados de Mario (apito 30, primeiro amarelo com um total de faltas de 54, vermelho direto a partir de uma pontuação de falta de 110) a Kazuki (apito 99, amarelo com 35, vermelho a partir de 71).</value>
@@ -978,7 +978,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Uma falta leve (pontuação abaixo de 20) na própria área do infrator era decidida no sorteio contra o valor de área do árbitro: pontuações abaixo de 9 eram sempre anuladas, as outras perdiam 10, salvo se o sorteio dissesse o contrário. Com esta opção, a falta perde um corte fixo, definido pelo árbitro: 9 para Mario (um contato leve na área geralmente significa jogo seguir) até 0 para Kazuki (toda falta vale, então é pênalti). Os dez árbitros do menu recebem seu valor de área na tabela dos árbitros. Não faz nada sem árbitros do menu.</value>
   </data>
   <data name="Hook.RefereeBoxCut" xml:space="preserve">
-    <value>regra da área dos árbitros (sorteio de uma falta leve na área)</value>
+    <value>referee box rule (dice of a light foul in the box)</value>
   </data>
   <data name="Log.RefereeBoxCut" xml:space="preserve">
     <value>Corte na área do árbitro: uma falta leve na própria área do infrator perde um corte definido pelo árbitro (9 para Mario até 0 para Kazuki) em vez do sorteio.</value>
@@ -987,7 +987,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Faltas leves na área cortadas pelo árbitro (em vez do sorteio)</value>
   </data>
   <data name="Hook.PenaltyYellow" xml:space="preserve">
-    <value>decisão de cartão da função de falta</value>
+    <value>card decision of the foul function</value>
   </data>
   <data name="Gameplay.PenaltyYellow" xml:space="preserve">
     <value>Pênalti: pelo menos um cartão amarelo</value>
@@ -1008,7 +1008,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Segure R2 com o botão de passe (✕, ou △ para o passe em profundidade) para curvar um passe rasteiro, para o lado escolhido pelo jogo. A curva é mais forte para um passador com atributo de Curva alto (fechada com 99, a do jogo com 70, aberta com 30) e acompanha o comprimento do passe: nenhuma em um passe curto, crescendo até o máximo em um longo. Sem R2, seus passes rasteiros saem retos (o jogo curvava os que se erguem um pouco). L1 + △ mantém a curva do jogo. O computador mantém os passes do jogo. Duas caixas abaixo: "Sem R2" faz todos os seus passes rasteiros curvarem como se R2 estivesse pressionado (L1 + △ incluído); "Os passes rasteiros do computador também curvam" dá a mesma curva aos passes do computador, conforme o atributo de Curva do passador e o comprimento do passe.</value>
   </data>
   <data name="Hook.GroundPassCurve" xml:space="preserve">
-    <value>passe rasteiro curvo</value>
+    <value>curved ground pass</value>
   </data>
   <data name="Gameplay.StrongerCurvePercent" xml:space="preserve">
     <value>% da perda de curva do jogo</value>
@@ -1017,7 +1017,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>5 substituições: uma partida de competição permite 5 substituições em vez de 3.</value>
   </data>
   <data name="Hook.FiveSubstitutions" xml:space="preserve">
-    <value>limite de substituições de uma partida de competição</value>
+    <value>substitution limit of a competition match</value>
   </data>
   <data name="Info.FiveSubstitutions" xml:space="preserve">
     <value>Uma partida de competição (liga, copa) permite 5 substituições por time em vez de 3, para você e para o computador. Um amistoso não é alterado: seu número de substituições já é escolhido no menu de configurações da partida.</value>
@@ -1026,7 +1026,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>5 substituições nas competições</value>
   </data>
   <data name="Hook.FastTiring" xml:space="preserve">
-    <value>cansaço dos jogadores rápidos</value>
+    <value>fast players tire faster</value>
   </data>
   <data name="Gameplay.FastTiring" xml:space="preserve">
     <value>Jogadores rápidos se cansam mais rápido (perda de energia conforme a velocidade máxima)</value>
@@ -1062,7 +1062,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Passes rasteiros saem um pouco do chão (altura de pelo menos 12, 15% mais lentos quando elevados)</value>
   </data>
   <data name="Hook.GroundPassLift" xml:space="preserve">
-    <value>altura do passe rasteiro</value>
+    <value>ground pass height</value>
   </data>
   <data name="Log.BoxRush" xml:space="preserve">
     <value>Ataque à área: em uma ponta do terço final, os atacantes e os meias ofensivos e pelas pontas do time com a bola vão para as traves.</value>
@@ -1074,10 +1074,10 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>No jogo, os atacantes esperam atrás do último defensor, fora da área, enquanto a bola está em uma ponta: quando o cruzamento chega, muitas vezes não há ninguém para recebê-lo (em partidas entre computadores, 1,3 a 2,3 companheiros na área quando a bola vem de uma ponta, contra 3,3 a 3,5 em partidas reais). Com esta opção, quando seu time está com a bola em uma ponta do terço final, os atacantes e os meias ofensivos e pelas pontas vão para a trave mais próxima (os do lado da bola) ou para a trave oposta, o mais fundo que a regra do impedimento permite: o último defensor, ou a bola quando o ponta já o passou. Testado em partida: até 3 jogadores na área em um cruzamento. Mais jogadores à frente também deixam menos atrás da bola: os contra-ataques sofridos foram mais frequentes em partidas entre computadores. Um time com estratégia defensiva (os dois níveis mais baixos) mantém os atacantes atrás. A posição é definida a cada quadro: o jogo só a recalcula de vez em quando, então antes os atacantes muitas vezes ficavam segundos em uma posição antiga. Os defensores não são enviados à área nesses ataques (uma posição dada ali é mantida na sua borda), só os atacantes e os meias entram.</value>
   </data>
   <data name="Hook.BoxRush" xml:space="preserve">
-    <value>ataque à área</value>
+    <value>box rush</value>
   </data>
   <data name="Hook.StrideTurns" xml:space="preserve">
-    <value>giros mais fechados com a bola</value>
+    <value>sharper turns with the ball</value>
   </data>
   <data name="Gameplay.StrideTurns" xml:space="preserve">
     <value>Giros mais fechados com a bola (70 a 112 graus tão rápidos quanto os giros menores)</value>
@@ -1095,7 +1095,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Pedaladas e roletas no analógico direito: de frente para o jogador, um movimento para um lado seguido de uma parada é uma pedalada, uma volta completa é uma roleta; um toque rápido para a frente empurra a bola ao soltar.</value>
   </data>
   <data name="Hook.StickSkills" xml:space="preserve">
-    <value>pedaladas e roletas no analógico direito</value>
+    <value>step-overs and roulettes on the right stick</value>
   </data>
   <data name="Info.StickSkills" xml:space="preserve">
     <value>Com o empurrão da bola. O analógico direito faz os movimentos de drible, como nos jogos de futebol recentes. Comece com o analógico para a frente do jogador (para onde ele corre): movimente-o para um lado e pare (ou solte) para uma pedalada, dê uma volta completa para uma roleta. Um toque rápido para a frente, sozinho, ao soltar, ainda empurra a bola à frente. Durante um movimento, o jogo não vê o analógico direito: no PES6, um quarto de volta dele já era uma roleta, então a pedalada não podia ser distinguida. Somente controle 1; a pedalada, como no jogo, quase não acontece em sprint.</value>
@@ -1140,7 +1140,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Diferenças maiores de Equilíbrio Corporal: as 109 verificações de equilíbrio recebem clamp(3 × equilíbrio − 175, 0, 100).</value>
   </data>
   <data name="Hook.BodyBalance" xml:space="preserve">
-    <value>equilíbrio corporal</value>
+    <value>body balance</value>
   </data>
   <data name="Info.BodyBalance" xml:space="preserve">
     <value>O PES6 transforma o Equilíbrio Corporal em uma chance com 2 × (equilíbrio − 50): um jogador com 60 recebe 20, um com 90 recebe 80, então a diferença entre um ponta leve e um zagueiro forte continua pequena em disputas de ombro, desarmes e passes ou chutes sob pressão. Com esta opção, toda verificação que lê o equilíbrio recebe 3 × equilíbrio − 175, mantido entre 0 e 100: 60 dá 5, 70 dá 35, 80 dá 65, 90 dá 95, 92 ou mais dá 100. As fórmulas das verificações não mudam: um equilíbrio maior ajuda seu jogador em todas elas, só que as diferenças ficam maiores. Todos os jogadores, humanos e computador. Proposta de Gureen (#99). Em partidas entre computadores a mudança foi pequena demais para medir: suas gravações de partidas (página Gravação de partidas) vão mostrar.</value>
@@ -1155,7 +1155,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Estratégia Contra-ataque: o computador joga bolas longas saindo do seu campo</value>
   </data>
   <data name="Hook.CounterLongBall" xml:space="preserve">
-    <value>bola longa do contra-ataque</value>
+    <value>counter attack long ball</value>
   </data>
   <data name="Info.CounterLongBall" xml:space="preserve">
     <value>No jogo, o computador joga quase tudo em passes rasteiros curtos (em partidas entre computadores, cerca de 40 passes rasteiros e menos de 3 passes altos por minuto com a bola), mesmo com a estratégia Contra-ataque ativada, que só segura os atacantes contra a linha dos defensores. Com esta opção, quando um time do computador está com Contra-ataque ativado, quem está com a bola no próprio campo dá um passe alto em vez de um rasteiro, se o companheiro escolhido pelo jogo estiver à sua frente e a mais de 25 m: bolas longas para os atacantes, ganhas ou perdidas. Passes curtos, laterais e para trás continuam rasteiros. O receptor continua sendo a escolha do jogo. Seus próprios jogadores não são afetados. Medido em partidas entre computadores: a Inglaterra, com Contra-ataque ativado, passou de 10% para 33% de passes altos saindo do próprio campo, com comprimento mediano de 31 m.</value>
@@ -1164,7 +1164,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Bola longa do Contra-ataque: um time do computador com Contra-ataque ativado dá seus passes saindo do próprio campo para um companheiro à frente e a mais de 25 m como passes altos.</value>
   </data>
   <data name="Hook.BallHit" xml:space="preserve">
-    <value>bola no rosto</value>
+    <value>ball in the face</value>
   </data>
   <data name="Gameplay.BallHit" xml:space="preserve">
     <value>Bola no rosto ou na virilha: o jogador cai, e fica no chão se atingido embaixo</value>
@@ -1185,7 +1185,7 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>No jogo, a mão na bola só é marcada quando um braço manda a bola para o gol vindo do último terço, o que nunca acontece em uma partida: toques de braço ficam impunes. Com esta opção, em jogo corrido, um toque na bola com o cotovelo ou o punho (o jogo sabe qual parte do corpo tocou a bola) é falta em qualquer lugar do campo, inclusive para quem está com a bola: uma cobrança de falta, ou um pênalti na própria área do jogador. O goleiro só comete mão na bola fora da sua área. Sem cartão direto: como uma falta leve, ela só soma ao total de faltas do jogador. Arremessos laterais e outras reposições não são afetados. Os dois times são afetados. Medido em partidas entre computadores com bolas lançadas na altura do braço: toques naturais de braço marcados com cobrança de falta, nenhuma mão na bola para o goleiro na sua área, 3 pênaltis em 5 mãos na bola de defensores na própria área (as outras 2 na linha ou fora dela: cobranças de falta).</value>
   </data>
   <data name="Hook.Handball" xml:space="preserve">
-    <value>verificação de mão na bola após um toque na bola</value>
+    <value>handball check after a touch of the ball</value>
   </data>
   <data name="Info.PressingStrategy" xml:space="preserve">
     <value>No jogo, só um jogador por vez vai pressionar quem está com a bola: além do escolhido, os dois perseguidores extras são escolhidos só entre os jogadores muito perto da bola, e a estratégia Pressão apenas adianta o time em direção à bola. Com esta opção, quando um time está com Pressão ativada, seus perseguidores extras são escolhidos até o dobro dessa distância da bola, então dois ou três jogadores fecham quem está com a bola juntos. Sem a estratégia, nada muda. Funciona para os dois times: para o seu, quando você ativa Pressão, e para o computador, que a ativa sozinho ao defender se Pressão estiver entre suas quatro estratégias. Medido em partidas entre computadores: o time com Pressão ativada teve dois ou mais pressionadores ao mesmo tempo em 38 amostras de 1000, contra 6 para o outro time. Com a distância maior ativada durante toda a partida, havia pressão demais: daí a ligação com a estratégia.</value>
@@ -1194,9 +1194,9 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Estratégia Pressão: o time realmente pressiona</value>
   </data>
   <data name="Hook.PressingStrategy" xml:space="preserve">
-    <value>teste da distância dos perseguidores extras</value>
+    <value>extra chasers' distance test</value>
   </data>
   <data name="Log.PressingStrategy" xml:space="preserve">
     <value>Estratégia Pressão: um time com Pressão ativada pressiona quem está com a bola com mais jogadores.</value>
   </data>
-</root>
+</root>
