@@ -1,0 +1,1202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Folder.Title" xml:space="preserve">
+    <value>Carpeta del juego</value>
+  </data>
+  <data name="Folder.Browse" xml:space="preserve">
+    <value>Examinar…</value>
+  </data>
+  <data name="Folder.BrowseDescription" xml:space="preserve">
+    <value>Carpeta que contiene PES6.exe</value>
+  </data>
+  <data name="Language.Label" xml:space="preserve">
+    <value>Idioma:</value>
+  </data>
+  <data name="Language.System" xml:space="preserve">
+    <value>Sistema ({0})</value>
+  </data>
+  <data name="Display.Group" xml:space="preserve">
+    <value>Pantalla</value>
+  </data>
+  <data name="Display.Resolution" xml:space="preserve">
+    <value>Resolución:</value>
+  </data>
+  <data name="Display.ScreenResolution" xml:space="preserve">
+    <value>Resolución de pantalla</value>
+  </data>
+  <data name="Display.FormatInfo" xml:space="preserve">
+    <value>Relación de aspecto {0:0.###}:1  —  capa de menús {1} × 448 (original 512 × 448)</value>
+  </data>
+  <data name="Display.Borderless" xml:space="preserve">
+    <value>Ventana sin bordes que cubre la pantalla (necesaria por encima de 1920 × 1080)</value>
+  </data>
+  <data name="Gameplay.Group" xml:space="preserve">
+    <value>Jugabilidad</value>
+  </data>
+  <data name="Gameplay.FreeDirection" xml:space="preserve">
+    <value>Dirección libre con el stick analógico</value>
+  </data>
+  <data name="Gameplay.Speed" xml:space="preserve">
+    <value>Velocidad del juego:</value>
+  </data>
+  <data name="Gameplay.SpeedHint" xml:space="preserve">
+    <value>(1.00 = velocidad original)</value>
+  </data>
+  <data name="Action.Apply" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="Action.Restore" xml:space="preserve">
+    <value>Restaurar original</value>
+  </data>
+  <data name="State.NotFound" xml:space="preserve">
+    <value>No se encontró ningún ejecutable del juego en esta carpeta.</value>
+  </data>
+  <data name="State.Patched" xml:space="preserve">
+    <value>{0}: ya parcheado (el original se guardó como {1}).</value>
+  </data>
+  <data name="State.Unsupported" xml:space="preserve">
+    <value>{0}: no compatible (no se encontraron algunas ubicaciones). Usa «Copiar informe» para compartir los detalles.</value>
+  </data>
+  <data name="Log.Game" xml:space="preserve">
+    <value>Juego: {0}</value>
+  </data>
+  <data name="Log.NoKitserver" xml:space="preserve">
+    <value>Aviso: no se encontró Kitserver (kitserver\kload.cfg). Es obligatorio.</value>
+  </data>
+  <data name="Log.Error" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="Log.ExeBuilt" xml:space="preserve">
+    <value>Exe parcheado creado (semianchura 2D {0}, direcciones libres: {1}).</value>
+  </data>
+  <data name="Log.ExeInstalled" xml:space="preserve">
+    <value>PES6.exe instalado.</value>
+  </data>
+  <data name="Log.Kload" xml:space="preserve">
+    <value>kload.cfg: render {0} × {1}.</value>
+  </data>
+  <data name="Log.KloadBorderless" xml:space="preserve">
+    <value>kload.cfg: render {0} × {1}, ventana sin bordes.</value>
+  </data>
+  <data name="Log.Lodmixer" xml:space="preserve">
+    <value>lodmixer.dat: relación de aspecto 3D {0:0.#####}.</value>
+  </data>
+  <data name="Overlay.CloseDribbleOn" xml:space="preserve">
+    <value>REGATE CORTO: SÍ (F1)</value>
+  </data>
+  <data name="Overlay.CloseDribbleOff" xml:space="preserve">
+    <value>REGATE CORTO: NO (F1)</value>
+  </data>
+  <data name="Overlay.FreeKickWeight" xml:space="preserve">
+    <value>TIROS LIBRES: PESO DEL BALÓN +{0} % (F2)</value>
+  </data>
+  <data name="Overlay.ShotPower" xml:space="preserve">
+    <value>POTENCIA DE TIRO: {0} % (F3)</value>
+  </data>
+  <data name="Overlay.Spread" xml:space="preserve">
+    <value>SEPARACIÓN DEL EQUIPO: +{0} % (F5)</value>
+  </data>
+  <data name="Overlay.SpeedGap" xml:space="preserve">
+    <value>DIFERENCIA DE VELOCIDAD: {0} % (F6)</value>
+  </data>
+  <data name="Gameplay.PhysicsMod" xml:space="preserve">
+    <value>Mod de físicas de PityCharly (potencia de pase, peso del balón)</value>
+  </data>
+  <data name="Gameplay.PhysicsModMissing" xml:space="preserve">
+    <value>(no instalado, consulta el README)</value>
+  </data>
+  <data name="Log.PhysicsModOn" xml:space="preserve">
+    <value>kload.cfg: mod de físicas cargado. {0}</value>
+  </data>
+  <data name="Log.PhysicsModOff" xml:space="preserve">
+    <value>kload.cfg: mod de físicas no cargado.</value>
+  </data>
+  <data name="Log.PhysicsModMissing" xml:space="preserve">
+    <value>Mod de físicas no cargado: {0} no está en la carpeta kitserver.</value>
+  </data>
+  <data name="Log.PhysicsModUntested" xml:space="preserve">
+    <value>Aviso: el mod de físicas usa las direcciones de la versión probada de PES6.exe; con esta puede que no se active.</value>
+  </data>
+  <data name="Startup.SkipIntro" xml:space="preserve">
+    <value>Saltar la intro (vídeo inicial y logotipos)</value>
+  </data>
+  <data name="Hook.Intro" xml:space="preserve">
+    <value>salto de la intro</value>
+  </data>
+  <data name="Hook.FreeKick" xml:space="preserve">
+    <value>tiros libres</value>
+  </data>
+  <data name="Hook.ShotPower" xml:space="preserve">
+    <value>tiros</value>
+  </data>
+  <data name="Hook.Spread" xml:space="preserve">
+    <value>separación del equipo</value>
+  </data>
+  <data name="Hook.Speed" xml:space="preserve">
+    <value>velocidad máxima</value>
+  </data>
+  <data name="Log.SkipIntro" xml:space="preserve">
+    <value>Intro: vídeo inicial y logotipos omitidos.</value>
+  </data>
+  <data name="Gameplay.CloseDribble" xml:space="preserve">
+    <value>Regate corto (toques más cortos, el jugador sigue antes el stick)</value>
+  </data>
+  <data name="Gameplay.FreeKick" xml:space="preserve">
+    <value>Tiros libres más fáciles (stick hacia arriba al disparar: el balón cae antes)</value>
+  </data>
+  <data name="Gameplay.FreeKickWeight" xml:space="preserve">
+    <value>% más de peso del balón</value>
+  </data>
+  <data name="Gameplay.FreeKickDebug" xml:space="preserve">
+    <value>Prueba: F2 en un partido lo cambia (+10 %)</value>
+  </data>
+  <data name="Hook.Dribble" xml:space="preserve">
+    <value>toques de regate</value>
+  </data>
+  <data name="Log.CloseDribble" xml:space="preserve">
+    <value>Regate corto al {0} %: al 100 %, los toques de regate llegan a x 0,875 al correr y x 0,81 al esprintar, según la precisión de regate.</value>
+  </data>
+  <data name="Gameplay.Shot" xml:space="preserve">
+    <value>Tiros más suaves para los jugadores (los de la IA no cambian)</value>
+  </data>
+  <data name="Gameplay.ShotPower" xml:space="preserve">
+    <value>% de la potencia de tiro</value>
+  </data>
+  <data name="Gameplay.ShotPowerDebug" xml:space="preserve">
+    <value>Prueba: F3 en un partido lo cambia (+10 %)</value>
+  </data>
+  <data name="Log.Shot" xml:space="preserve">
+    <value>Tiros: potencia de tiro de los jugadores humanos al {0} %; los tiros de la IA no cambian.</value>
+  </data>
+  <data name="Log.ShotPowerDebug" xml:space="preserve">
+    <value>Tecla de prueba del tiro: F3 en un partido suma 10 % a la potencia de tiro (vuelve al 50 % tras el 100 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Gameplay.ShotAccuracy" xml:space="preserve">
+    <value>Tiros más precisos para los jugadores (los de la IA no cambian)</value>
+  </data>
+  <data name="Gameplay.ShotAccuracyPercent" xml:space="preserve">
+    <value>% del error de puntería</value>
+  </data>
+  <data name="Gameplay.ShotAccuracyDebug" xml:space="preserve">
+    <value>Prueba: F4 en un partido lo cambia (+10 %)</value>
+  </data>
+  <data name="Gameplay.Spread" xml:space="preserve">
+    <value>Separación como en partidos reales</value>
+  </data>
+  <data name="Gameplay.SpreadPercent" xml:space="preserve">
+    <value>% más ancho en general (a lo ancho del campo)</value>
+  </data>
+  <data name="Gameplay.SpreadDebug" xml:space="preserve">
+    <value>Prueba: F5 en un partido lo cambia (+10 %)</value>
+  </data>
+  <data name="Gameplay.SpeedGap" xml:space="preserve">
+    <value>Mayor diferencia de velocidad entre jugadores rápidos y lentos</value>
+  </data>
+  <data name="Gameplay.SpeedGapPercent" xml:space="preserve">
+    <value>% de la diferencia del juego</value>
+  </data>
+  <data name="Gameplay.SpeedGapDebug" xml:space="preserve">
+    <value>Prueba: F6 en un partido lo cambia (+25 %)</value>
+  </data>
+  <data name="Log.ShotAccuracy" xml:space="preserve">
+    <value>Precisión de tiro: el error de puntería (dirección y altura) de los jugadores humanos se reduce al {0} %; los tiros de la IA no cambian.</value>
+  </data>
+  <data name="Log.ShotAccuracyDebug" xml:space="preserve">
+    <value>Tecla de prueba de la precisión: F4 en un partido suma 10 % al error de puntería que se conserva (vuelve al 10 % tras el 100 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Log.Spread" xml:space="preserve">
+    <value>Separación: los jugadores se colocan un {0} % más lejos del centro de su equipo a lo ancho del campo (ambos equipos, excepto los porteros).</value>
+  </data>
+  <data name="Log.SpreadDebug" xml:space="preserve">
+    <value>Tecla de prueba de la separación: F5 en un partido suma 10 % (vuelve al 10 % tras el 40 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Log.SpeedGap" xml:space="preserve">
+    <value>Diferencia de velocidad: el atributo de velocidad máxima pesa un {0} % del juego original sobre la velocidad máxima de carrera (un jugador con 75 mantiene su velocidad).</value>
+  </data>
+  <data name="Log.SpeedGapDebug" xml:space="preserve">
+    <value>Tecla de prueba de la diferencia de velocidad: F6 en un partido suma 25 % (vuelve al 100 % tras el 400 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Overlay.ShotAccuracy" xml:space="preserve">
+    <value>ERROR DE PUNTERÍA: {0} % (F4)</value>
+  </data>
+  <data name="Log.FreeKick" xml:space="preserve">
+    <value>Tiros libres: peso del balón + {0} % tras un tiro libre con el stick izquierdo hacia arriba, hasta el siguiente toque.</value>
+  </data>
+  <data name="Log.FreeKickDebug" xml:space="preserve">
+    <value>Tecla de prueba de los tiros libres: F2 en un partido suma 10 % al peso del balón (vuelve al 10 % tras el 200 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Log.ExeBuiltNoDisplay" xml:space="preserve">
+    <value>Exe creado sin la corrección de pantalla (direcciones libres: {0}).</value>
+  </data>
+  <data name="Log.DisplayUntouched" xml:space="preserve">
+    <value>Pantalla no seleccionada: kload.cfg, lodmixer.dat y settings.dat no se modifican.</value>
+  </data>
+  <data name="Error.NothingSelected" xml:space="preserve">
+    <value>Selecciona Pantalla, Jugabilidad o ambas.</value>
+  </data>
+  <data name="Display.Unavailable" xml:space="preserve">
+    <value>(no disponible para este ejecutable)</value>
+  </data>
+  <data name="Log.LodmixerUnknown" xml:space="preserve">
+    <value>lodmixer.dat no se modifica (formato no reconocido): ajusta la relación de aspecto a {0:0.#####} en lodcfg.exe de Kitserver.</value>
+  </data>
+  <data name="Log.KloadInternalKept" xml:space="preserve">
+    <value>kload.cfg: se mantiene la resolución interna {0} × {1} (misma relación de aspecto, al menos la resolución de pantalla).</value>
+  </data>
+  <data name="Log.LodmixerMissing" xml:space="preserve">
+    <value>Falta lodmixer.dat: ejecuta lodcfg.exe de Kitserver una vez y vuelve a aplicar.</value>
+  </data>
+  <data name="Log.Speeder" xml:space="preserve">
+    <value>speeder.cfg: velocidad {0:0.0#}.</value>
+  </data>
+  <data name="Log.Settings" xml:space="preserve">
+    <value>settings.dat: resolución del juego {0} × {1}.</value>
+  </data>
+  <data name="Log.SettingsMissing" xml:space="preserve">
+    <value>Falta settings.dat: ejecuta settings.exe una vez y vuelve a aplicar.</value>
+  </data>
+  <data name="Log.Done" xml:space="preserve">
+    <value>Hecho.</value>
+  </data>
+  <data name="Log.Backup" xml:space="preserve">
+    <value>Copia de seguridad: {0}.</value>
+  </data>
+  <data name="Log.Restored" xml:space="preserve">
+    <value>{0} restaurado.</value>
+  </data>
+  <data name="Log.NothingToRestore" xml:space="preserve">
+    <value>Nada que restaurar.</value>
+  </data>
+  <data name="Log.RestoreDone" xml:space="preserve">
+    <value>Restauración completada.</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>sí</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>no</value>
+  </data>
+  <data name="Error.GameRunning" xml:space="preserve">
+    <value>Cierra antes PES6 y settings.exe.</value>
+  </data>
+  <data name="Error.NoKitserver" xml:space="preserve">
+    <value>No se encontró Kitserver: es necesario para la resolución y la relación de aspecto 3D.</value>
+  </data>
+  <data name="Error.NoOriginalExe" xml:space="preserve">
+    <value>No se encontró ninguna copia de PES6.exe en la versión compatible.</value>
+  </data>
+  <data name="Error.UnsupportedExe" xml:space="preserve">
+    <value>PES6.exe no coincide con la versión compatible: {0}</value>
+  </data>
+  <data name="Error.HalfOutOfRange" xml:space="preserve">
+    <value>Semianchura 2D fuera de rango.</value>
+  </data>
+  <data name="Error.BadLodmixer" xml:space="preserve">
+    <value>lodmixer.dat inesperado.</value>
+  </data>
+  <data name="Error.BadSettings" xml:space="preserve">
+    <value>settings.dat inesperado.</value>
+  </data>
+  <data name="Check.Location" xml:space="preserve">
+    <value>{0} (0x{1:X})</value>
+  </data>
+  <data name="Check.Constants" xml:space="preserve">
+    <value>espacio libre para las constantes</value>
+  </data>
+  <data name="Check.Width2D" xml:space="preserve">
+    <value>anchura de la capa 2D</value>
+  </data>
+  <data name="Check.Width3D" xml:space="preserve">
+    <value>anchura 3D</value>
+  </data>
+  <data name="Check.CursorConstant" xml:space="preserve">
+    <value>espacio libre para el cursor</value>
+  </data>
+  <data name="Check.ViewRect" xml:space="preserve">
+    <value>rectángulo de vista 2D</value>
+  </data>
+  <data name="Check.TurnThreshold" xml:space="preserve">
+    <value>umbral de giro</value>
+  </data>
+  <data name="Check.Operand" xml:space="preserve">
+    <value>operando no encontrado</value>
+  </data>
+  <data name="Check.HookCave" xml:space="preserve">
+    <value>espacio libre: {0}</value>
+  </data>
+  <data name="Check.HookEntry" xml:space="preserve">
+    <value>punto de entrada: {0}</value>
+  </data>
+  <data name="Hook.Clip" xml:space="preserve">
+    <value>recorte de listas</value>
+  </data>
+  <data name="Hook.Cursor" xml:space="preserve">
+    <value>cursor de jugador</value>
+  </data>
+  <data name="Hook.FreeDirection" xml:space="preserve">
+    <value>direcciones libres</value>
+  </data>
+  <data name="Log.ReportCopied" xml:space="preserve">
+    <value>Informe copiado al portapapeles.</value>
+  </data>
+  <data name="State.Validated" xml:space="preserve">
+    <value>{0}: original, versión probada en el juego.</value>
+  </data>
+  <data name="Report.File" xml:space="preserve">
+    <value>Archivo: {0} ({1:N0} bytes)</value>
+  </data>
+  <data name="Report.Title" xml:space="preserve">
+    <value>PES6 Patcher {0} – informe del ejecutable</value>
+  </data>
+  <data name="Report.Missing" xml:space="preserve">
+    <value>No encontrado: {0}</value>
+  </data>
+  <data name="Report.Hash" xml:space="preserve">
+    <value>SHA-256: {0}</value>
+  </data>
+  <data name="Log.Untested" xml:space="preserve">
+    <value>Esta versión aún no se ha probado en el juego (SHA-256 {0}). Cuéntanos cómo funciona.</value>
+  </data>
+  <data name="Action.CopyReport" xml:space="preserve">
+    <value>Copiar informe</value>
+  </data>
+  <data name="Gameplay.FreeDirectionUnavailable" xml:space="preserve">
+    <value>(no disponible para este ejecutable)</value>
+  </data>
+  <data name="Report.Result" xml:space="preserve">
+    <value>Ya parcheado: {0} | Corrección panorámica: {1} | Dirección libre: {2} | Regate corto: {3} | Saltar intro: {4} | Tiros libres más fáciles: {5} | Tiros más suaves y precisos: {6} | Probado en el juego: {7}</value>
+  </data>
+  <data name="Error.AlreadyPatched" xml:space="preserve">
+    <value>Este ejecutable ya está parcheado.</value>
+  </data>
+  <data name="State.PatchedWithoutBackup" xml:space="preserve">
+    <value>{0}: ya parcheado, pero falta su original ({1}): vuelve a poner el exe sin parchear antes de aplicar.</value>
+  </data>
+  <data name="Folder.Exe" xml:space="preserve">
+    <value>Ejecutable:</value>
+  </data>
+  <data name="State.Compatible" xml:space="preserve">
+    <value>{0}: original, versión aún no probada en el juego (se encontraron todas las ubicaciones).</value>
+  </data>
+  <data name="Hook.SprintTurn" xml:space="preserve">
+    <value>giros al esprintar</value>
+  </data>
+  <data name="Log.SprintTurnDebug" xml:space="preserve">
+    <value>Tecla de prueba del giro al esprintar: F7 en un partido suma 15 grados (vuelve a 45 tras 90), se muestra en pantalla.</value>
+  </data>
+  <data name="Gameplay.SprintTurnDebug" xml:space="preserve">
+    <value>Prueba: F7 en un partido lo cambia (+15 grados)</value>
+  </data>
+  <data name="Gameplay.SprintTurnDegrees" xml:space="preserve">
+    <value>grados máx. por toque (juego: 22,5)</value>
+  </data>
+  <data name="Gameplay.SprintTurn" xml:space="preserve">
+    <value>Giros más cerrados al esprintar, según la precisión de regate</value>
+  </data>
+  <data name="Log.SprintTurn" xml:space="preserve">
+    <value>Giros al esprintar: el balón puede girar hasta {0} grados por toque de esprint a partir de 95 de precisión de regate (los 22,5 del juego hasta 65, proporcional entre ambos); el jugador gira con un toque que gire más de 22,5 grados; la animación de giro desde 45 grados (en el juego: 112).</value>
+  </data>
+  <data name="Overlay.SprintTurn" xml:space="preserve">
+    <value>GIRO AL ESPRINTAR: {0} GRADOS MÁX. (F7)</value>
+  </data>
+  <data name="Log.Tackle" xml:space="preserve">
+    <value>Alcance al balón suelto: un jugador de los equipos humanos que va a por un balón suelto intenta cogerlo desde el {0} % de la distancia del juego (la IA mantiene la del juego).</value>
+  </data>
+  <data name="Hook.Tackle" xml:space="preserve">
+    <value>alcance al balón suelto</value>
+  </data>
+  <data name="Gameplay.Tackle" xml:space="preserve">
+    <value>Los jugadores recogen el balón suelto desde más lejos</value>
+  </data>
+  <data name="Log.TackleDebug" xml:space="preserve">
+    <value>Tecla de prueba del alcance al balón suelto: F8 en un partido suma 20 % (vuelve al 100 % = el juego, tras el 180 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Overlay.Tackle" xml:space="preserve">
+    <value>ALCANCE AL BALÓN SUELTO: {0} % (F8)</value>
+  </data>
+  <data name="Gameplay.TacklePercent" xml:space="preserve">
+    <value>% del alcance del juego</value>
+  </data>
+  <data name="Gameplay.TackleDebug" xml:space="preserve">
+    <value>Prueba: F8 en un partido lo cambia (+20 %, 100 % = el juego)</value>
+  </data>
+  <data name="Gameplay.LobPower" xml:space="preserve">
+    <value>% de la potencia del juego para los globos (L1), que además son más planos (75 % de su altura)</value>
+  </data>
+  <data name="Log.LobPower" xml:space="preserve">
+    <value>Globos (L1 pulsado cuando el balón sale): {0} % de la potencia del juego, 75 % de su altura (no se cuenta como error de puntería).</value>
+  </data>
+  <data name="Gameplay.LoftedAim" xml:space="preserve">
+    <value>Pases por alto: la pulsación fija la distancia, el stick la dirección</value>
+  </data>
+  <data name="Hook.LoftedAim" xml:space="preserve">
+    <value>puntería del pase por alto</value>
+  </data>
+  <data name="Log.LoftedAim" xml:space="preserve">
+    <value>Pases por alto: una pulsación corta apunta a un compañero más cercano (mismo máximo) y el receptor se busca a menos de 22,5 grados del stick (45 en el juego).</value>
+  </data>
+  <data name="Gameplay.PassLeadPercent" xml:space="preserve">
+    <value>% de la ventaja del juego</value>
+  </data>
+  <data name="Hook.PassLead" xml:space="preserve">
+    <value>ventaja del pase</value>
+  </data>
+  <data name="Gameplay.PassLeadDebug" xml:space="preserve">
+    <value>Prueba: F9 en un partido lo cambia (+10 %)</value>
+  </data>
+  <data name="Log.PassLeadDebug" xml:space="preserve">
+    <value>Tecla de prueba de la ventaja del pase: F9 en un partido suma 10 % (vuelve al 30 % tras el 100 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Gameplay.PassLead" xml:space="preserve">
+    <value>Pases al hueco menos adelantados respecto al receptor</value>
+  </data>
+  <data name="Overlay.PassLead" xml:space="preserve">
+    <value>VENTAJA DEL PASE: {0} % (F9)</value>
+  </data>
+  <data name="Log.PassLead" xml:space="preserve">
+    <value>Ventaja del pase: el pase se apunta {0} % tan adelantado respecto al receptor como en el juego (ambos equipos).</value>
+  </data>
+  <data name="Gameplay.Headers" xml:space="preserve">
+    <value>Remates de cabeza más suaves</value>
+  </data>
+  <data name="Gameplay.HeadersPercent" xml:space="preserve">
+    <value>% de la altura del juego</value>
+  </data>
+  <data name="Gameplay.HeadersDebug" xml:space="preserve">
+    <value>Prueba: F11 en un partido lo cambia (+10 %)</value>
+  </data>
+  <data name="Log.HeadersDebug" xml:space="preserve">
+    <value>Tecla de prueba de los remates de cabeza: F11 en un partido suma 10 % (vuelve al 30 % tras el 100 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Overlay.Headers" xml:space="preserve">
+    <value>REMATES DE CABEZA: {0} % (F11)</value>
+  </data>
+  <data name="Log.Headers" xml:space="preserve">
+    <value>Remates de cabeza: los de los equipos humanos salen al {0} % de la altura del juego (se mantiene la velocidad), así que ya no pasan por encima del larguero.</value>
+  </data>
+  <data name="Gameplay.SuperShot" xml:space="preserve">
+    <value>Supertiro: mantén L1 + R1 al disparar (un tiro, no un globo, por encima de la velocidad máxima del juego)</value>
+  </data>
+  <data name="Gameplay.SuperShotPercent" xml:space="preserve">
+    <value>altura del balón (tiros del juego: 13 a 35)</value>
+  </data>
+  <data name="Gameplay.SuperShotSpeed" xml:space="preserve">
+    <value>velocidad del balón (los tiros más fuertes del juego: unos 30700)</value>
+  </data>
+  <data name="Gameplay.SuperShotWeight" xml:space="preserve">
+    <value>% de peso extra del balón en vuelo, para una estrella (0 = ninguno)</value>
+  </data>
+  <data name="Gameplay.SuperShotStar" xml:space="preserve">
+    <value>desde esta precisión de tiro</value>
+  </data>
+  <data name="Log.SuperShotWeight" xml:space="preserve">
+    <value>Supertiro de una estrella (técnica de tiro desde {1}, creciendo desde {1} menos 15): el balón conserva hasta un {0} % más de peso mientras vuela, así que sube por encima de los defensas y cae bajo el larguero.</value>
+  </data>
+  <data name="Gameplay.SuperShotDebug" xml:space="preserve">
+    <value>Prueba: F12 en un partido lo cambia (+2)</value>
+  </data>
+  <data name="Log.SuperShotDebug" xml:space="preserve">
+    <value>Tecla de prueba del supertiro: F12 en un partido suma 2 a la altura (vuelve a 10 tras 45), se muestra en pantalla.</value>
+  </data>
+  <data name="Overlay.SuperShot" xml:space="preserve">
+    <value>ALTURA DEL SUPERTIRO: {0} (F12)</value>
+  </data>
+  <data name="Log.SuperShot" xml:space="preserve">
+    <value>Supertiro (experimental): un tiro de los equipos humanos con L1 y R1 pulsados deja de ser un globo y sale a una velocidad de {0} (los tiros más fuertes del juego: unos 30700) y una altura de {1}.</value>
+  </data>
+  <data name="Gameplay.StickDeadZone" xml:space="preserve">
+    <value>Zona muerta del stick analógico más pequeña:</value>
+  </data>
+  <data name="Gameplay.StickDeadZonePercent" xml:space="preserve">
+    <value>% del eje (en el juego: 29 %)</value>
+  </data>
+  <data name="Hook.StickDeadZone" xml:space="preserve">
+    <value>zona muerta del stick</value>
+  </data>
+  <data name="Log.StickDeadZone" xml:space="preserve">
+    <value>Stick analógico: zona muerta de cada eje al {0} % (en el juego: 29 %), así que un stick cerca de un eje dirige al jugador en lugar de pegarse al eje.</value>
+  </data>
+  <data name="Gameplay.CheckAll" xml:space="preserve">
+    <value>Marcar todo</value>
+  </data>
+  <data name="Gameplay.CarrierTurn" xml:space="preserve">
+    <value>El jugador gira más rápido con el balón:</value>
+  </data>
+  <data name="Gameplay.CarrierTurnDegrees" xml:space="preserve">
+    <value>grados máx. por fotograma (juego: 1,4)</value>
+  </data>
+  <data name="Hook.SuperShot" xml:space="preserve">
+    <value>supertiro (decisión de globo)</value>
+  </data>
+  <data name="Hook.CarrierTurn" xml:space="preserve">
+    <value>velocidad de giro con el balón</value>
+  </data>
+  <data name="Log.CarrierTurn" xml:space="preserve">
+    <value>Giros con el balón: el jugador gira hasta {0} grados por fotograma (el juego: 1,4), así que sigue al balón tras un toque brusco (ambos equipos); los jugadores sin balón mantienen los 1,4 del juego.</value>
+  </data>
+  <data name="Gameplay.Theme.Passing" xml:space="preserve">
+    <value>Pase</value>
+  </data>
+  <data name="Gameplay.Theme.Shooting" xml:space="preserve">
+    <value>Tiro</value>
+  </data>
+  <data name="Gameplay.Theme.Dribble" xml:space="preserve">
+    <value>Regate</value>
+  </data>
+  <data name="Log.SettingsDetected" xml:space="preserve">
+    <value>Las opciones de abajo son con las que se parcheó {0}.</value>
+  </data>
+  <data name="Log.SettingsUnknown" xml:space="preserve">
+    <value>{0} está parcheado, pero se desconocen sus opciones (parcheado por una versión anterior a la 1.19.0 o por otra herramienta): las opciones de abajo son las predeterminadas. Se recordarán desde la próxima aplicación.</value>
+  </data>
+  <data name="Gameplay.CloseDribbleStrength" xml:space="preserve">
+    <value>% de intensidad (100 = la primera versión, para los mejores regateadores)</value>
+  </data>
+  <data name="Gameplay.CloseDribbleStrengthDebug" xml:space="preserve">
+    <value>Prueba: F10 en un partido lo cambia (+25 %)</value>
+  </data>
+  <data name="Log.CloseDribbleStrengthDebug" xml:space="preserve">
+    <value>Tecla de prueba de la intensidad del regate corto: F10 en un partido suma 25 % (vuelve al 50 % tras el 200 %), se muestra en pantalla.</value>
+  </data>
+  <data name="Overlay.CloseDribbleStrength" xml:space="preserve">
+    <value>REGATE CORTO: {0} % (F10)</value>
+  </data>
+  <data name="Preset.Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Preset.Pro" xml:space="preserve">
+    <value>Pro</value>
+  </data>
+  <data name="Preset.Hardcore" xml:space="preserve">
+    <value>Hardcore</value>
+  </data>
+  <data name="Preset.Info.Normal" xml:space="preserve">
+    <value>Más ayuda, para empezar</value>
+  </data>
+  <data name="Preset.Info.Pro" xml:space="preserve">
+    <value>Los ajustes probados en partidos</value>
+  </data>
+  <data name="Preset.Info.Hardcore" xml:space="preserve">
+    <value>Menos ayuda, más en tus manos</value>
+  </data>
+  <data name="Preset.Summary.Normal" xml:space="preserve">
+    <value>Todas las opciones activadas: tiros más precisos y suaves, el balón más pegado al pie, pases más cercanos al receptor.</value>
+  </data>
+  <data name="Preset.Summary.Pro" xml:space="preserve">
+    <value>Todas las opciones activadas, con los valores probados en partidos.</value>
+  </data>
+  <data name="Preset.Summary.Hardcore" xml:space="preserve">
+    <value>Todas las opciones activadas, con menos ayuda: tiros menos precisos y más fuertes, el primer regate corto, giros más pequeños, pases más adelantados.</value>
+  </data>
+  <data name="Preset.Custom" xml:space="preserve">
+    <value>Ajustes personalizados: no coinciden con ningún perfil (consulta las secciones de la izquierda).</value>
+  </data>
+  <data name="Preset.ShowDetails" xml:space="preserve">
+    <value>Mostrar detalles</value>
+  </data>
+  <data name="Gameplay.AccelerationGap" xml:space="preserve">
+    <value>Mayor diferencia de aceleración entre jugadores (el atributo de aceleración cuenta el doble)</value>
+  </data>
+  <data name="Hook.AccelerationGap" xml:space="preserve">
+    <value>diferencia de aceleración</value>
+  </data>
+  <data name="Log.AccelerationGap" xml:space="preserve">
+    <value>Diferencia de aceleración: el atributo de aceleración pesa el doble en el tiempo necesario para alcanzar una velocidad.</value>
+  </data>
+  <data name="Hook.DefenceLine" xml:space="preserve">
+    <value>línea defensiva</value>
+  </data>
+  <data name="Log.DefenceLine" xml:space="preserve">
+    <value>Línea defensiva: se quita un {0} % del retroceso fijo del juego (unos 11 m), así que la línea de zagueros se sitúa más arriba en el campo (ambos equipos).</value>
+  </data>
+  <data name="Gameplay.DefenceLinePercent" xml:space="preserve">
+    <value>% del retroceso fijo del juego (unos 11 m) que se quita</value>
+  </data>
+  <data name="Gameplay.DefenceLine" xml:space="preserve">
+    <value>Línea defensiva más adelantada:</value>
+  </data>
+  <data name="Hook.ForwardRuns" xml:space="preserve">
+    <value>desmarques de los delanteros</value>
+  </data>
+  <data name="Log.ForwardRuns" xml:space="preserve">
+    <value>Desmarques: se puede elegir a los delanteros para correr más allá de la última línea (un corredor por bando), algo que el juego nunca hacía.</value>
+  </data>
+  <data name="Gameplay.ForwardRuns" xml:space="preserve">
+    <value>Los delanteros se desmarcan hacia el área</value>
+  </data>
+  <data name="Hook.BallPush" xml:space="preserve">
+    <value>empujón del balón</value>
+  </data>
+  <data name="Log.BallPush" xml:space="preserve">
+    <value>Empujón del balón: R1 pulsado tres veces, o el stick derecho empujado a tope mientras el jugador corre, envía su siguiente toque más adelante (stick derecho: hacia el stick, como máximo a 20 grados de su dirección de carrera). Solo equipos humanos.</value>
+  </data>
+  <data name="Gameplay.BallPush" xml:space="preserve">
+    <value>Empujar el balón hacia delante (R1 tres veces, o stick derecho)</value>
+  </data>
+  <data name="Hook.CrossGauge" xml:space="preserve">
+    <value>barra del centro</value>
+  </data>
+  <data name="Log.CrossGauge" xml:space="preserve">
+    <value>Barra del centro: el centro de un jugador humano se retiene mientras ○ siga pulsado y su potencia depende del tiempo que se mantuvo (máxima en {0} ms); sale al soltar ○, o de inmediato si la barra está llena. El stick izquierdo lo dirige (hacia donde mira el jugador si no se mantiene ninguna dirección).</value>
+  </data>
+  <data name="Gameplay.CrossGauge" xml:space="preserve">
+    <value>Barra del centro: mantén ○ para la potencia, stick izquierdo para la dirección (desde la banda)</value>
+  </data>
+  <data name="Gameplay.CrossGaugeMs" xml:space="preserve">
+    <value>Barra del centro: tiempo de carga (ms):</value>
+  </data>
+  <data name="Error.CrossGaugeUnavailable" xml:space="preserve">
+    <value>Este ejecutable no tiene espacio para la barra del centro.</value>
+  </data>
+  <data name="Hook.PassStats" xml:space="preserve">
+    <value>pases según atributos (código del pase raso)</value>
+  </data>
+  <data name="Log.PassAccuracy" xml:space="preserve">
+    <value>Pases según atributos: el error de dirección de un pase raso depende de la precisión de pase corto del pasador (precisión de pase largo para L1 + △): el del juego a {0}, menor por encima, mayor por debajo. L1 + △ también falla en la distancia según el mismo atributo.</value>
+  </data>
+  <data name="Log.LoftedThrough" xml:space="preserve">
+    <value>Pase al hueco por alto (L1 + △): su punto de destino queda a unos 12 m de la línea de gol y 6 m dentro de la línea de banda; sale al {0} % de la velocidad del juego y al {1} % de su altura, con un efecto retro del {2} % de su velocidad (el del juego: un 17 % aprox.).</value>
+  </data>
+  <data name="Gameplay.PassAccuracy" xml:space="preserve">
+    <value>Pases según atributos: los buenos pasadores aciertan, los flojos fallan más</value>
+  </data>
+  <data name="Gameplay.LoftedThrough" xml:space="preserve">
+    <value>Pase al hueco por alto (L1 + △): más corto, algo más alto, se queda en juego</value>
+  </data>
+  <data name="Gameplay.LoftedSpin" xml:space="preserve">
+    <value>Efecto retro (% de la velocidad)</value>
+  </data>
+  <data name="Gameplay.LoftedHeight" xml:space="preserve">
+    <value>Altura (%)</value>
+  </data>
+  <data name="Gameplay.LoftedSpeed" xml:space="preserve">
+    <value>Velocidad (% de la del juego)</value>
+  </data>
+  <data name="Gameplay.PassAccuracyNeutral" xml:space="preserve">
+    <value>Precisión que falla como en el juego</value>
+  </data>
+  <data name="Hook.ShotGauge" xml:space="preserve">
+    <value>velocidad de la barra de tiro</value>
+  </data>
+  <data name="Log.ShotGauge" xml:space="preserve">
+    <value>Barra de tiro: se llena al {0} % de la velocidad del juego, para dar más tiempo a dosificar un tiro.</value>
+  </data>
+  <data name="Gameplay.ShotGaugeSpeed" xml:space="preserve">
+    <value>Velocidad de llenado de la barra de tiro (% de la del juego):</value>
+  </data>
+  <data name="Hook.OffBallPace" xml:space="preserve">
+    <value>ritmo sin balón</value>
+  </data>
+  <data name="Log.OffBallPace" xml:space="preserve">
+    <value>Ritmo sin balón: los jugadores que se colocan corren como máximo a 1,4 m/s más el {0} % de la distancia a su posición, así que trotan hacia una posición cercana en lugar de esprintar (ambos equipos, solo en juego abierto; los desdoblamientos, los desmarques a la espalda de la última línea y todos los saques siguen como en el juego).</value>
+  </data>
+  <data name="Gameplay.OffBallPacePercent" xml:space="preserve">
+    <value>% de la distancia a su posición (más alto: más esprints)</value>
+  </data>
+  <data name="Gameplay.OffBallPace" xml:space="preserve">
+    <value>Ritmo más lento sin balón:</value>
+  </data>
+  <data name="Gameplay.PassPowerGauges" xml:space="preserve">
+    <value>Barras de potencia de pase</value>
+  </data>
+  <data name="Gameplay.ShortPassFrames" xml:space="preserve">
+    <value>Pase corto (fotogramas)</value>
+  </data>
+  <data name="Gameplay.ThroughPassFrames" xml:space="preserve">
+    <value>Pase al hueco (fotogramas)</value>
+  </data>
+  <data name="Gameplay.LoftedThroughFrames" xml:space="preserve">
+    <value>Pase al hueco por alto (fotogramas)</value>
+  </data>
+  <data name="Error.PassGaugeFrames" xml:space="preserve">
+    <value>Las barras de pase requieren de 4 a 60 fotogramas.</value>
+  </data>
+  <data name="Error.PassGaugeUnavailable" xml:space="preserve">
+    <value>Este ejecutable no contiene el código necesario para las barras de potencia de pase.</value>
+  </data>
+  <data name="Log.PassPowerGauges" xml:space="preserve">
+    <value>Barras de pase activadas. La carga completa usa el {0}% de la ventaja habitual del pase al hueco. Las cargas ligeras apuntan más cerca del receptor.</value>
+  </data>
+  <data name="Section.General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Section.Profile" xml:space="preserve">
+    <value>Perfil</value>
+  </data>
+  <data name="Section.Team" xml:space="preserve">
+    <value>Equipo/defensa</value>
+  </data>
+  <data name="Section.Physics" xml:space="preserve">
+    <value>Físicas y velocidad</value>
+  </data>
+  <data name="Preset.Hint" xml:space="preserve">
+    <value>Un perfil ajusta de golpe las opciones de jugabilidad. La pantalla, la intro, el mod de físicas, la velocidad del juego y las teclas de prueba no cambian.</value>
+  </data>
+  <data name="Preset.CustomShort" xml:space="preserve">
+    <value>Personalizado</value>
+  </data>
+  <data name="Action.Log" xml:space="preserve">
+    <value>Registro</value>
+  </data>
+  <data name="Action.CopyLog" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="Action.Close" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="Theme.System" xml:space="preserve">
+    <value>Tema: sistema</value>
+  </data>
+  <data name="Theme.Light" xml:space="preserve">
+    <value>Tema: claro</value>
+  </data>
+  <data name="Theme.Dark" xml:space="preserve">
+    <value>Tema: oscuro</value>
+  </data>
+  <data name="Info.FreeDirection" xml:space="preserve">
+    <value>El jugador corre en cualquier dirección del stick analógico, en lugar de solo 8 direcciones.</value>
+  </data>
+  <data name="Info.StickDeadZone" xml:space="preserve">
+    <value>Reduce la zona muerta de cada eje del stick (29 % en el juego): un stick mantenido cerca de un eje dirige al jugador en lugar de pegarse al eje.</value>
+  </data>
+  <data name="Info.CloseDribble" xml:space="preserve">
+    <value>Toques de balón más cortos, según el atributo de regate: el balón se queda más cerca del pie. El 100 % es la primera versión, pensada para los mejores regateadores.</value>
+  </data>
+  <data name="Info.SprintTurn" xml:space="preserve">
+    <value>Al esprintar, el balón puede girar un ángulo mayor en cada toque, según el atributo de regate (22,5 grados en el juego).</value>
+  </data>
+  <data name="Info.CarrierTurn" xml:space="preserve">
+    <value>El jugador con balón gira más rápido (grados por fotograma, 1,4 en el juego), así que sigue al balón tras un toque brusco. Solo el jugador con balón: los demás mantienen el giro del juego. Ambos equipos.</value>
+  </data>
+  <data name="Info.FreeKick" xml:space="preserve">
+    <value>Tras un tiro libre lanzado con el stick izquierdo hacia arriba, el balón pesa más y cae antes, hasta el siguiente toque.</value>
+  </data>
+  <data name="Info.Shot" xml:space="preserve">
+    <value>Suaviza la potencia de los tiros de tus jugadores. Los tiros de la IA no cambian. También se puede ajustar la velocidad de llenado de la barra de tiro.</value>
+  </data>
+  <data name="Info.ShotAccuracy" xml:space="preserve">
+    <value>Reduce el error de puntería (dirección y altura) de los tiros de tus jugadores. Los tiros de la IA no cambian. Los globos (L1) son más planos (75 % de su altura), con el porcentaje de potencia indicado.</value>
+  </data>
+  <data name="Info.Headers" xml:space="preserve">
+    <value>Los remates de cabeza de tus jugadores salen más bajos (se mantiene la velocidad), así que dejan de pasar por encima del larguero.</value>
+  </data>
+  <data name="Info.SuperShot" xml:space="preserve">
+    <value>Un tiro lanzado manteniendo L1 y R1 deja de ser un globo: es un disparo raso, más rápido que los del juego. Tú eliges la altura y la velocidad del balón, el peso añadido en vuelo para una estrella y el atributo mínimo de tiro. Experimental.</value>
+  </data>
+  <data name="Info.LoftedAim" xml:space="preserve">
+    <value>Pases por alto: una pulsación corta apunta a un compañero más cercano, y el receptor se busca más cerca de la dirección del stick (22,5 grados como máximo, 45 en el juego).</value>
+  </data>
+  <data name="Info.PassLead" xml:space="preserve">
+    <value>Un pase al hueco se apunta menos adelantado respecto al receptor (un porcentaje de la ventaja del juego). Ambos equipos.</value>
+  </data>
+  <data name="Info.PassGauges" xml:space="preserve">
+    <value>Define la duración, en fotogramas, de las barras del pase corto, el pase al hueco y el pase al hueco por alto.</value>
+  </data>
+  <data name="Info.CrossGauge" xml:space="preserve">
+    <value>Desde la banda: el centro se retiene mientras mantengas ○ y su potencia depende del tiempo que lo pulses. Sale al soltar ○, o de inmediato si la barra está llena. El stick izquierdo lo dirige.</value>
+  </data>
+  <data name="Info.PassAccuracy" xml:space="preserve">
+    <value>El error de dirección de un pase depende del atributo de pase del pasador: los buenos pasadores aciertan, los flojos fallan más. El valor es el atributo que falla como en el juego.</value>
+  </data>
+  <data name="Info.LoftedThrough" xml:space="preserve">
+    <value>L1 + △: un pase al hueco por alto, más corto y algo más alto, que se queda en juego. Tú eliges la potencia, la altura y el efecto retro.</value>
+  </data>
+  <data name="Info.Spread" xml:space="preserve">
+    <value>Los jugadores se colocan como en partidos reales. Todos se sitúan más lejos del centro de su equipo, solo a lo ancho del campo (el ajuste). Además, con valores fijos probados en partidos: los jugadores centrales (centrales, centrocampistas centrales, delanteros) se sitúan más lejos del centro del campo, así que el centro está menos saturado; cuando su equipo defiende, los laterales y los defensas que marcan a un rival se sitúan más cerca del centro, así que la defensa deja menos huecos. La longitud de las líneas no cambia respecto al juego. Ambos equipos, excepto los porteros.</value>
+  </data>
+  <data name="Info.Tackle" xml:space="preserve">
+    <value>Un jugador de tus equipos que corre hacia un balón suelto (un pase, un rechace, un balón perdido) intenta cogerlo desde más lejos (un porcentaje de la distancia del juego, 160 unidades). No cambia la presión sobre el jugador con balón. La IA mantiene la del juego salvo que subas su propio valor (100 = el del juego).</value>
+  </data>
+  <data name="Info.DefenceLine" xml:space="preserve">
+    <value>Quita parte del retroceso fijo de la línea defensiva (unos 11 m en el juego): la línea de zagueros se sitúa más arriba en el campo. Ambos equipos.</value>
+  </data>
+  <data name="Info.OffBallPace" xml:space="preserve">
+    <value>Los jugadores sin balón trotan hacia una posición cercana en lugar de esprintar. Cuanto mayor el valor, más esprintan. Solo en juego abierto, ambos equipos.</value>
+  </data>
+  <data name="Info.ForwardRuns" xml:space="preserve">
+    <value>Se puede elegir a los delanteros para correr más allá de la última línea (un corredor por equipo), algo que el juego nunca hacía.</value>
+  </data>
+  <data name="Info.BallPush" xml:space="preserve">
+    <value>R1 pulsado tres veces, o el stick derecho empujado a fondo mientras corre, envía el siguiente toque más lejos por delante del jugador. Solo equipos humanos.</value>
+  </data>
+  <data name="Info.SpeedGap" xml:space="preserve">
+    <value>El atributo de velocidad máxima pesa más: la diferencia entre jugadores rápidos y lentos aumenta (un porcentaje de la diferencia del juego).</value>
+  </data>
+  <data name="Info.AccelerationGap" xml:space="preserve">
+    <value>El atributo de aceleración pesa el doble en el tiempo necesario para alcanzar una velocidad.</value>
+  </data>
+  <data name="Info.PhysicsMod" xml:space="preserve">
+    <value>Carga el mod de físicas de PityCharly: potencia de pase y peso del balón.</value>
+  </data>
+  <data name="Info.Speed" xml:space="preserve">
+    <value>La velocidad del juego. 1.00 es la velocidad original.</value>
+  </data>
+  <data name="Info.Borderless" xml:space="preserve">
+    <value>Necesaria por encima de 1920 × 1080: la ventana sin bordes cubre toda la pantalla.</value>
+  </data>
+  <data name="Info.SkipIntro" xml:space="preserve">
+    <value>El juego arranca sin el vídeo inicial ni los logotipos.</value>
+  </data>
+  <data name="Hook.CentralWidth" xml:space="preserve">
+    <value>anchura de los jugadores centrales</value>
+  </data>
+  <data name="Hook.DefenceWidth" xml:space="preserve">
+    <value>anchura de la defensa</value>
+  </data>
+  <data name="Log.Spacing" xml:space="preserve">
+    <value>Separación, forma: los jugadores centrales al {0} % de su distancia al eje del campo, los laterales al {1} % cuando su equipo defiende, los defensas que marcan al {2} %.</value>
+  </data>
+  <data name="Info.ManualShots" xml:space="preserve">
+    <value>El tiro va hacia donde apunta el stick izquierdo, medido desde la dirección de la portería y multiplicado por una ganancia: el 100 % es el ángulo propio del stick (demasiado sensible: una portería mide solo de 9 a 11 grados de ancho desde 25 m), el 35 % es el valor por defecto. Se elimina el error aleatorio del juego. Equipos humanos, con el stick empujado; con el stick suelto, la puntería del propio juego.</value>
+  </data>
+  <data name="Gameplay.ManualShotsGain" xml:space="preserve">
+    <value>Ganancia del stick (% de su ángulo respecto al eje de la portería):</value>
+  </data>
+  <data name="Gameplay.ManualShots" xml:space="preserve">
+    <value>Tiros manuales (el stick izquierdo fija la dirección del tiro)</value>
+  </data>
+  <data name="Log.ManualShots" xml:space="preserve">
+    <value>Tiros manuales: el tiro de un humano va hacia donde apunta el stick izquierdo (el ángulo del stick respecto al eje de la portería x {0} %), sin error aleatorio. Stick suelto: la puntería del propio juego.</value>
+  </data>
+  <data name="Hook.ManualShots" xml:space="preserve">
+    <value>tiros manuales</value>
+  </data>
+  <data name="Preset.Export" xml:space="preserve">
+    <value>Exportar ajustes…</value>
+  </data>
+  <data name="Preset.Import" xml:space="preserve">
+    <value>Importar ajustes…</value>
+  </data>
+  <data name="Preset.ShareHint" xml:space="preserve">
+    <value>Comparte tus opciones de jugabilidad como archivo, o carga el de otra persona. La pantalla, la intro, el mod de físicas, la velocidad del juego y las teclas de prueba no forman parte de él.</value>
+  </data>
+  <data name="Dialog.SettingsFilter" xml:space="preserve">
+    <value>Ajustes (*.ini)|*.ini|Todos los archivos (*.*)|*.*</value>
+  </data>
+  <data name="Dialog.ExportTitle" xml:space="preserve">
+    <value>Exportar los ajustes de jugabilidad</value>
+  </data>
+  <data name="Dialog.ImportTitle" xml:space="preserve">
+    <value>Importar ajustes de jugabilidad</value>
+  </data>
+  <data name="Log.SettingsExported" xml:space="preserve">
+    <value>Ajustes guardados en {0}.</value>
+  </data>
+  <data name="Log.SettingsImported" xml:space="preserve">
+    <value>Ajustes leídos de {0} ({1} opciones). Solo se cargan en la ventana: haz clic en Aplicar para escribirlos en el juego.</value>
+  </data>
+  <data name="Log.SettingsImportSkipped" xml:space="preserve">
+    <value>{0} líneas del archivo tenían un valor incorrecto y tomaron su valor por defecto.</value>
+  </data>
+  <data name="Msg.SettingsImported" xml:space="preserve">
+    <value>Los ajustes se han cargado en la ventana.
+
+Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izquierda y haz clic en Aplicar.</value>
+  </data>
+  <data name="Msg.SettingsBadFile" xml:space="preserve">
+    <value>{0} no es un archivo de ajustes de PES6 Patcher.</value>
+  </data>
+  <data name="Gameplay.TackleAiPercent" xml:space="preserve">
+    <value>% del alcance del juego para los equipos de la IA (100 = el del juego)</value>
+  </data>
+  <data name="Log.TackleAi" xml:space="preserve">
+    <value>Alcance al balón suelto: un jugador de los equipos de la IA que va a por un balón suelto intenta cogerlo desde el {0} % de la distancia del juego.</value>
+  </data>
+  <data name="Gameplay.StrideWindow" xml:space="preserve">
+    <value>Giros más rápidos con el balón (el stick se vuelve a leer antes tras un toque)</value>
+  </data>
+  <data name="Hook.StrideWindow" xml:space="preserve">
+    <value>zancadas más rápidas con el balón</value>
+  </data>
+  <data name="Log.StrideWindow" xml:space="preserve">
+    <value>Zancadas más rápidas con el balón: el stick se vuelve a leer antes tras cada toque (23 - atributo / 5 fotogramas en lugar de 17 - atributo / 10).</value>
+  </data>
+  <data name="Info.StrideWindow" xml:space="preserve">
+    <value>El juego solo vuelve a leer el stick cuando han pasado suficientes fotogramas desde el último toque, y después una zancada tiene que terminar antes de que el jugador siga una nueva dirección. Esto acorta esa espera, más para los jugadores menos ágiles: el jugador con balón toca el balón y cambia de dirección con más frecuencia. Todos los jugadores, humanos y de la CPU.</value>
+  </data>
+  <data name="Hook.StrongerCurve" xml:space="preserve">
+    <value>más efecto</value>
+  </data>
+  <data name="Gameplay.StrongerCurve" xml:space="preserve">
+    <value>Más efecto en tiros libres y tiros colocados (no en los pases)</value>
+  </data>
+  <data name="Log.FreeKickPower" xml:space="preserve">
+    <value>Potencia del tiro libre: un tiro libre sale a max(100, potencia de tiro + 22) % de la velocidad del juego (120 % con 98 de potencia de tiro, la del juego con 78 o menos).</value>
+  </data>
+  <data name="Log.StrongerCurve" xml:space="preserve">
+    <value>Más efecto en los tiros: un tiro con efecto pierde su curva al {0} % del ritmo del juego en cada fotograma de contacto con el suelo (19 %: se curva unas 2,5 veces más, un tiro libre rozado unos 6 m a 29 m en lugar de 1,5 a 2). Los pases mantienen la curva del juego.</value>
+  </data>
+  <data name="Info.FreeKickPower" xml:space="preserve">
+    <value>La velocidad de un tiro libre se multiplica por max(100, potencia de tiro + 22) / 100: 120 % para un lanzador con 98 de potencia de tiro, un tiro libre que salía a 31 000 sale ahora a unos 37 000 (la velocidad del supertiro), nada con una potencia de tiro de 78 o menos. La barra y la puntería no cambian. Necesita los ganchos de tiro, que se añaden con ella. Tiros libres humanos y de la CPU.</value>
+  </data>
+  <data name="Gameplay.FreeKickPower" xml:space="preserve">
+    <value>Los tiros libres salen más rápido con tiradores fuertes (120 % con 98 de potencia de tiro)</value>
+  </data>
+  <data name="Info.StrongerCurve" xml:space="preserve">
+    <value>El juego curva el balón con efecto a lo largo de un arco, pero debilita ese arco en cada fotograma en que el balón toca el suelo, y un golpeo empieza con uno a cuatro de esos fotogramas: un tiro libre rozado acaba con una curva unas 2,5 veces más débil de lo que el juego calculó. Esto reduce esa pérdida al porcentaje que fijes (19 % por defecto, el 100 % es el del juego; menos es más efecto). Solo cambian los tiros (tiros libres, tiros colocados): los pases mantienen la curva del juego. La velocidad no se toca; el lado de la curva sigue dependiendo del stick y del pie. Humanos y CPU.</value>
+  </data>
+  <data name="Hook.FreeKickPower" xml:space="preserve">
+    <value>potencia del tiro libre</value>
+  </data>
+  <data name="Hook.AiDribble" xml:space="preserve">
+    <value>direcciones de regate de la CPU</value>
+  </data>
+  <data name="Gameplay.AiDribble" xml:space="preserve">
+    <value>Los jugadores de la CPU regatean en 360 grados (no solo en 8 direcciones)</value>
+  </data>
+  <data name="Log.AiDribble" xml:space="preserve">
+    <value>Regate de la CPU en 360 grados: sus toques de regate dejan de limitarse a las 8 direcciones del juego.</value>
+  </data>
+  <data name="Info.AiDribble" xml:space="preserve">
+    <value>El juego envía los toques de regate de la CPU exactamente en una de 8 direcciones (recto hacia delante, de lado, o a 45 grados), así que sus jugadores regatean en línea recta. Con esta opción, ese toque va a medio camino hacia la carrera del jugador, o sigue su objetivo o su puntería, cuando hay uno a menos de 22,5 grados; si no, se gira hacia su objetivo hasta 2,8 grados: el jugador sigue girando hacia donde el juego quiere. Cerca de una línea de banda, su portador también deja de sacar el balón regateando: a menos de 4 m de la línea, un toque que saldría hacia fuera o exactamente a lo largo de ella se envía a lo largo de la línea, 3 grados hacia el campo (en 4 partidos CPU contra CPU, los regates que salían por la banda pasaron de 17 a 3). Las decisiones de la CPU no cambian; los jugadores humanos no se ven afectados.</value>
+  </data>
+  <data name="Hook.RefereeLadder" xml:space="preserve">
+    <value>tabla de árbitros</value>
+  </data>
+  <data name="Log.RefereeLadder" xml:space="preserve">
+    <value>Árbitros: los diez árbitros del menú se ordenan de Mario (silbato 30, primera amarilla con un total de faltas de 54, roja directa desde una puntuación de falta de 110) a Kazuki (silbato 99, amarilla a 35, roja desde 71).</value>
+  </data>
+  <data name="Gameplay.RefereeLadder" xml:space="preserve">
+    <value>Árbitros ordenados de permisivo a estricto (de Mario a Kazuki)</value>
+  </data>
+  <data name="Info.RefereeLadder" xml:space="preserve">
+    <value>Los diez árbitros del menú de partido amistoso pasan a ser claramente distintos entre sí, del más permisivo (Mario) al más estricto (Kazuki). Silbato (con qué facilidad un contacto se convierte en falta) de 30 a 99. La tarjeta amarilla por una primera falta llega con un total de faltas de 54 (Mario) hasta 35 (Kazuki), la roja directa con una puntuación de falta de 110 hasta 71. Solo cambia la tabla de árbitros: la ley de la ventaja (una entrada que gana el balón no es falta), los dados en el área y las tarjetas de los penaltis siguen como en el juego.</value>
+  </data>
+  <data name="Info.RefereeBoxCut" xml:space="preserve">
+    <value>Una falta leve (puntuación inferior a 20) en el área del propio infractor se resolvía antes con dados contra el valor de área del árbitro: las puntuaciones inferiores a 9 siempre se anulaban, las demás perdían 10 salvo que los dados dijeran otra cosa. Con esta opción la falta pierde en cambio una reducción fija, determinada por el árbitro: 9 para Mario (un contacto leve en el área suele significar que sigue el juego) hasta 0 para Kazuki (toda falta cuenta, así que es penalti). Los diez árbitros del menú reciben su valor de área en la tabla de árbitros. No hace nada sin árbitros del menú.</value>
+  </data>
+  <data name="Hook.RefereeBoxCut" xml:space="preserve">
+    <value>regla de área del árbitro (dados de una falta leve en el área)</value>
+  </data>
+  <data name="Log.RefereeBoxCut" xml:space="preserve">
+    <value>Reducción de área del árbitro: una falta leve en el área del propio infractor pierde una reducción fijada por el árbitro (9 para Mario hasta 0 para Kazuki) en lugar de los dados.</value>
+  </data>
+  <data name="Gameplay.RefereeBoxCut" xml:space="preserve">
+    <value>Faltas leves en el área reducidas por el árbitro (en lugar de los dados)</value>
+  </data>
+  <data name="Hook.PenaltyYellow" xml:space="preserve">
+    <value>decisión de tarjeta de la función de falta</value>
+  </data>
+  <data name="Gameplay.PenaltyYellow" xml:space="preserve">
+    <value>Penalti: al menos tarjeta amarilla</value>
+  </data>
+  <data name="Log.PenaltyYellow" xml:space="preserve">
+    <value>Amarilla de penalti: una falta que cuenta en el área del propio infractor siempre se pita y recibe al menos una tarjeta amarilla; un jugador amonestado es expulsado.</value>
+  </data>
+  <data name="Info.PenaltyYellow" xml:space="preserve">
+    <value>Una falta de tipo normal (una entrada o un contacto) que cuenta en el área del propio infractor siempre se pita: el juego ya no permite que la comprobación de ventaja la anule cuando el defensor se queda con el balón. Además recibe al menos una tarjeta amarilla. Un jugador que ya está amonestado recibe la segunda amarilla y es expulsado. Las faltas leves reducidas a nada por la regla de área del árbitro (ver la reducción de área) se siguen anulando primero. No se aplica en el modo de juego sin tarjetas.</value>
+  </data>
+  <data name="Log.GroundPassCurve" xml:space="preserve">
+    <value>Pases rasos con efecto: R2 + ✕ o △ curva un pase raso (hacia el lado que eligió el juego), más fuerte con un jugador de atributo de efecto alto y solo en pases largos; tus pases rasos sin R2 van rectos.</value>
+  </data>
+  <data name="Gameplay.GroundPassCurve" xml:space="preserve">
+    <value>Pases rasos con efecto: R2 + el botón de pase</value>
+  </data>
+  <data name="Info.GroundPassCurve" xml:space="preserve">
+    <value>Mantén R2 con el botón de pase (✕, o △ para el pase al hueco) para dar efecto a un pase raso, hacia el lado que elige el juego. La curva es más fuerte para un pasador con un atributo de efecto alto (una curva cerrada con 99, la del juego con 70, una abierta con 30) y depende de la longitud del pase: ninguna en un pase corto, creciendo hasta el máximo en uno largo. Sin R2 tus pases rasos van rectos (el juego curvaba los que se elevan un poco). L1 + △ mantiene la curva del juego. La CPU mantiene los pases del juego. Dos casillas más abajo: «Sin R2» hace que todos tus pases rasos tengan efecto como si mantuvieras R2 (L1 + △ incluido); «Los pases rasos de la CPU también tienen efecto» da a los pases de la CPU la misma curva, según el atributo de efecto del pasador y la longitud del pase.</value>
+  </data>
+  <data name="Hook.GroundPassCurve" xml:space="preserve">
+    <value>pase raso con efecto</value>
+  </data>
+  <data name="Gameplay.StrongerCurvePercent" xml:space="preserve">
+    <value>% de la pérdida de curva del juego</value>
+  </data>
+  <data name="Log.FiveSubstitutions" xml:space="preserve">
+    <value>5 sustituciones: un partido de competición permite 5 sustituciones en lugar de 3.</value>
+  </data>
+  <data name="Hook.FiveSubstitutions" xml:space="preserve">
+    <value>límite de sustituciones de un partido de competición</value>
+  </data>
+  <data name="Info.FiveSubstitutions" xml:space="preserve">
+    <value>Un partido de competición (liga, copa) permite 5 sustituciones por equipo en lugar de 3, para ti y para la CPU. Un partido amistoso no cambia: su número de sustituciones ya se elige en el menú de ajustes del partido.</value>
+  </data>
+  <data name="Gameplay.FiveSubstitutions" xml:space="preserve">
+    <value>5 sustituciones en competiciones</value>
+  </data>
+  <data name="Hook.FastTiring" xml:space="preserve">
+    <value>los jugadores rápidos se cansan antes</value>
+  </data>
+  <data name="Gameplay.FastTiring" xml:space="preserve">
+    <value>Los jugadores rápidos se cansan antes (pérdida de energía según velocidad máxima)</value>
+  </data>
+  <data name="Gameplay.FastTiringPercent" xml:space="preserve">
+    <value>% más de energía perdida por punto de velocidad máxima por encima de 75</value>
+  </data>
+  <data name="Log.FastTiring" xml:space="preserve">
+    <value>Los jugadores rápidos se cansan antes: cada pérdida de energía de un jugador aumenta un {0} % por punto de velocidad máxima por encima de 75 (4 %: x1,96 con 99, x1,40 con 85, sin cambios con 75 o menos). Por debajo de la mitad de su energía, el juego reduce la velocidad máxima y la aceleración de un jugador.</value>
+  </data>
+  <data name="Info.FastTiring" xml:space="preserve">
+    <value>En el juego, un jugador rápido no se cansa más que uno lento: la energía depende solo de la resistencia y el esfuerzo. Esto aumenta cada pérdida de energía de un jugador con más de 75 de velocidad máxima, según el porcentaje que fijes por punto por encima de 75 (4 % por defecto: x1,16 con 79, x1,40 con 85, x1,76 con 94, x1,96 con 99). El juego solo frena a un jugador cuando su energía baja de la mitad: en partidos completos de 5 minutos entre CPU al 4 %, los jugadores rápidos con poca resistencia llegaron ahí desde el minuto 4 y perdieron de 4 a 5 puntos de velocidad máxima, mientras que los rápidos con mucha resistencia solo llegaron al final. Humanos y CPU.</value>
+  </data>
+  <data name="Gameplay.GroundPassCurveAuto" xml:space="preserve">
+    <value>Sin R2: todos mis pases rasos con efecto (según el atributo de efecto y la longitud del pase)</value>
+  </data>
+  <data name="Gameplay.GroundPassCurveComputer" xml:space="preserve">
+    <value>Los pases rasos de la CPU también tienen efecto</value>
+  </data>
+  <data name="Log.GroundPassCurveAuto" xml:space="preserve">
+    <value>Pases rasos con efecto sin R2: todo pase raso humano tiene efecto como si se mantuviera R2 (según el atributo de efecto del pasador y la longitud del pase; un pase muy corto va recto).</value>
+  </data>
+  <data name="Log.GroundPassCurveComputer" xml:space="preserve">
+    <value>Pases rasos con efecto para la CPU: sus pases rasos tienen efecto de la misma forma (según el atributo de efecto del pasador y la longitud del pase).</value>
+  </data>
+  <data name="Info.GroundPassLift" xml:space="preserve">
+    <value>En el juego un pase raso da un saltito de unos milímetros al golpearlo y luego rueda por el suelo como una bola de billar. Con esta opción todo pase raso (✕, △, pared, tuyo y de la CPU) se despega un poco del suelo: unos 20 cm, y luego da de 1 a 4 botecitos antes de rodar. Un balón en el aire no se frena como uno que rueda, así que un pase cuya altura se eleva también se golpea un 15 % más suave: llega al receptor más o menos al mismo ritmo que antes. Los pases que el juego ya golpea más altos mantienen su altura y velocidad.</value>
+  </data>
+  <data name="Gameplay.GroundPassLift" xml:space="preserve">
+    <value>Los pases rasos se despegan un poco del suelo</value>
+  </data>
+  <data name="Log.GroundPassLift" xml:space="preserve">
+    <value>Los pases rasos se despegan un poco del suelo (altura de al menos 12, un 15 % más lentos al elevarse)</value>
+  </data>
+  <data name="Hook.GroundPassLift" xml:space="preserve">
+    <value>altura del pase raso</value>
+  </data>
+  <data name="Log.BoxRush" xml:space="preserve">
+    <value>Ataque al área: en una banda del último tercio, los delanteros y los centrocampistas ofensivos y de banda del equipo con balón van hacia los palos.</value>
+  </data>
+  <data name="Gameplay.BoxRush" xml:space="preserve">
+    <value>Delanteros y mediapuntas atacan el área en ataques por banda</value>
+  </data>
+  <data name="Info.BoxRush" xml:space="preserve">
+    <value>En el juego, los delanteros esperan detrás del último defensa, fuera del área, mientras el balón está en una banda: cuando llega el centro, a menudo no hay nadie para rematarlo (en partidos de CPU, de 1,3 a 2,3 compañeros en el área cuando el balón entra desde una banda, frente a 3,3 a 3,5 en partidos reales). Con esta opción, cuando tu equipo tiene el balón en una banda del último tercio, los delanteros y los centrocampistas ofensivos y de banda van al primer palo (los del lado del balón) o al segundo palo, tan adentro como permite el fuera de juego: el último defensa, o el balón cuando el extremo ya lo ha superado. Probado en un partido: hasta 3 jugadores en el área para un centro. Más jugadores arriba también deja menos detrás del balón: los contraataques recibidos fueron más frecuentes en partidos de CPU. Un equipo con estrategia defensiva (los dos niveles más bajos) mantiene atrás a sus delanteros. La posición se fija en cada fotograma: el juego solo la recalcula de vez en cuando, así que antes los delanteros solían conservar una posición antigua durante segundos. No se envía a los defensas al área durante estos ataques (una posición dada allí se mantiene en su borde), solo entran los delanteros y los centrocampistas.</value>
+  </data>
+  <data name="Hook.BoxRush" xml:space="preserve">
+    <value>ataque al área</value>
+  </data>
+  <data name="Hook.StrideTurns" xml:space="preserve">
+    <value>giros más cerrados con el balón</value>
+  </data>
+  <data name="Gameplay.StrideTurns" xml:space="preserve">
+    <value>Giros más cerrados con el balón (de 70 a 112 grados tan rápidos como los giros pequeños)</value>
+  </data>
+  <data name="Info.StrideTurns" xml:space="preserve">
+    <value>En el juego, un jugador con balón que gira 70 grados o más (stick contra la dirección en que mira) pasa por un camino más lento: ninguna zancada nueva hasta que casi mira en la nueva dirección, y luego una animación de giro. Esos giros se sienten rígidos con el mando. Con esta opción, ese camino empieza a los 112 grados: los giros de 70 a 112 grados se hacen como los más pequeños. Una zancada nueva sigue esperando al fotograma 10 de la actual, así que el jugador no se queda parado. Funciona mejor con el regate corto al 100 %: por encima, el jugador puede pisar el balón en giros cortos. Todos los jugadores, humanos y de la CPU.</value>
+  </data>
+  <data name="Log.StrideTurns" xml:space="preserve">
+    <value>Giros más cerrados con el balón: los giros de 70 a 112 grados siguen el camino de zancada rápida, tras una puerta más ancha del fotograma 10.</value>
+  </data>
+  <data name="Gameplay.StickSkills" xml:space="preserve">
+    <value>Bicicletas y ruletas con el stick derecho</value>
+  </data>
+  <data name="Log.StickSkills" xml:space="preserve">
+    <value>Bicicletas y ruletas con el stick derecho: desde el frente del jugador, un barrido hacia un lado y una parada es una bicicleta, un giro completo una ruleta; un golpe hacia delante empuja el balón al soltar.</value>
+  </data>
+  <data name="Hook.StickSkills" xml:space="preserve">
+    <value>bicicletas y ruletas con el stick derecho</value>
+  </data>
+  <data name="Info.StickSkills" xml:space="preserve">
+    <value>Junto con el empujón del balón. El stick derecho hace los movimientos de regate, como en los juegos de fútbol recientes. Empieza con el stick hacia el frente del jugador (hacia donde corre): barre hacia un lado y para (o suelta) para una bicicleta, gíralo un círculo completo para una ruleta. Un golpe hacia delante solo, al soltar, sigue empujando el balón hacia delante. Durante un movimiento el juego no ve el stick derecho: en PES6 un cuarto de vuelta ya era una ruleta, así que la bicicleta no se distinguía. Solo mando 1; la bicicleta, como en el juego, casi no se hace en esprint.</value>
+  </data>
+  <data name="Section.Recording" xml:space="preserve">
+    <value>Grabación de partidos</value>
+  </data>
+  <data name="Recording.Enable" xml:space="preserve">
+    <value>Grabar mis partidos mientras el patcher esté abierto</value>
+  </data>
+  <data name="Recording.Badge" xml:space="preserve">
+    <value>sí</value>
+  </data>
+  <data name="Info.Recording" xml:space="preserve">
+    <value>Cada partido jugado mientras esta casilla está marcada y el patcher sigue abierto se guarda como un archivo zip: las posiciones de los jugadores y del balón, ambas plantillas (nombres y atributos, tal como los dejaron tus parches), las entradas del mando y del teclado, los eventos del partido (goles, faltas, tarjetas, sustituciones) y las opciones del patcher. Solo lee el juego: no se cambia nada en él, no se envía nada a ninguna parte, los archivos se quedan en este PC. Envía un zip para contar cómo se jugó un partido.</value>
+  </data>
+  <data name="Recording.Hint" xml:space="preserve">
+    <value>Mantén el patcher abierto mientras juegas. Un partido se detecta solo y se guarda al terminar. Pulsa F9 durante un partido para marcar un momento (un pitido lo confirma).</value>
+  </data>
+  <data name="Recording.State.Off" xml:space="preserve">
+    <value>La grabación está desactivada.</value>
+  </data>
+  <data name="Recording.State.WaitingForGame" xml:space="preserve">
+    <value>Esperando a que arranque PES6.</value>
+  </data>
+  <data name="Recording.State.WaitingForMatch" xml:space="preserve">
+    <value>PES6 está en marcha: esperando un partido.</value>
+  </data>
+  <data name="Recording.State.Recording" xml:space="preserve">
+    <value>Grabando un partido…</value>
+  </data>
+  <data name="Recording.LastSaved" xml:space="preserve">
+    <value>Último partido guardado: {0}</value>
+  </data>
+  <data name="Recording.Folder" xml:space="preserve">
+    <value>Carpeta: {0}</value>
+  </data>
+  <data name="Recording.OpenFolder" xml:space="preserve">
+    <value>Abrir la carpeta</value>
+  </data>
+  <data name="Log.BodyBalance" xml:space="preserve">
+    <value>Diferencias de equilibrio corporal más amplias: las 109 comprobaciones de equilibrio obtienen clamp(3 × equilibrio − 175, 0, 100).</value>
+  </data>
+  <data name="Hook.BodyBalance" xml:space="preserve">
+    <value>equilibrio corporal</value>
+  </data>
+  <data name="Info.BodyBalance" xml:space="preserve">
+    <value>PES6 convierte el equilibrio corporal en una probabilidad con 2 × (equilibrio − 50): un jugador con 60 obtiene 20, uno con 90 obtiene 80, así que la diferencia entre un extremo ligero y un central fuerte sigue siendo pequeña en choques de hombro, entradas, y pases o tiros bajo presión. Con esta opción, toda comprobación que lee el equilibrio obtiene en cambio 3 × equilibrio − 175, limitado entre 0 y 100: 60 da 5, 70 da 35, 80 da 65, 90 da 95, 92 o más da 100. Las fórmulas de las comprobaciones no cambian: un equilibrio mayor ayuda a su jugador en todas ellas, solo que las diferencias son más amplias. Todos los jugadores, humanos y de la CPU. Propuesto por Gureen (#99). En partidos CPU contra CPU el cambio fue demasiado pequeño para medirlo: tus grabaciones de partidos (página Grabación de partidos) lo dirán.</value>
+  </data>
+  <data name="Gameplay.BodyBalance" xml:space="preserve">
+    <value>Diferencias de equilibrio corporal más amplias (los jugadores con mucho equilibrio ganan más contactos)</value>
+  </data>
+  <data name="Gameplay.CloseDribbleMessage" xml:space="preserve">
+    <value>Mostrar el mensaje en pantalla (F1)</value>
+  </data>
+  <data name="Gameplay.CounterLongBall" xml:space="preserve">
+    <value>Estrategia de Contraataque: la CPU juega balones largos desde su campo</value>
+  </data>
+  <data name="Hook.CounterLongBall" xml:space="preserve">
+    <value>balón largo del contraataque</value>
+  </data>
+  <data name="Info.CounterLongBall" xml:space="preserve">
+    <value>En el juego, la CPU juega casi todo en pases rasos cortos (en partidos de CPU unos 40 pases rasos y menos de 3 pases por alto por minuto con balón), incluso con la estrategia de Contraataque activada, que solo mantiene a sus delanteros contra la línea de los defensas. Con esta opción, cuando un equipo de la CPU tiene Contraataque activado, su portador del balón en su propio campo juega un pase por alto en lugar de un pase raso cuando el compañero que eligió el juego está por delante de él y a más de 25 m: balones largos hacia los delanteros, ganados o perdidos. Los pases cortos, laterales y hacia atrás siguen siendo rasos. El receptor sigue siendo elección del juego. Tus propios jugadores no se ven afectados. Medido en partidos de CPU: Inglaterra, con Contraataque activado, pasó del 10 % al 33 % de pases por alto desde su propio campo, con una longitud mediana de 31 m.</value>
+  </data>
+  <data name="Log.CounterLongBall" xml:space="preserve">
+    <value>Balón largo del contraataque: un equipo de la CPU con Contraataque activado juega como pases por alto sus pases desde su propio campo a un compañero por delante y a más de 25 m.</value>
+  </data>
+  <data name="Hook.BallHit" xml:space="preserve">
+    <value>balón en la cara</value>
+  </data>
+  <data name="Gameplay.BallHit" xml:space="preserve">
+    <value>Balón en la cara o en la ingle: el jugador cae, y se queda en el suelo si le da bajo</value>
+  </data>
+  <data name="Info.BallHit" xml:space="preserve">
+    <value>En el juego, un jugador golpeado por un balón potente solo se estremece (una reacción corta de pie), y solo con un balón por encima de la cintura. Con esta opción, un jugador golpeado por un balón potente (un tiro fuerte o un despeje, no un pase) cae al suelo como tras una entrada. Si le da en la cara, se levanta tras un segundo aproximadamente; el juego puede lesionarlo, como tras un contacto fuerte, si su ajuste de lesiones está activado. Si le da más abajo, en la ingle, se queda en el suelo agarrándose durante unos 8 segundos, con las animaciones de lesionado del propio juego, y luego sigue jugando; su lesión, si la hay, sigue siendo leve. El juego continúa mientras tanto: el árbitro no detiene el partido, como en PES6 con toda lesión. Afecta a ambos equipos. Medido con balones lanzados contra jugadores: 6 caídas en 6 balones a la cara, 5 jugadores en el suelo unos 8 s en 6 balones a la ingle, nada con balones más lentos.</value>
+  </data>
+  <data name="Log.BallHit" xml:space="preserve">
+    <value>Balón en la cara o en la ingle: un jugador golpeado por un balón potente cae; si le da en la ingle, se queda en el suelo unos 8 s.</value>
+  </data>
+  <data name="Gameplay.Handball" xml:space="preserve">
+    <value>Faltas de mano</value>
+  </data>
+  <data name="Log.Handball" xml:space="preserve">
+    <value>Mano: un toque de balón con el brazo es falta en cualquier lugar, penalti en el área del propio jugador; el portero solo fuera de su área.</value>
+  </data>
+  <data name="Info.Handball" xml:space="preserve">
+    <value>En el juego, una mano solo se pita cuando un brazo mete el balón en la portería desde el último tercio, lo que nunca ocurre en un partido: los toques con el brazo quedan impunes. Con esta opción, en juego corrido, un toque de balón con un codo o una muñeca (el juego sabe qué parte del cuerpo tocó el balón) es falta en cualquier punto del campo, incluido el jugador con balón: tiro libre, o penalti en el área del propio jugador. El portero solo comete mano fuera de su área. Sin tarjeta directa: como una falta leve, solo suma al total de faltas del jugador. Los saques de banda y demás reanudaciones no cuentan. Afecta a ambos equipos. Medido en partidos CPU contra CPU con balones lanzados a la altura del brazo: los toques naturales con el brazo se pitaron con tiro libre, ninguna mano para el portero en su área, 3 penaltis de 5 manos de defensas en su propia área (los otros 2 sobre la línea o fuera: tiros libres).</value>
+  </data>
+  <data name="Hook.Handball" xml:space="preserve">
+    <value>comprobación de mano tras un toque de balón</value>
+  </data>
+  <data name="Info.PressingStrategy" xml:space="preserve">
+    <value>En el juego, solo un jugador a la vez va a presionar al portador del balón: además del jugador elegido, los dos perseguidores extra se eligen solo entre los jugadores muy cercanos al balón, y la estrategia de Presión solo adelanta al equipo hacia el balón. Con esta opción, cuando un equipo tiene Presión activada, sus perseguidores extra se eligen hasta al doble de esa distancia del balón, así que dos o tres jugadores cierran juntos al portador. Sin la estrategia no cambia nada. Funciona para ambos equipos: para el tuyo cuando activas Presión, y para la CPU, que la activa por sí sola al defender si Presión está entre sus cuatro estrategias. Medido en partidos de CPU: el equipo con Presión activada tuvo dos o más presionadores a la vez en 38 muestras de 1000, frente a 6 del otro equipo. Con la distancia mayor activa durante todo el partido, había demasiada presión: de ahí el vínculo con la estrategia.</value>
+  </data>
+  <data name="Gameplay.PressingStrategy" xml:space="preserve">
+    <value>Estrategia de Presión: el equipo presiona de verdad</value>
+  </data>
+  <data name="Hook.PressingStrategy" xml:space="preserve">
+    <value>prueba de distancia de los perseguidores extra</value>
+  </data>
+  <data name="Log.PressingStrategy" xml:space="preserve">
+    <value>Estrategia de Presión: un equipo con Presión activada presiona al portador del balón con más jugadores.</value>
+  </data>
+</root>
