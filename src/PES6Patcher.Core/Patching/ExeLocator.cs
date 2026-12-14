@@ -368,9 +368,11 @@ internal sealed record HandballSites(int Check, int Bone, int Restart, int InBox
 /// <param name="Frame">In the per-frame update (0x4CDCBC in the reference build): fld [counter], 6 bytes, before the counter's +1.</param>
 /// <param name="Counter">frames_since_ball_event (0x3BE1258), a float: 0 at each touch or kick (-5 to -1 while a kick leaves the foot), +1 a
 /// frame. The touch code resets it just before it calls the handball check, so the check reads the copy instead.</param>
+/// <param name="Step">The slot holding the pointer to the game's frame step (0xBD7A50 -> 0x3BE1740 in the reference build), a float: game time per
+/// frame, 1.0 at normal speed, 2.0 at x2. Read by the game's frame-step helper (0x4E9200).</param>
 /// <param name="State">4 bytes of .rdata zero padding (see <see cref="HandballLenient.StateSize"/>), below the stick skills' state (End - 0x140):
-/// the counter as it was before this frame's +1.</param>
-internal sealed record HandballLenientSites(int Frame, int Counter, int State);
+/// the counter as it was before this frame's +1, times the frame step (game time, in frames of normal speed).</param>
+internal sealed record HandballLenientSites(int Frame, int Counter, int Step, int State);
 
 /// <summary>Pressing strategy: the extra chasers' distance test, and the active strategies the cave reads.</summary>
 /// <param name="Threshold">The distance test of pick_extra_chasers (0x4CA715 in the reference build): cmp ebp,0x40000 ; jnc, 8 bytes, with EDI the player
@@ -1295,20 +1297,28 @@ internal sealed class ExeLocator
 	/// fnstsw ax ; test ah,0x41 ; jp ; fld [counter] ; fadd [1.0] ; fstp [counter].</summary>
 	private const string HandballLenientFrame = "D9 05 ?? ?? ?? ?? 5F D8 1D ?? ?? ?? ?? 5E 5D 5B DF E0 F6 C4 41 7A ?? D9 05 ?? ?? ?? ?? D8 05 ?? ?? ?? ?? D9 1D";
 
+	/// <summary>The game's frame-step helper (0x4E9200 in the reference build): mov eax,[slot] ; cmp dword [eax],1.0 ; jz ; fild [esp+4] ;
+	/// fmul [eax] ; jmp.</summary>
+	private const string HandballLenientStep = "A1 ?? ?? ?? ?? 81 38 00 00 80 3F 74 ?? DB 44 24 04 D8 08 E9";
+
 	/// <summary>The sites of the lenient handball. Null when the per-frame update is not found exactly once, when its three uses of the counter
-	/// disagree, when the counter is not in a data section, or when the state's padding is not zero.</summary>
+	/// disagree, when the frame-step helper is not found exactly once, when the counter or the step's slot is not in a data section, or when the
+	/// state's padding is not zero.</summary>
 	public static HandballLenientSites? LocateHandballLenient(byte[] exe)
 	{
 		var image = new PeImage(exe);
 		var rdata = image.Named(".rdata");
 		var frames = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(HandballLenientFrame).FindAll(image, s)).ToList();
-		if (frames.Count != 1 || rdata == null) return null;
+		var steps = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(HandballLenientStep).FindAll(image, s)).ToList();
+		if (frames.Count != 1 || steps.Count != 1 || rdata == null) return null;
+		int step = image.ReadInt32(steps[0] + 1);
 		int frame = frames[0], counter = image.ReadInt32(frame + 2);
 		if (image.ReadInt32(frame + 0x19) != counter || image.ReadInt32(frame + 0x25) != counter) return null;
-		if (!image.Sections.Any(s => !s.IsCode && counter >= s.Va && (long)counter + 4 <= (long)s.Va + s.VirtualSize)) return null;
+		bool InData(int va) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + 4 <= (long)s.Va + s.VirtualSize);
+		if (!InData(counter) || !InData(step)) return null;
 		int state = rdata.End - 0x144;   // below the stick skills' state (End - 0x140)
 		if (!image.Matches(state, new byte[HandballLenient.StateSize])) return null;
-		return new HandballLenientSites(frame, counter, state);
+		return new HandballLenientSites(frame, counter, step, state);
 	}
 
 	/// <summary>The sites of the handball. Null when the check, its reads and calls, the foul function or the restart state are not where they are

@@ -668,14 +668,14 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Lenient_handball_spares_a_ball_touched_less_than_15_frames_before()
+    public void Lenient_handball_spares_a_ball_touched_shortly_before()
     {
         var original = Load("PES6.orig.exe");
         if (original == null) return;
 
         Assert.True(ExePatcher.Analyze(original).HandballLenient);
         var sites = ExeLocator.LocateHandballLenient(original)!;
-        Assert.Equal((0x4CDCBC, 0x3BE1258), (sites.Frame, sites.Counter));
+        Assert.Equal((0x4CDCBC, 0x3BE1258, 0xBD7A50), (sites.Frame, sites.Counter, sites.Step));
         Assert.Equal(new PeImage(original).Named(".rdata")!.End - 0x144, sites.State);
 
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
@@ -696,20 +696,28 @@ public class PatcherTests(ITestOutputHelper output)
         int check = image.Rel32Target(0x52FCC0);
         Assert.NotEqual(handballCave, check);
         Assert.Equal(plain.Read(handballCave, 0x80), image.Read(handballCave, 0x80));
-        // validated in game on 2026-12-14 (research/patches.json: handball-lenient): cmp [copy],15.0 ; jl (signed) ; else the Handball cave
-        byte[] expected = [0x81, 0x3D, 0, 0, 0, 0, 0x00, 0x00, 0x70, 0x41, 0x7C, 0x05, 0xE9, 0, 0, 0, 0, 0x33, 0xC0, 0xC3];
+        // validated in game on 2026-12-14 at x2 (research/patches.json: handball-lenient: raw counter under 15.0, here counter x step 2.0 under
+        // 30.0 = 500 ms): cmp [copy],30.0 ; jl (signed) ; else the Handball cave
+        byte[] expected = [0x81, 0x3D, 0, 0, 0, 0, 0x00, 0x00, 0xF0, 0x41, 0x7C, 0x05, 0xE9, 0, 0, 0, 0, 0x33, 0xC0, 0xC3];
         BitConverter.GetBytes(sites.State).CopyTo(expected, 2);
         BitConverter.GetBytes(handballCave - (check + 17)).CopyTo(expected, 13);
         Assert.Equal(expected, image.Read(check, expected.Length));
 
-        // the per-frame copy, before the counter's +1, then the overwritten fld and the jump back
+        // the per-frame copy, before the counter's +1: counter x frame step, then the overwritten fld and the jump back
         Assert.Equal([0xE9], image.Read(0x4CDCBC, 1));
         Assert.Equal(0x90, image.Read(0x4CDCC1, 1)[0]);
         int copy = image.Rel32Target(0x4CDCBC);
-        byte[] copied = [0xFF, 0x35, 0x58, 0x12, 0xBE, 0x03, 0x8F, 0x05, 0, 0, 0, 0, 0xD9, 0x05, 0x58, 0x12, 0xBE, 0x03, 0xE9];
-        BitConverter.GetBytes(sites.State).CopyTo(copied, 8);
+        byte[] copied = [0x50, 0xA1, 0x50, 0x7A, 0xBD, 0x00, 0xD9, 0x05, 0x58, 0x12, 0xBE, 0x03, 0xD8, 0x08, 0xD9, 0x1D, 0, 0, 0, 0, 0x58,
+            0xD9, 0x05, 0x58, 0x12, 0xBE, 0x03, 0xE9];
+        BitConverter.GetBytes(sites.State).CopyTo(copied, 16);
         Assert.Equal(copied, image.Read(copy, copied.Length));
-        Assert.Equal(0x4CDCC2, image.Rel32Target(copy + 18));
+        Assert.Equal(0x4CDCC2, image.Rel32Target(copy + 27));
+
+        // the setting is the threshold: 1000 ms = 60 frames of normal speed; out of range throws
+        var lenient = new PeImage(ExePatcher.Build(original, every with { HandballLenient = true, HandballLenientMs = 1000 }));
+        Assert.Equal(BitConverter.GetBytes(60f), lenient.Read(lenient.Rel32Target(0x52FCC0) + 6, 4));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { HandballLenient = true, HandballLenientMs = 50 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { HandballLenient = true, HandballLenientMs = 1050 }));
     }
 
     [Fact]

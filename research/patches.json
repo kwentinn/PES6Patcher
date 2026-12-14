@@ -2704,11 +2704,11 @@
     ]
   },
   "handball-lenient-patcher": {
-    "about": "2026-12-14: check of the port: the patcher's HandballLenient sub-option as built over the installed exe (1.47.0 settings, from pes6r exevariant -Set HandballLenient=True -Add): check cave 0x40AD30 (cmp [state 0xBC3EBC],15.0 ; jl ; jmp the installed Handball cave 0x4120E0), per-frame copy 0x40B158 hooked at 0x4CDCBC, plus the check's hook 0x52FCC0 (already hooked by Handball, so exevariant leaves it out) chained to 0x40AD30. The state is in .rdata, writable in the installed exe (StickSkills). Specific to that installed exe; do not apply with handball-lenient.",
+    "about": "2026-12-14: check of the port: the patcher's HandballLenient sub-option at its default 500 ms, as built over the installed exe (1.47.0 settings, from pes6r exevariant -Set HandballLenient=True -Add): check cave 0x40AD30 (cmp [state 0xBC3EBC],30.0 ; jl ; jmp the installed Handball cave 0x4120E0), per-frame copy 0x411D50 hooked at 0x4CDCBC (state = counter x frame step [[0xBD7A50]], 2.0 at x2, so the same threshold as handball-lenient at x2), plus the check's hook 0x52FCC0 (already hooked by Handball, so exevariant leaves it out) chained to 0x40AD30. The state is in .rdata, writable in the installed exe (StickSkills). Specific to that installed exe; do not apply with handball-lenient.",
     "bytes": [
-      { "address": "0x40AD30", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "81 3D BC 3E BC 00 00 00 70 41 7C 05 E9 9F 73 00 00 33 C0 C3" },
-      { "address": "0x40B158", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "FF 35 58 12 BE 03 8F 05 BC 3E BC 00 D9 05 58 12 BE 03 E9 53 2B 0C 00" },
-      { "address": "0x4CDCBC", "original": "D9 05 58 12 BE 03", "patched": "E9 97 D4 F3 FF 90" },
+      { "address": "0x40AD30", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "81 3D BC 3E BC 00 00 00 F0 41 7C 05 E9 9F 73 00 00 33 C0 C3" },
+      { "address": "0x411D50", "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC", "patched": "50 A1 50 7A BD 00 D9 05 58 12 BE 03 D8 08 D9 1D BC 3E BC 00 58 D9 05 58 12 BE 03 E9 52 BF 0B 00" },
+      { "address": "0x4CDCBC", "original": "D9 05 58 12 BE 03", "patched": "E9 8F 40 F4 FF 90" },
       { "address": "0x52FCC0", "original": "E9 1B 24 EE FF", "patched": "E9 6B B0 ED FF" }
     ]
   }
