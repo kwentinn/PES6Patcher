@@ -52,6 +52,7 @@ namespace PES6Patcher.Core;
 /// <param name="CounterLongBall">Counter-attack long ball: a computer team with the Counter attack strategy on plays its passes from its own half to a team-mate ahead and more than 25 m away as lofted passes (#115).</param>
 /// <param name="BallHit">Ball in the face or in the groin: a player hit by a powerful ball falls; in the groin he stays on the ground, lightly injured, for about 8 s while play goes on.</param>
 /// <param name="Handball">Handball: an elbow or wrist touch of the ball is a foul anywhere (the keeper only outside his box), a penalty in the player's own box, with no direct card.</param>
+/// <param name="PressingStrategy">Pressing strategy: a team with the Pressing strategy on presses the ball carrier with more players.</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -168,7 +169,8 @@ public sealed record InstallSettings(
     bool CloseDribbleMessage = true,
     bool CounterLongBall = false,
     bool BallHit = false,
-    bool Handball = false
+    bool Handball = false,
+    bool PressingStrategy = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -236,6 +238,7 @@ public static class Installer
         bool counterLongBall = settings.Gameplay && settings.CounterLongBall;
         bool ballHit = settings.Gameplay && settings.BallHit;
         bool handball = settings.Gameplay && settings.Handball;
+        bool pressingStrategy = settings.Gameplay && settings.PressingStrategy;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -290,6 +293,7 @@ public static class Installer
             || counterLongBall
             || ballHit
             || handball
+            || pressingStrategy
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -375,7 +379,8 @@ public static class Installer
                         settings.CloseDribbleMessage,
                         counterLongBall,
                         ballHit,
-                        handball
+                        handball,
+                        pressingStrategy
                     )
                 )
                 : original;
@@ -485,6 +490,8 @@ public static class Installer
             log(Loc.T("Log.BallHit"));
         if (handball)
             log(Loc.T("Log.Handball"));
+        if (pressingStrategy)
+            log(Loc.T("Log.PressingStrategy"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

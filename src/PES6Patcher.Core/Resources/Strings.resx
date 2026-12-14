@@ -1187,4 +1187,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Hook.Handball" xml:space="preserve">
     <value>handball check after a touch of the ball</value>
   </data>
+  <data name="Info.PressingStrategy" xml:space="preserve">
+    <value>In the game, only one player at a time goes to press the ball carrier: besides the chosen player, the two extra chasers are picked only among the players very close to the ball, and the Pressing strategy only moves the team up towards the ball. With this option, when a team has Pressing on, its extra chasers are picked up to twice that distance from the ball, so two or three players close down the carrier together. Without the strategy nothing changes. It works for both teams: for yours when you turn Pressing on, and for the computer, which turns it on by itself when it defends if Pressing is among its four strategies. Measured in CPU matches: the team with Pressing on had two or more pressers at once in 38 samples out of 1000, against 6 for the other team. With the wider distance on for the whole match, there was too much pressing: hence the link to the strategy.</value>
+  </data>
+  <data name="Gameplay.PressingStrategy" xml:space="preserve">
+    <value>Pressing strategy: the team really presses</value>
+  </data>
+  <data name="Hook.PressingStrategy" xml:space="preserve">
+    <value>extra chasers' distance test</value>
+  </data>
+  <data name="Log.PressingStrategy" xml:space="preserve">
+    <value>Pressing strategy: a team with Pressing on presses the ball carrier with more players.</value>
+  </data>
 </root>

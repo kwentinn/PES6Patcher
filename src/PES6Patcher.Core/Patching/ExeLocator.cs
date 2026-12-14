@@ -364,6 +364,14 @@ internal sealed record BallHitSites(int Hook, int Ball, int After, int StartFall
 /// <param name="Scored">Where handball_foul goes on with the score (0x52EA2A), the target of the jge that skips the box cut for a score of 20 or more.</param>
 internal sealed record HandballSites(int Check, int Bone, int Restart, int InBox, int Foul, int Bias, int Scored);
 
+/// <summary>Pressing strategy: the extra chasers' distance test, and the active strategies the cave reads.</summary>
+/// <param name="Threshold">The distance test of pick_extra_chasers (0x4CA715 in the reference build): cmp ebp,0x40000 ; jnc, 8 bytes, with EDI the player
+/// and EBP his squared distance to the ball (+0x110). A player closer than this can be one of the side's two extra chasers, who may enter the
+/// pressing state 0x43.</param>
+/// <param name="Skip">The target of that jnc: the loop's next player (0x4CA784).</param>
+/// <param name="ActiveStrategies">The 4 bytes per team of the active strategies (see <see cref="CounterLongBallSites"/>; 7 is Pressing).</param>
+internal sealed record PressingStrategySites(int Threshold, int Skip, int ActiveStrategies);
+
 /// <summary>Step-overs and roulettes on the right stick: the ball push's sites, the ball carrier's id byte, the player array, the human team scores and a state.</summary>
 /// <param name="Push">The ball push (its pad cave goes on to the gesture cave; its state is read and set).</param>
 /// <param name="Carrier">The byte of the ball carrier's id (see <see cref="CarrierTurnSites"/>).</param>
@@ -1298,6 +1306,26 @@ internal sealed class ExeLocator
 		int bone = image.ReadInt32(check + 0x118), restart = image.ReadInt32(restarts[0] + 3);
 		if (!InData(bone, 1) || !InData(restart, 1)) return null;
 		return new HandballSites(check, bone, restart, inBox, foul, foul + 0xBB, scored);
+	}
+
+	/// <summary>The distance test of pick_extra_chasers (0x4CA707 in the reference build): cmp dl,[eax+second chosen] ; jz ; mov ebp,[edi+0x110] ;
+	/// cmp ebp,0x40000 ; jnc.</summary>
+	private const string PressingStrategyThreshold = "3A 90 ?? ?? ?? ?? 74 ?? 8B AF 10 01 00 00 81 FD 00 00 04 00 73";
+
+	/// <summary>The sites of the pressing strategy. Null when a signature is not found exactly once or when the active strategies are not in a data section.</summary>
+	public static PressingStrategySites? LocatePressingStrategy(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		List<int> Find(string signature) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(signature).FindAll(image, s))];
+		bool InData(int va, int size) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + size <= (long)s.Va + s.VirtualSize);
+		var thresholds = Find(PressingStrategyThreshold);
+		var actives = Find(CounterLongBallActive);
+		if (thresholds.Count != 1 || actives.Count != 1) return null;
+		int threshold = thresholds[0] + 14;
+		int skip = threshold + 8 + (sbyte)image.Bytes[image.Offset(threshold + 7)];
+		int active = image.ReadInt32(actives[0] + 9);
+		if (!InData(active, 8)) return null;
+		return new PressingStrategySites(threshold, skip, active);
 	}
 
 	/// <summary>The sites of the step-overs and roulettes on the right stick. Null when the ball push, the carrier byte, the player array or the

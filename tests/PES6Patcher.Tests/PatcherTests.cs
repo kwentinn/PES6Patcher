@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true);
         var image = new PeImage(original);
         foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
             foreach (var (start, length) in CaveAllocator.Nemesis)
@@ -531,6 +531,44 @@ public class PatcherTests(ITestOutputHelper output)
         BitConverter.GetBytes(0x4D9B2D - (cave + validated.Length)).CopyTo(validated, validated.Length - 4);
         Assert.Equal(validated, image.Read(cave, validated.Length));
         Assert.Equal(0x4D9B2D, image.Rel32Target(cave + validated.Length - 5));
+    }
+
+    [Fact]
+    public void Pressing_strategy_hooks_the_extra_chasers_distance_test()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).PressingStrategy);
+        var sites = ExeLocator.LocatePressingStrategy(original)!;
+        Assert.Equal((0x4CA715, 0x4CA784, 0x3BCDC5F), (sites.Threshold, sites.Skip, sites.ActiveStrategies));
+
+        // no other option touches the hook site
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
+            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
+            FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
+            FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
+            PassAccuracy: true, LoftedThrough: true, CrossGauge: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true);
+        byte[] test = [0x81, 0xFD, 0x00, 0x00, 0x04, 0x00, 0x73, 0x67];
+        Assert.Equal(test, new PeImage(ExePatcher.Build(original, every)).Read(0x4CA715, 8));
+
+        var image = new PeImage(ExePatcher.Build(original, every with { PressingStrategy = true }));
+        Assert.Equal(0xE9, image.Read(0x4CA715, 1)[0]);
+        int cave = image.Rel32Target(0x4CA715);
+        Assert.Equal(Enumerable.Repeat((byte)0x90, 3), image.Read(0x4CA71A, 3));
+
+        // validated in game on 2026-12-14 (research/patches.json: pressing-strategy-wide), there at 0x52C840
+        byte[] validated = [
+            0x50, 0x0F, 0xB6, 0x47, 0x12, 0x80, 0x3C, 0x85, 0x5F, 0xDC, 0xBC, 0x03, 0x07, 0x74, 0x27, 0x80, 0x3C, 0x85, 0x60, 0xDC,
+            0xBC, 0x03, 0x07, 0x74, 0x1D, 0x80, 0x3C, 0x85, 0x61, 0xDC, 0xBC, 0x03, 0x07, 0x74, 0x13, 0x80, 0x3C, 0x85, 0x62, 0xDC,
+            0xBC, 0x03, 0x07, 0x74, 0x09, 0x58, 0x81, 0xFD, 0x00, 0x00, 0x04, 0x00, 0xEB, 0x07, 0x58, 0x81, 0xFD, 0x00, 0x00, 0x40,
+            0x00, 0x0F, 0x83, 0x00, 0x00, 0x00, 0x00, 0xE9, 0x00, 0x00, 0x00, 0x00,
+        ];
+        BitConverter.GetBytes(0x4CA784 - (cave + 67)).CopyTo(validated, 63);
+        BitConverter.GetBytes(0x4CA71D - (cave + 72)).CopyTo(validated, 68);
+        Assert.Equal(validated, image.Read(cave, validated.Length));
     }
 
     [Fact]

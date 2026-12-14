@@ -1187,4 +1187,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Hook.Handball" xml:space="preserve">
     <value>contrôle de la main après une touche du ballon</value>
   </data>
+  <data name="Info.PressingStrategy" xml:space="preserve">
+    <value>Dans le jeu, un seul joueur à la fois va presser le porteur : en plus du joueur désigné, les deux poursuivants supplémentaires ne sont choisis que parmi les joueurs tout près du ballon, et la stratégie Pressing (Coller l'adversaire) ne fait que remonter l'équipe vers le ballon. Avec cette option, quand une équipe a le Pressing activé, ses poursuivants sont choisis jusqu'à deux fois cette distance du ballon : deux ou trois joueurs montent ensemble sur le porteur. Sans la stratégie, rien ne change. Cela vaut pour les deux équipes : pour la vôtre quand vous activez le Pressing, et pour l'ordinateur, qui l'active de lui-même en défense si le Pressing fait partie de ses quatre stratégies. Mesuré en matchs ordinateur contre ordinateur : l'équipe qui avait le Pressing avait deux presseurs ou plus en même temps dans 38 relevés sur 1000, contre 6 pour l'autre. Avec la distance élargie pendant tout le match, le pressing était excessif : d'où le lien avec la stratégie.</value>
+  </data>
+  <data name="Gameplay.PressingStrategy" xml:space="preserve">
+    <value>Stratégie Pressing (Coller l'adversaire) : l'équipe presse vraiment</value>
+  </data>
+  <data name="Hook.PressingStrategy" xml:space="preserve">
+    <value>test de distance des poursuivants du ballon</value>
+  </data>
+  <data name="Log.PressingStrategy" xml:space="preserve">
+    <value>Stratégie Pressing : une équipe qui a le Pressing activé presse le porteur avec plus de joueurs.</value>
+  </data>
 </root>

@@ -67,6 +67,8 @@ public static class GameplayPresets
 			BallPush = true,
 			AiDribble = true,
 			BallHit = true,
+			// a real press when the Pressing strategy is on: Pro and Hardcore only, Normal stays nearer the game's own
+			PressingStrategy = preset != GameplayPreset.Normal,
 		};
 	}
 

@@ -2665,4 +2665,33 @@
       { "address": "0x40B00A", "original": "09", "patched": "07" }
     ]
   }
+  ,"pressing-wide-designation": {
+    "about": "PROTOTYPE 2026-12-14 (found by PC 2): more players press at once. 0x46D84C: the one-presser-per-side cap of try_enter_pressing_state_43 (test eax,eax; jnz -> cmp al,1; ja: up to 2). 0x4CA717: pick_extra_chasers threshold 0x40000 -> 0x400000 (cmp ebp), so the two extra chasers 0x3BE0A96/97 are nearly always designated. One 120 s log: 272 player-frames in state 67 against 156-170, 2 pressers of a side in 48 samples against 0-4. For ab: A = game, B = wider pressing.",
+    "bytes": [
+      { "address": "0x46D84C", "original": "85 C0 75", "patched": "3C 01 77" },
+      { "address": "0x4CA717", "original": "00 00 04 00", "patched": "00 00 40 00" }
+    ]
+  }
+  ,"pressing-wide-designation-undo": {
+    "about": "Puts back the game bytes of pressing-wide-designation. PRE=pressing-wide-designation ab-matches.sh pressing-wide-designation-undo gives A = wider pressing, B = game.",
+    "bytes": [
+      { "address": "0x46D84C", "original": "3C 01 77", "patched": "85 C0 75" },
+      { "address": "0x4CA717", "original": "00 00 40 00", "patched": "00 00 04 00" }
+    ]
+  }
+  ,"pressing-strategy-wide": {
+    "about": "PROTOTYPE 2026-12-14: the in-game Pressing strategy (7, 'Coller l'adversaire') gives a real press. Hook 0x4CA715 in pick_extra_chasers 0x4CA6A0 (cmp ebp,0x40000; jnc) -> cave 0x52C840 (72 bytes, free padding of the installed exe): if one of the 4 active strategies 0x3BCDC5F + team*4 (team = player +0x12, as the game reads them at 0x61E972) is 7, the extra chasers 0x3BE0A96/97 are picked up to 0x400000 instead of 0x40000 (as pressing-wide-designation, without its cap change). Built by research/logs/2026-12-14-pressing-strategy/build.py. No overlap with handball-rules (0x52C7A0-0x52C81F).",
+    "bytes": [
+      {
+        "address": "0x52C840",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "50 0F B6 47 12 80 3C 85 5F DC BC 03 07 74 27 80 3C 85 60 DC BC 03 07 74 1D 80 3C 85 61 DC BC 03 07 74 13 80 3C 85 62 DC BC 03 07 74 09 58 81 FD 00 00 04 00 EB 07 58 81 FD 00 00 40 00 0F 83 01 DF F9 FF E9 95 DE F9 FF"
+      },
+      {
+        "address": "0x4CA715",
+        "original": "81 FD 00 00 04 00 73 67",
+        "patched": "E9 26 21 06 00 90 90 90"
+      }
+    ]
+  }
 }
