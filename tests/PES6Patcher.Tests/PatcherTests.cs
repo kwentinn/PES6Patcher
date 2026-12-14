@@ -112,10 +112,19 @@ public class PatcherTests(ITestOutputHelper output)
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
             SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true);
         var image = new PeImage(original);
-        foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
-            foreach (var (start, length) in CaveAllocator.Nemesis)
-                Assert.True(original.AsSpan(image.Offset(start), length).SequenceEqual(built.AsSpan(image.Offset(start), length)),
-                    $"0x{start:X} changed");
+        var saved = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            foreach (var culture in Loc.Languages)   // the test key texts are in the UI language
+            {
+                System.Globalization.CultureInfo.CurrentUICulture = culture;
+                foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
+                    foreach (var (start, length) in CaveAllocator.Nemesis)
+                        Assert.True(original.AsSpan(image.Offset(start), length).SequenceEqual(built.AsSpan(image.Offset(start), length)),
+                            $"{culture.Name}: 0x{start:X} changed");
+            }
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = saved; }
     }
 
     /// <summary>

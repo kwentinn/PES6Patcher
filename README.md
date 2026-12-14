@@ -201,9 +201,9 @@ Addresses and method details (Ghidra, hardware breakpoints, memory captures) are
 
 ## Translations
 
-The app is available in English and French. It follows the Windows language, and the language can be changed in the window.
+The app is available in English, French, Spanish and Portuguese. It follows the Windows language, and the language can be changed in the window.
 
-To add a language: copy `src/PES6Patcher.Core/Resources/Strings.resx` to `Strings.<code>.resx` (for example `Strings.es.resx`), translate the values while keeping the `{0}`, `{1}`… placeholders, and open a pull request. The new language shows up in the app automatically, and the tests check that it has the same keys and placeholders as English.
+To add a language: copy `src/PES6Patcher.Core/Resources/Strings.resx` to `Strings.<code>.resx` (for example `Strings.it.resx`), translate the values while keeping the `{0}`, `{1}`… placeholders, and open a pull request. The new language shows up in the app automatically, and the tests check that it has the same keys and placeholders as English.
 
 ## Building
 

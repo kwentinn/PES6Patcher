@@ -201,9 +201,9 @@ Le détail des adresses et de la méthode, avec Ghidra, des points d'arrêt mat�
 
 ## Traductions
 
-L'application est disponible en anglais et en français. La langue suit celle de Windows et peut être changée dans la fenêtre.
+L'application est disponible en anglais, français, espagnol et portugais. La langue suit celle de Windows et peut être changée dans la fenêtre.
 
-Pour ajouter une langue : copier `src/PES6Patcher.Core/Resources/Strings.resx` en `Strings.<code>.resx` (par exemple `Strings.es.resx`), traduire les valeurs en gardant les paramètres `{0}`, `{1}`…, puis proposer une pull request. La nouvelle langue apparaît automatiquement dans l'application, et les tests vérifient qu'elle a les mêmes clés et paramètres que l'anglais.
+Pour ajouter une langue : copier `src/PES6Patcher.Core/Resources/Strings.resx` en `Strings.<code>.resx` (par exemple `Strings.it.resx`), traduire les valeurs en gardant les paramètres `{0}`, `{1}`…, puis proposer une pull request. La nouvelle langue apparaît automatiquement dans l'application, et les tests vérifient qu'elle a les mêmes clés et paramètres que l'anglais.
 
 ## Compiler
 
