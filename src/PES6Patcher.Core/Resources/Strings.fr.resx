@@ -1199,4 +1199,19 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Log.PressingStrategy" xml:space="preserve">
     <value>Stratégie Pressing : une équipe qui a le Pressing activé presse le porteur avec plus de joueurs.</value>
   </data>
+  <data name="Gameplay.KeeperExit" xml:space="preserve">
+    <value>Gardien : sort plus tard (et rÃ©agit plus tard aux tirs)</value>
+  </data>
+  <data name="Hook.KeeperExit" xml:space="preserve">
+    <value>sortie du gardien plus tardive</value>
+  </data>
+  <data name="Info.KeeperExit" xml:space="preserve">
+    <value>Dans le jeu, le gardien arrÃªte presque tout et sort trÃ¨s vite, mÃªme face Ã  un attaquant qui fonce au but. Il va vers le ballon tant que le temps qu'il estime pour l'atteindre dÃ©passe le temps Ã©coulÃ© depuis la derniÃ¨re touche. Cette option retire le nombre d'images choisi Ã  cette estimation, donc il se dÃ©cide plus tard. Sur 8 matchs entiers entre Ã©quipes de l'ordinateur, avec 12 images, les tirs cadrÃ©s devenaient des buts 32 % du temps au lieu de 12 %. 0 est le jeu ; plus il y a d'images, plus il rÃ©agit tard. Vaut pour les deux Ã©quipes.</value>
+  </data>
+  <data name="Log.KeeperExit" xml:space="preserve">
+    <value>Gardien : sort plus tard : son temps estimÃ© pour atteindre le ballon est rÃ©duit de {0} images, il dÃ©cide donc plus tard de quitter sa ligne.</value>
+  </data>
+  <data name="Gameplay.KeeperExitFrames" xml:space="preserve">
+    <value>images retirÃ©es Ã  son temps de rÃ©action</value>
+  </data>
 </root>
