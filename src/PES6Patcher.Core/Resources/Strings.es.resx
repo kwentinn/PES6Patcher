@@ -1182,10 +1182,22 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
     <value>Mano: un toque de balón con el brazo es falta en cualquier lugar, penalti en el área del propio jugador; el portero solo fuera de su área.</value>
   </data>
   <data name="Info.Handball" xml:space="preserve">
-    <value>En el juego, una mano solo se pita cuando un brazo mete el balón en la portería desde el último tercio, lo que nunca ocurre en un partido: los toques con el brazo quedan impunes. Con esta opción, en juego corrido, un toque de balón con un codo o una muñeca (el juego sabe qué parte del cuerpo tocó el balón) es falta en cualquier punto del campo, incluido el jugador con balón: tiro libre, o penalti en el área del propio jugador. El portero solo comete mano fuera de su área. Sin tarjeta directa: como una falta leve, solo suma al total de faltas del jugador. Los saques de banda y demás reanudaciones no cuentan. Afecta a ambos equipos. Medido en partidos CPU contra CPU con balones lanzados a la altura del brazo: los toques naturales con el brazo se pitaron con tiro libre, ninguna mano para el portero en su área, 3 penaltis de 5 manos de defensas en su propia área (los otros 2 sobre la línea o fuera: tiros libres).</value>
+    <value>En el juego, una mano solo se pita cuando un brazo mete el balón en la portería desde el último tercio, lo que nunca ocurre en un partido: los toques con el brazo quedan impunes. Con esta opción, en juego corrido, un toque de balón con un codo o una muñeca (el juego sabe qué parte del cuerpo tocó el balón) es falta en cualquier punto del campo, incluido el jugador con balón: tiro libre, o penalti en el área del propio jugador. El portero solo comete mano fuera de su área. Sin tarjeta directa: como una falta leve, solo suma al total de faltas del jugador. Los saques de banda y demás reanudaciones no cuentan. Afecta a ambos equipos. Medido en partidos CPU contra CPU con balones lanzados a la altura del brazo: los toques naturales con el brazo se pitaron con tiro libre, ninguna mano para el portero en su área, 3 penaltis de 5 manos de defensas en su propia área (los otros 2 sobre la línea o fuera: tiros libres). Con «Perdonar los desvíos y los balones a quemarropa», un toque con el brazo no se pita cuando el balón se tocó o se golpeó menos de un tiempo ajustable antes (500 ms de juego por defecto, de 100 ms, un árbitro estricto, a 1000 ms, uno indulgente): un balón desviado al brazo, o un tiro o un pase desde pocos metros, que el jugador no podía evitar. Un balón que viene de más lejos se sigue pitando. Medido en partidos ordenador contra ordenador: sin ella, 10 de 20 toques con el brazo pitados, 7 de ellos menos de 500 ms después del toque anterior; con ella a 500 ms, 4 de 17, todos más tarde.</value>
   </data>
   <data name="Hook.Handball" xml:space="preserve">
     <value>handball check after a touch of the ball</value>
+  </data>
+  <data name="Gameplay.HandballLenient" xml:space="preserve">
+    <value>Perdonar los desvíos y los balones a quemarropa</value>
+  </data>
+  <data name="Gameplay.HandballLenientMs" xml:space="preserve">
+    <value>Perdonar un toque en los (ms de juego):</value>
+  </data>
+  <data name="Log.HandballLenient" xml:space="preserve">
+    <value>Manos indulgentes: no hay mano cuando el balón se tocó o se golpeó menos de {0} ms de juego antes (un desvío o un balón a quemarropa).</value>
+  </data>
+  <data name="Hook.HandballLenient" xml:space="preserve">
+    <value>lenient handball (the per-frame count since the last touch of the ball)</value>
   </data>
   <data name="Info.PressingStrategy" xml:space="preserve">
     <value>En el juego, solo un jugador a la vez va a presionar al portador del balón: además del jugador elegido, los dos perseguidores extra se eligen solo entre los jugadores muy cercanos al balón, y la estrategia de Presión solo adelanta al equipo hacia el balón. Con esta opción, cuando un equipo tiene Presión activada, sus perseguidores extra se eligen hasta al doble de esa distancia del balón, así que dos o tres jugadores cierran juntos al portador. Sin la estrategia no cambia nada. Funciona para ambos equipos: para el tuyo cuando activas Presión, y para la CPU, que la activa por sí sola al defender si Presión está entre sus cuatro estrategias. Medido en partidos de CPU: el equipo con Presión activada tuvo dos o más presionadores a la vez en 38 muestras de 1000, frente a 6 del otro equipo. Con la distancia mayor activa durante todo el partido, había demasiada presión: de ahí el vínculo con la estrategia.</value>

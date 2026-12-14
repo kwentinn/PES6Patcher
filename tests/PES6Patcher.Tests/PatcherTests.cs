@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
         try
@@ -700,6 +700,59 @@ public class PatcherTests(ITestOutputHelper output)
         foreach (var (at, target) in new[] { (0x64, 0x48C610), (0x76, 0x52E8C0) })
             BitConverter.GetBytes(target - (cave + at + 5)).CopyTo(expected, at + 1);
         Assert.Equal(expected, image.Read(cave, expected.Length));
+    }
+
+    [Fact]
+    public void Lenient_handball_spares_a_ball_touched_shortly_before()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).HandballLenient);
+        var sites = ExeLocator.LocateHandballLenient(original)!;
+        Assert.Equal((0x4CDCBC, 0x3BE1258, 0xBD7A50), (sites.Frame, sites.Counter, sites.Step));
+        Assert.Equal(new PeImage(original).Named(".rdata")!.End - 0x144, sites.State);
+
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
+            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
+            FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
+            FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
+            PassAccuracy: true, LoftedThrough: true, CrossGauge: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true);
+        // without the handball the sub-option does nothing
+        var without = new PeImage(ExePatcher.Build(original, every with { Handball = false, HandballLenient = true }));
+        Assert.Equal([0xD9, 0x05, 0x58, 0x12, 0xBE, 0x03], without.Read(0x4CDCBC, 6));
+        var plain = new PeImage(ExePatcher.Build(original, every));
+        int handballCave = plain.Rel32Target(0x52FCC0);
+
+        var image = new PeImage(ExePatcher.Build(original, every with { HandballLenient = true }));
+        // the Handball cave stays where it was; the check's entry now goes through the lenient cave
+        int check = image.Rel32Target(0x52FCC0);
+        Assert.NotEqual(handballCave, check);
+        Assert.Equal(plain.Read(handballCave, 0x80), image.Read(handballCave, 0x80));
+        // validated in game on 2026-12-14 at x2 (research/patches.json: handball-lenient: raw counter under 15.0, here counter x step 2.0 under
+        // 30.0 = 500 ms): cmp [copy],30.0 ; jl (signed) ; else the Handball cave
+        byte[] expected = [0x81, 0x3D, 0, 0, 0, 0, 0x00, 0x00, 0xF0, 0x41, 0x7C, 0x05, 0xE9, 0, 0, 0, 0, 0x33, 0xC0, 0xC3];
+        BitConverter.GetBytes(sites.State).CopyTo(expected, 2);
+        BitConverter.GetBytes(handballCave - (check + 17)).CopyTo(expected, 13);
+        Assert.Equal(expected, image.Read(check, expected.Length));
+
+        // the per-frame copy, before the counter's +1: counter x frame step, then the overwritten fld and the jump back
+        Assert.Equal([0xE9], image.Read(0x4CDCBC, 1));
+        Assert.Equal(0x90, image.Read(0x4CDCC1, 1)[0]);
+        int copy = image.Rel32Target(0x4CDCBC);
+        byte[] copied = [0x50, 0xA1, 0x50, 0x7A, 0xBD, 0x00, 0xD9, 0x05, 0x58, 0x12, 0xBE, 0x03, 0xD8, 0x08, 0xD9, 0x1D, 0, 0, 0, 0, 0x58,
+            0xD9, 0x05, 0x58, 0x12, 0xBE, 0x03, 0xE9];
+        BitConverter.GetBytes(sites.State).CopyTo(copied, 16);
+        Assert.Equal(copied, image.Read(copy, copied.Length));
+        Assert.Equal(0x4CDCC2, image.Rel32Target(copy + 27));
+
+        // the setting is the threshold: 1000 ms = 60 frames of normal speed; out of range throws
+        var lenient = new PeImage(ExePatcher.Build(original, every with { HandballLenient = true, HandballLenientMs = 1000 }));
+        Assert.Equal(BitConverter.GetBytes(60f), lenient.Read(lenient.Rel32Target(0x52FCC0) + 6, 4));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { HandballLenient = true, HandballLenientMs = 50 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { HandballLenient = true, HandballLenientMs = 1050 }));
     }
 
     [Fact]

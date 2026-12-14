@@ -79,6 +79,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="Handball">Handball: in running play, a touch of the ball with an elbow or a wrist calls the game's handball foul (type 1, placed where the player stands, score 2: no direct card) anywhere, the carrier included; the keeper only outside his own box; the foul's random bias and box cut are skipped, so a defender's handball in his own box is a penalty.</param>
 /// <param name="KeeperExit">Keeper: comes out later. The keeper's estimated time to reach the ball (frames) is lowered by this many frames, so he decides to leave his line later; 0 leaves the game's value. From 1 to <see cref="MaxKeeperExit"/>.</param>
 /// <param name="PressingStrategy">Pressing strategy: a team with the Pressing strategy on picks its extra chasers (who may press the carrier) up to twice the game's distance to the ball, so it presses with more players.</param>
+/// <param name="HandballLenient">With <paramref name="Handball"/>: no handball when the ball was touched or kicked less than <paramref name="HandballLenientMs"/> of game time before the arm touch (a deflection or a ball from point-blank range).</param>
+/// <param name="HandballLenientMs">Lenient handball: that game time, in milliseconds (<see cref="MinHandballLenientMs"/> to <see cref="MaxHandballLenientMs"/>): more is a more lenient referee.</param>
 /// <param name="GroundPassCurve">Curved ground passes: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked (its curl and side are already written on every pass, but a rolling ball ignored them); a human's ground pass without R2 goes straight (the game bent the ones that lift off by a hair), L1 + triangle keeps the game's curve.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -90,7 +92,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -140,6 +142,10 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 
 	/// <summary>Cross gauge: time the circle must be held to fill the gauge, in milliseconds (tuned in game: 350 ms), and limits.</summary>
 	public const int DefaultCrossGaugeMs = 350, MinCrossGaugeMs = 150, MaxCrossGaugeMs = 1500;
+
+	/// <summary>Lenient handball: game time after a touch or a kick during which an arm touch is spared, in milliseconds. Tuned in game: 500
+	/// (15 frames at x2) spared the deflections and the balls from a few metres and kept the balls from 20 m and more.</summary>
+	public const int DefaultHandballLenientMs = 500, MinHandballLenientMs = 100, MaxHandballLenientMs = 1000;
 
 	/// <summary>Loose ball reach, in % of the game's (100 = unchanged): default (tested in game) and limits.</summary>
 	public const int DefaultTackle = 180, MinTackle = 100, MaxTackle = 180;
@@ -330,6 +336,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>pick_extra_chasers' distance test and the active strategies are found.</summary>
 	public bool PressingStrategy { get; init; }
 
+	/// <summary>The per-frame update of the frames since the last ball event is found (and the handball, for the lenient handball).</summary>
+	public bool HandballLenient { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -411,6 +420,7 @@ public static class ExePatcher
 				Handball = ExeLocator.LocateHandball(exe) != null,
 				PressingStrategy = ExeLocator.LocatePressingStrategy(exe) != null,
 				KeeperExit = ExeLocator.LocateKeeperExit(exe) != null,
+				HandballLenient = ExeLocator.LocateHandball(exe) != null && ExeLocator.LocateHandballLenient(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -1122,6 +1132,15 @@ public static class ExePatcher
 		{
 			var sites = ExeLocator.LocateKeeperExit(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.KeeperExit"), 0)]);
 			KeeperExit.Plan(sites, options, plan);
+		}
+
+		// lenient handball (allocated last; with the handball only): the check's hook goes to a cave that spares a deflection or a point-blank ball
+		if (options.Handball && options.HandballLenient)
+		{
+			var handball = ExeLocator.LocateHandball(original)!;
+			var sites = ExeLocator.LocateHandballLenient(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.HandballLenient"), 0)]);
+			HandballLenient.Plan(handball, sites, options.HandballLenientMs, plan, Cave);
+			image.MakeWritable(image.SectionOf(sites.State)!);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

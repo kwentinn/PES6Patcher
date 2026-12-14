@@ -55,6 +55,8 @@ namespace PES6Patcher.Core;
 /// <param name="KeeperExit">Keeper: comes out later, by <paramref name="KeeperExitFrames"/> frames of estimated reach time.</param>
 /// <param name="KeeperExitFrames">Frames taken off the keeper's estimated time to reach the ball.</param>
 /// <param name="PressingStrategy">Pressing strategy: a team with the Pressing strategy on presses the ball carrier with more players.</param>
+/// <param name="HandballLenient">With Handball: no handball on a deflection or a ball from point-blank range (touched or kicked less than HandballLenientMs of game time before).</param>
+/// <param name="HandballLenientMs">Lenient handball: that game time, in milliseconds; more is a more lenient referee.</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -174,7 +176,9 @@ public sealed record InstallSettings(
     bool Handball = false,
     bool PressingStrategy = false,
     bool KeeperExit = false,
-    int KeeperExitFrames = PatchOptions.DefaultKeeperExit
+    int KeeperExitFrames = PatchOptions.DefaultKeeperExit,
+    bool HandballLenient = false,
+    int HandballLenientMs = PatchOptions.DefaultHandballLenientMs
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -387,7 +391,9 @@ public static class Installer
                         ballHit,
                         handball,
                         pressingStrategy,
-                        keeperExit
+                        keeperExit,
+                        handball && settings.HandballLenient,
+                        settings.HandballLenientMs
                     )
                 )
                 : original;
@@ -501,6 +507,8 @@ public static class Installer
             log(Loc.T("Log.KeeperExit", keeperExit));
         if (pressingStrategy)
             log(Loc.T("Log.PressingStrategy"));
+        if (handball && settings.HandballLenient)
+            log(Loc.T("Log.HandballLenient", settings.HandballLenientMs));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

@@ -1182,10 +1182,22 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Mão na bola: um toque na bola com o braço é falta em qualquer lugar, pênalti na própria área do jogador; o goleiro só fora da sua área.</value>
   </data>
   <data name="Info.Handball" xml:space="preserve">
-    <value>No jogo, a mão na bola só é marcada quando um braço manda a bola para o gol vindo do último terço, o que nunca acontece em uma partida: toques de braço ficam impunes. Com esta opção, em jogo corrido, um toque na bola com o cotovelo ou o punho (o jogo sabe qual parte do corpo tocou a bola) é falta em qualquer lugar do campo, inclusive para quem está com a bola: uma cobrança de falta, ou um pênalti na própria área do jogador. O goleiro só comete mão na bola fora da sua área. Sem cartão direto: como uma falta leve, ela só soma ao total de faltas do jogador. Arremessos laterais e outras reposições não são afetados. Os dois times são afetados. Medido em partidas entre computadores com bolas lançadas na altura do braço: toques naturais de braço marcados com cobrança de falta, nenhuma mão na bola para o goleiro na sua área, 3 pênaltis em 5 mãos na bola de defensores na própria área (as outras 2 na linha ou fora dela: cobranças de falta).</value>
+    <value>No jogo, a mão na bola só é marcada quando um braço manda a bola para o gol vindo do último terço, o que nunca acontece em uma partida: toques de braço ficam impunes. Com esta opção, em jogo corrido, um toque na bola com o cotovelo ou o punho (o jogo sabe qual parte do corpo tocou a bola) é falta em qualquer lugar do campo, inclusive para quem está com a bola: uma cobrança de falta, ou um pênalti na própria área do jogador. O goleiro só comete mão na bola fora da sua área. Sem cartão direto: como uma falta leve, ela só soma ao total de faltas do jogador. Arremessos laterais e outras reposições não são afetados. Os dois times são afetados. Medido em partidas entre computadores com bolas lançadas na altura do braço: toques naturais de braço marcados com cobrança de falta, nenhuma mão na bola para o goleiro na sua área, 3 pênaltis em 5 mãos na bola de defensores na própria área (as outras 2 na linha ou fora dela: cobranças de falta). Com «Poupar os desvios e as bolas à queima-roupa», um toque com o braço não é marcado quando a bola foi tocada ou chutada menos de um tempo ajustável antes (500 ms de jogo por padrão, de 100 ms, um árbitro rigoroso, a 1000 ms, um tolerante): uma bola desviada no braço, ou um chute ou um passe de poucos metros, que o jogador não podia evitar. Uma bola que vem de mais longe continua sendo marcada. Medido em partidas computador contra computador: sem ela, 10 de 20 toques com o braço marcados, 7 deles menos de 500 ms depois do toque anterior; com ela a 500 ms, 4 de 17, todos mais tarde.</value>
   </data>
   <data name="Hook.Handball" xml:space="preserve">
     <value>handball check after a touch of the ball</value>
+  </data>
+  <data name="Gameplay.HandballLenient" xml:space="preserve">
+    <value>Poupar os desvios e as bolas à queima-roupa</value>
+  </data>
+  <data name="Gameplay.HandballLenientMs" xml:space="preserve">
+    <value>Poupar um toque dentro de (ms de jogo):</value>
+  </data>
+  <data name="Log.HandballLenient" xml:space="preserve">
+    <value>Mãos tolerantes: sem mão na bola quando a bola foi tocada ou chutada menos de {0} ms de jogo antes (um desvio ou uma bola à queima-roupa).</value>
+  </data>
+  <data name="Hook.HandballLenient" xml:space="preserve">
+    <value>lenient handball (the per-frame count since the last touch of the ball)</value>
   </data>
   <data name="Info.PressingStrategy" xml:space="preserve">
     <value>No jogo, só um jogador por vez vai pressionar quem está com a bola: além do escolhido, os dois perseguidores extras são escolhidos só entre os jogadores muito perto da bola, e a estratégia Pressão apenas adianta o time em direção à bola. Com esta opção, quando um time está com Pressão ativada, seus perseguidores extras são escolhidos até o dobro dessa distância da bola, então dois ou três jogadores fecham quem está com a bola juntos. Sem a estratégia, nada muda. Funciona para os dois times: para o seu, quando você ativa Pressão, e para o computador, que a ativa sozinho ao defender se Pressão estiver entre suas quatro estratégias. Medido em partidas entre computadores: o time com Pressão ativada teve dois ou mais pressionadores ao mesmo tempo em 38 amostras de 1000, contra 6 para o outro time. Com a distância maior ativada durante toda a partida, havia pressão demais: daí a ligação com a estratégia.</value>
