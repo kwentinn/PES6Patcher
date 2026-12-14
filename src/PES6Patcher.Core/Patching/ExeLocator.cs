@@ -364,6 +364,14 @@ internal sealed record BallHitSites(int Hook, int Ball, int After, int StartFall
 /// <param name="Scored">Where handball_foul goes on with the score (0x52EA2A), the target of the jge that skips the box cut for a score of 20 or more.</param>
 internal sealed record HandballSites(int Check, int Bone, int Restart, int InBox, int Foul, int Bias, int Scored);
 
+/// <summary>Lenient handball (#107): the per-frame update of the frames since the last ball event, and where the cave keeps a copy of it.</summary>
+/// <param name="Frame">In the per-frame update (0x4CDCBC in the reference build): fld [counter], 6 bytes, before the counter's +1.</param>
+/// <param name="Counter">frames_since_ball_event (0x3BE1258), a float: 0 at each touch or kick (-5 to -1 while a kick leaves the foot), +1 a
+/// frame. The touch code resets it just before it calls the handball check, so the check reads the copy instead.</param>
+/// <param name="State">4 bytes of .rdata zero padding (see <see cref="HandballLenient.StateSize"/>), below the stick skills' state (End - 0x140):
+/// the counter as it was before this frame's +1.</param>
+internal sealed record HandballLenientSites(int Frame, int Counter, int State);
+
 /// <summary>Pressing strategy: the extra chasers' distance test, and the active strategies the cave reads.</summary>
 /// <param name="Threshold">The distance test of pick_extra_chasers (0x4CA715 in the reference build): cmp ebp,0x40000 ; jnc, 8 bytes, with EDI the player
 /// and EBP his squared distance to the ball (+0x110). A player closer than this can be one of the side's two extra chasers, who may enter the
@@ -1282,6 +1290,26 @@ internal sealed class ExeLocator
 
 	/// <summary>Where that jge lands: cmp byte [mode],5.</summary>
 	private const string HandballScored = "80 3D ?? ?? ?? ?? 05";
+
+	/// <summary>The per-frame update of frames_since_ball_event: fld [counter] ; pop edi ; fcomp [500.0] ; pop esi ; pop ebp ; pop ebx ;
+	/// fnstsw ax ; test ah,0x41 ; jp ; fld [counter] ; fadd [1.0] ; fstp [counter].</summary>
+	private const string HandballLenientFrame = "D9 05 ?? ?? ?? ?? 5F D8 1D ?? ?? ?? ?? 5E 5D 5B DF E0 F6 C4 41 7A ?? D9 05 ?? ?? ?? ?? D8 05 ?? ?? ?? ?? D9 1D";
+
+	/// <summary>The sites of the lenient handball. Null when the per-frame update is not found exactly once, when its three uses of the counter
+	/// disagree, when the counter is not in a data section, or when the state's padding is not zero.</summary>
+	public static HandballLenientSites? LocateHandballLenient(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var rdata = image.Named(".rdata");
+		var frames = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(HandballLenientFrame).FindAll(image, s)).ToList();
+		if (frames.Count != 1 || rdata == null) return null;
+		int frame = frames[0], counter = image.ReadInt32(frame + 2);
+		if (image.ReadInt32(frame + 0x19) != counter || image.ReadInt32(frame + 0x25) != counter) return null;
+		if (!image.Sections.Any(s => !s.IsCode && counter >= s.Va && (long)counter + 4 <= (long)s.Va + s.VirtualSize)) return null;
+		int state = rdata.End - 0x144;   // below the stick skills' state (End - 0x140)
+		if (!image.Matches(state, new byte[HandballLenient.StateSize])) return null;
+		return new HandballLenientSites(frame, counter, state);
+	}
 
 	/// <summary>The sites of the handball. Null when the check, its reads and calls, the foul function or the restart state are not where they are
 	/// in the reference build, when the two calls of in_penalty_box disagree, or when a byte read is not in a data section.</summary>
