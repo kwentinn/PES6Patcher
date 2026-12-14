@@ -339,6 +339,10 @@ internal sealed record BodyBalanceSites(int Function, int Balance, int[] Calls, 
 /// <param name="ActiveStrategies">The 4 bytes per team of the active strategies (the id of each slot turned on, 0 otherwise; 8 is Counter attack),
 /// read by the computer's strategy choice.</param>
 /// <param name="Players">The player array (0x240 bytes each; see <see cref="SpreadSites"/>), where the cave reads the receiver's position.</param>
+/// <summary>The keeper's "go for the ball" test: the immediate byte of each of the four constants added to the estimated reach time (<c>add eax,6</c>, <c>lea eax,[ecx+eax+0x12]</c>, <c>add eax,0x14</c>, <c>lea eax,[ecx+eax+0x14]</c>).</summary>
+/// <param name="Immediates">The virtual addresses of the four bytes, each holding the game's constant (0x14, 0x14, 0x12, 6).</param>
+internal sealed record KeeperExitSites(int[] Immediates);
+
 internal sealed record CounterLongBallSites(int Entry, int Carrier, int Ball, int ActiveStrategies, int Players);
 
 /// <summary>Ball in the face or in the groin: the game's "hit by the ball" reaction, and what the cave calls and writes.</summary>
@@ -1192,6 +1196,21 @@ internal sealed class ExeLocator
 
 	/// <summary>The sites of the counter-attack long ball. Null when a signature is not found exactly once, when the carrier test or the ball read
 	/// is not where it is in buttons_to_action, when the player array is not found, or when an address read is not in a data section.</summary>
+	/// <summary>The keeper's decision to go for the ball (0x553C90 in the reference build). Null when the signature is not found exactly once.</summary>
+	public static KeeperExitSites? LocateKeeperExit(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(KeeperExitCode).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		return new KeeperExitSites([hits[0] + 0x27, hits[0] + 0x31, hits[0] + 0x53, hits[0] + 0x5D]);
+	}
+
+	/// <summary>
+	/// The ball-phase switch of the keeper's decision: <c>dec eax ; jz ; sub eax,7 ; jz</c>, then in each branch <c>call reach_time</c>
+	/// and the constant added to it (0x14 with the ball height term, 0x14 alone, 0x12 with it, 6). The four constants sit at +0x27, +0x31, +0x53, +0x5D.
+	/// </summary>
+	private const string KeeperExitCode = "48 74 31 83 E8 07 74 22 E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 8B C8 8B 42 50 99 81 E2 FF ?? ?? ?? ?? C2 C1 F8 ?? ?? ?? ?? 14 EB 34 E8 ?? ?? ?? ?? 83 C0 14 EB 2A E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 8B C8 8B 42 50 99 81 E2 FF ?? ?? ?? ?? C2 C1 F8 ?? ?? ?? ?? 12 EB 08 E8 ?? ?? ?? ?? 83 C0 06 50 E8";
+
 	public static CounterLongBallSites? LocateCounterLongBall(byte[] exe)
 	{
 		var image = new PeImage(exe);

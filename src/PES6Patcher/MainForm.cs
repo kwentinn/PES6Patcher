@@ -11,7 +11,7 @@ namespace PES6Patcher;
 internal sealed class MainForm : Form
 {
     /// <summary>What the user entered, carried over when the window is rebuilt in another language.</summary>
-    internal sealed record State(string Folder, string? Exe, bool Display, decimal Width, decimal Height, bool Borderless, bool Gameplay, bool FreeDirection, bool CloseDribble, bool FreeKick, decimal FreeKickWeight, bool FreeKickDebug, bool Shot, decimal ShotPower, bool ShotPowerDebug, bool Accuracy, decimal ShotAccuracy, bool ShotAccuracyDebug, decimal LobPower, bool Spread, decimal SpreadPercent, bool SpreadDebug, bool SpeedGap, decimal SpeedGapPercent, bool SpeedGapDebug, bool SprintTurn, decimal SprintTurnDegrees, bool SprintTurnDebug, bool Tackle, decimal TacklePercent, bool TackleDebug, bool LoftedAim, bool PassLead, decimal PassLeadPercent, bool PassLeadDebug, bool StickDeadZone, decimal StickDeadZonePercent, bool CarrierTurn, decimal CarrierTurnDegrees, decimal CloseDribbleStrength, bool CloseDribbleStrengthDebug, bool AccelerationGap, bool Headers, decimal HeadersPercent, bool HeadersDebug, bool DefenceLine, decimal DefenceLinePercent, bool OffBallPace, decimal OffBallPacePercent, bool SuperShot, decimal SuperShotPercent, decimal SuperShotSpeed, decimal SuperShotWeight, decimal SuperShotStar, bool SuperShotDebug, bool SkipIntro, decimal Speed, string Log, bool PassPowerGauges, decimal ShortPassFrames, decimal ThroughPassFrames, decimal LoftedThroughFrames, bool ForwardRuns, decimal ShotGaugeSpeed, bool BallPush, bool CrossGauge, decimal CrossGaugeMs, bool PassAccuracy, bool LoftedThrough, decimal PassAccuracyNeutral, decimal LoftedSpeed, decimal LoftedHeight, decimal LoftedSpin, bool ManualShots, decimal ManualShotsGain, decimal TackleAiPercent, bool StrideWindow, bool StrongerCurve, bool FreeKickPower, bool AiDribble, bool RefereeLadder, bool RefereeBoxCut, bool PenaltyYellow, bool GroundPassCurve, decimal StrongerCurvePercent, bool FiveSubstitutions, bool FastTiring, decimal FastTiringPercent, bool GroundPassCurveAuto, bool GroundPassCurveComputer, bool GroundPassLift, bool BoxRush, bool StrideTurns, bool StickSkills, bool BodyBalance, bool CloseDribbleMessage, bool CounterLongBall, bool BallHit, bool Handball, bool PressingStrategy);
+    internal sealed record State(string Folder, string? Exe, bool Display, decimal Width, decimal Height, bool Borderless, bool Gameplay, bool FreeDirection, bool CloseDribble, bool FreeKick, decimal FreeKickWeight, bool FreeKickDebug, bool Shot, decimal ShotPower, bool ShotPowerDebug, bool Accuracy, decimal ShotAccuracy, bool ShotAccuracyDebug, decimal LobPower, bool Spread, decimal SpreadPercent, bool SpreadDebug, bool SpeedGap, decimal SpeedGapPercent, bool SpeedGapDebug, bool SprintTurn, decimal SprintTurnDegrees, bool SprintTurnDebug, bool Tackle, decimal TacklePercent, bool TackleDebug, bool LoftedAim, bool PassLead, decimal PassLeadPercent, bool PassLeadDebug, bool StickDeadZone, decimal StickDeadZonePercent, bool CarrierTurn, decimal CarrierTurnDegrees, decimal CloseDribbleStrength, bool CloseDribbleStrengthDebug, bool AccelerationGap, bool Headers, decimal HeadersPercent, bool HeadersDebug, bool DefenceLine, decimal DefenceLinePercent, bool OffBallPace, decimal OffBallPacePercent, bool SuperShot, decimal SuperShotPercent, decimal SuperShotSpeed, decimal SuperShotWeight, decimal SuperShotStar, bool SuperShotDebug, bool SkipIntro, decimal Speed, string Log, bool PassPowerGauges, decimal ShortPassFrames, decimal ThroughPassFrames, decimal LoftedThroughFrames, bool ForwardRuns, decimal ShotGaugeSpeed, bool BallPush, bool CrossGauge, decimal CrossGaugeMs, bool PassAccuracy, bool LoftedThrough, decimal PassAccuracyNeutral, decimal LoftedSpeed, decimal LoftedHeight, decimal LoftedSpin, bool ManualShots, decimal ManualShotsGain, decimal TackleAiPercent, bool StrideWindow, bool StrongerCurve, bool FreeKickPower, bool AiDribble, bool RefereeLadder, bool RefereeBoxCut, bool PenaltyYellow, bool GroundPassCurve, decimal StrongerCurvePercent, bool FiveSubstitutions, bool FastTiring, decimal FastTiringPercent, bool GroundPassCurveAuto, bool GroundPassCurveComputer, bool GroundPassLift, bool BoxRush, bool StrideTurns, bool StickSkills, bool BodyBalance, bool CloseDribbleMessage, bool CounterLongBall, bool BallHit, bool Handball, bool PressingStrategy, bool KeeperExit, decimal KeeperExitFrames);
 
     /// <summary>Set when the language changed: the window must be rebuilt with these values.</summary>
     public State? RebuildWith { get; private set; }
@@ -163,6 +163,8 @@ private readonly CheckBox _offBallPace = new() { Text = Loc.T("Gameplay.OffBallP
     private readonly CheckBox _boxRush = new() { Text = Loc.T("Gameplay.BoxRush"), AutoSize = true };
     private readonly CheckBox _counterLongBall = new() { Text = Loc.T("Gameplay.CounterLongBall"), AutoSize = true };
     private readonly CheckBox _pressingStrategy = new() { Text = Loc.T("Gameplay.PressingStrategy"), AutoSize = true };
+    private readonly CheckBox _keeperExit = new() { Text = Loc.T("Gameplay.KeeperExit"), AutoSize = true };
+    private readonly NumericUpDown _keeperExitFrames = Setting(PatchOptions.MinKeeperExit, PatchOptions.MaxKeeperExit, PatchOptions.DefaultKeeperExit);
     private readonly CheckBox _ballHit = new() { Text = Loc.T("Gameplay.BallHit"), AutoSize = true };
     private readonly CheckBox _handball = new() { Text = Loc.T("Gameplay.Handball"), AutoSize = true };
     private readonly CheckBox _ballPush = new() { Text = Loc.T("Gameplay.BallPush"), AutoSize = true };
@@ -308,6 +310,7 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         Link(_manualShots, _manualShotsGain);
         Link(_strongerCurve, _strongerCurvePercent);
         Link(_fastTiring, _fastTiringPercent);
+        Link(_keeperExit, _keeperExitFrames);
         _groundPassCurve.EnabledChanged += (_, _) => _groundPassCurveAuto.Enabled = _groundPassCurveComputer.Enabled = _groundPassCurve.Enabled && _groundPassCurve.Checked;
         _groundPassCurve.CheckedChanged += (_, _) => _groundPassCurveAuto.Enabled = _groundPassCurveComputer.Enabled = _groundPassCurve.Enabled && _groundPassCurve.Checked;
         _ballPush.EnabledChanged += (_, _) => RefreshStickSkills();
@@ -452,6 +455,7 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
             Flow(_boxRush, Info("BoxRush")),
             Flow(_counterLongBall, Info("CounterLongBall")),
             Flow(_pressingStrategy, Info("PressingStrategy")),
+            Flow(_keeperExit, Info("KeeperExit"), _keeperExitFrames, LabelText(Loc.T("Gameplay.KeeperExitFrames"))),
             Flow(_refereeLadder, Info("RefereeLadder")),
             Flow(_refereeBoxCut, Info("RefereeBoxCut")),
             Flow(_penaltyYellow, Info("PenaltyYellow")),
@@ -488,7 +492,7 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
             navDribble,
             NavButton(Loc.T("Gameplay.Theme.Shooting"), shooting, () => Badge(_freeKick, _shot, _accuracy, _headers, _superShot, _manualShots, _freeKickPower, _strongerCurve)),
             NavButton(Loc.T("Gameplay.Theme.Passing"), passing, () => Badge(_loftedAim, _passLead, _passGauges, _crossGauge, _passAccuracy, _loftedThrough, _groundPassCurve, _groundPassLift)),
-            NavButton(Loc.T("Section.Team"), team, () => Badge(_spread, _tackle, _defenceLine, _offBallPace, _forwardRuns, _boxRush, _counterLongBall, _pressingStrategy, _refereeLadder, _refereeBoxCut, _penaltyYellow, _handball, _fiveSubstitutions)),
+            NavButton(Loc.T("Section.Team"), team, () => Badge(_spread, _tackle, _defenceLine, _offBallPace, _forwardRuns, _boxRush, _counterLongBall, _pressingStrategy, _keeperExit, _refereeLadder, _refereeBoxCut, _penaltyYellow, _handball, _fiveSubstitutions)),
             NavButton(Loc.T("Section.Physics"), physics, () => Badge(_ballPush, _stickSkills, _speedGap, _accelerationGap, _bodyBalance, _ballHit, _fastTiring, _physicsMod)),
         ]);
         foreach (var button in sidebar.Controls.OfType<RadioButton>()) button.Width = button == navGeneral || button == navRecording ? 204 : 192;
@@ -672,6 +676,8 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
             _ballHit.Checked = previous.BallHit;
             _handball.Checked = previous.Handball;
             _pressingStrategy.Checked = previous.PressingStrategy;
+            _keeperExit.Checked = previous.KeeperExit;
+            _keeperExitFrames.Value = previous.KeeperExitFrames;
             _accelerationGap.Checked = previous.AccelerationGap;
             _skipIntro.Checked = previous.SkipIntro;
             _log.Text = previous.Log;
@@ -734,7 +740,7 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
 
     /// <summary>What the user entered, to carry over when the window is rebuilt (another language or theme).</summary>
     private State CaptureState() =>
-        new State(_folder.Text, _exe.SelectedItem as string, _display.Checked, _width.Value, _height.Value, _borderless.Checked, _gameplay.Checked, _freeDirection.Checked, _closeDribble.Checked, _freeKick.Checked, _freeKickWeight.Value, _freeKickDebug.Checked, _shot.Checked, _shotPower.Value, _shotPowerDebug.Checked, _accuracy.Checked, _shotAccuracy.Value, _shotAccuracyDebug.Checked, _lobPower.Value, _spread.Checked, _spreadPercent.Value, _spreadDebug.Checked, _speedGap.Checked, _speedGapPercent.Value, _speedGapDebug.Checked, _sprintTurn.Checked, _sprintTurnDegrees.Value, _sprintTurnDebug.Checked, _tackle.Checked, _tacklePercent.Value, _tackleDebug.Checked, _loftedAim.Checked, _passLead.Checked, _passLeadPercent.Value, _passLeadDebug.Checked, _stickDeadZone.Checked, _stickDeadZonePercent.Value, _carrierTurn.Checked, _carrierTurnDegrees.Value, _closeDribbleStrength.Value, _closeDribbleStrengthDebug.Checked, _accelerationGap.Checked, _headers.Checked, _headersPercent.Value, _headersDebug.Checked, _defenceLine.Checked, _defenceLinePercent.Value, _offBallPace.Checked, _offBallPacePercent.Value, _superShot.Checked, _superShotPercent.Value, _superShotSpeed.Value, _superShotWeight.Value, _superShotStar.Value, _superShotDebug.Checked, _skipIntro.Checked, _speed.Value, _log.Text, _passGauges.Checked, _shortPassFrames.Value, _throughPassFrames.Value, _loftedThroughFrames.Value, _forwardRuns.Checked, _shotGaugeSpeed.Value, _ballPush.Checked, _crossGauge.Checked, _crossGaugeMs.Value, _passAccuracy.Checked, _loftedThrough.Checked, _passAccuracyNeutral.Value, _loftedSpeed.Value, _loftedHeight.Value, _loftedSpin.Value, _manualShots.Checked, _manualShotsGain.Value, _tackleAi.Value, _strideWindow.Checked, _strongerCurve.Checked, _freeKickPower.Checked, _aiDribble.Checked, _refereeLadder.Checked, _refereeBoxCut.Checked, _penaltyYellow.Checked, _groundPassCurve.Checked, _strongerCurvePercent.Value, _fiveSubstitutions.Checked, _fastTiring.Checked, _fastTiringPercent.Value, _groundPassCurveAuto.Checked, _groundPassCurveComputer.Checked, _groundPassLift.Checked, _boxRush.Checked, _strideTurns.Checked, _stickSkills.Checked, _bodyBalance.Checked, _closeDribbleMessage.Checked, _counterLongBall.Checked, _ballHit.Checked, _handball.Checked, _pressingStrategy.Checked);
+        new State(_folder.Text, _exe.SelectedItem as string, _display.Checked, _width.Value, _height.Value, _borderless.Checked, _gameplay.Checked, _freeDirection.Checked, _closeDribble.Checked, _freeKick.Checked, _freeKickWeight.Value, _freeKickDebug.Checked, _shot.Checked, _shotPower.Value, _shotPowerDebug.Checked, _accuracy.Checked, _shotAccuracy.Value, _shotAccuracyDebug.Checked, _lobPower.Value, _spread.Checked, _spreadPercent.Value, _spreadDebug.Checked, _speedGap.Checked, _speedGapPercent.Value, _speedGapDebug.Checked, _sprintTurn.Checked, _sprintTurnDegrees.Value, _sprintTurnDebug.Checked, _tackle.Checked, _tacklePercent.Value, _tackleDebug.Checked, _loftedAim.Checked, _passLead.Checked, _passLeadPercent.Value, _passLeadDebug.Checked, _stickDeadZone.Checked, _stickDeadZonePercent.Value, _carrierTurn.Checked, _carrierTurnDegrees.Value, _closeDribbleStrength.Value, _closeDribbleStrengthDebug.Checked, _accelerationGap.Checked, _headers.Checked, _headersPercent.Value, _headersDebug.Checked, _defenceLine.Checked, _defenceLinePercent.Value, _offBallPace.Checked, _offBallPacePercent.Value, _superShot.Checked, _superShotPercent.Value, _superShotSpeed.Value, _superShotWeight.Value, _superShotStar.Value, _superShotDebug.Checked, _skipIntro.Checked, _speed.Value, _log.Text, _passGauges.Checked, _shortPassFrames.Value, _throughPassFrames.Value, _loftedThroughFrames.Value, _forwardRuns.Checked, _shotGaugeSpeed.Value, _ballPush.Checked, _crossGauge.Checked, _crossGaugeMs.Value, _passAccuracy.Checked, _loftedThrough.Checked, _passAccuracyNeutral.Value, _loftedSpeed.Value, _loftedHeight.Value, _loftedSpin.Value, _manualShots.Checked, _manualShotsGain.Value, _tackleAi.Value, _strideWindow.Checked, _strongerCurve.Checked, _freeKickPower.Checked, _aiDribble.Checked, _refereeLadder.Checked, _refereeBoxCut.Checked, _penaltyYellow.Checked, _groundPassCurve.Checked, _strongerCurvePercent.Value, _fiveSubstitutions.Checked, _fastTiring.Checked, _fastTiringPercent.Value, _groundPassCurveAuto.Checked, _groundPassCurveComputer.Checked, _groundPassLift.Checked, _boxRush.Checked, _strideTurns.Checked, _stickSkills.Checked, _bodyBalance.Checked, _closeDribbleMessage.Checked, _counterLongBall.Checked, _ballHit.Checked, _handball.Checked, _pressingStrategy.Checked, _keeperExit.Checked, _keeperExitFrames.Value);
 
     private InstallSettings CurrentSettings() =>
         new((int)_width.Value, (int)_height.Value, _borderless.Checked, _freeDirection.Enabled && _freeDirection.Checked, (double)_speed.Value,
@@ -794,14 +800,16 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
             CounterLongBall: _counterLongBall.Enabled && _counterLongBall.Checked,
             BallHit: _ballHit.Enabled && _ballHit.Checked,
             Handball: _handball.Enabled && _handball.Checked,
-            PressingStrategy: _pressingStrategy.Enabled && _pressingStrategy.Checked);
+            PressingStrategy: _pressingStrategy.Enabled && _pressingStrategy.Checked,
+            KeeperExit: _keeperExit.Enabled && _keeperExit.Checked,
+            KeeperExitFrames: (int)_keeperExitFrames.Value);
 
     /// <summary>The step-overs and roulettes need the ball push, and the exe must have their sites.</summary>
     private void RefreshStickSkills() => _stickSkills.Enabled = _stickSkillsFound && _ballPush.Enabled && _ballPush.Checked;
 
     /// <summary>The gameplay options that "check all" sets (not the test keys).</summary>
     private CheckBox[] GameplayOptions =>
-        [_freeDirection, _stickDeadZone, _closeDribble, _freeKick, _shot, _accuracy, _spread, _speedGap, _sprintTurn, _carrierTurn, _strideWindow, _strideTurns, _aiDribble, _strongerCurve, _freeKickPower, _refereeLadder, _refereeBoxCut, _penaltyYellow, _handball, _fiveSubstitutions, _fastTiring, _tackle, _defenceLine, _offBallPace, _forwardRuns, _boxRush, _counterLongBall, _pressingStrategy, _ballPush, _accelerationGap, _bodyBalance, _ballHit, _loftedAim, _passLead, _passGauges, _crossGauge, _passAccuracy, _loftedThrough, _groundPassCurve, _groundPassLift, _headers, _superShot, _manualShots, _physicsMod];
+        [_freeDirection, _stickDeadZone, _closeDribble, _freeKick, _shot, _accuracy, _spread, _speedGap, _sprintTurn, _carrierTurn, _strideWindow, _strideTurns, _aiDribble, _strongerCurve, _freeKickPower, _refereeLadder, _refereeBoxCut, _penaltyYellow, _handball, _fiveSubstitutions, _fastTiring, _tackle, _defenceLine, _offBallPace, _forwardRuns, _boxRush, _counterLongBall, _pressingStrategy, _ballPush, _accelerationGap, _bodyBalance, _ballHit, _loftedAim, _passLead, _passGauges, _crossGauge, _passAccuracy, _loftedThrough, _groundPassCurve, _groundPassLift, _headers, _superShot, _manualShots, _physicsMod, _keeperExit];
 
     private bool _settingAll, _recordShown, _applyingPreset;
 
@@ -1067,6 +1075,9 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         bool handball = report is { Handball: true };
         _handball.Enabled = handball;
         _handball.Text = Loc.T("Gameplay.Handball") + (handball || report == null ? "" : " " + Loc.T("Gameplay.FreeDirectionUnavailable"));
+        bool keeperExit = report is { KeeperExit: true };
+        _keeperExit.Enabled = keeperExit;
+        _keeperExit.Text = Loc.T("Gameplay.KeeperExit") + (keeperExit || report == null ? "" : " " + Loc.T("Gameplay.FreeDirectionUnavailable"));
         bool pressingStrategy = report is { PressingStrategy: true };
         _pressingStrategy.Enabled = pressingStrategy;
         _pressingStrategy.Text = Loc.T("Gameplay.PressingStrategy") + (pressingStrategy || report == null ? "" : " " + Loc.T("Gameplay.FreeDirectionUnavailable"));
@@ -1149,6 +1160,8 @@ _offBallPace.EnabledChanged += (_, _) => _offBallPacePercent.Enabled = _offBallP
         _ballHit.Checked = s.BallHit;
         _handball.Checked = s.Handball;
         _pressingStrategy.Checked = s.PressingStrategy;
+        _keeperExit.Checked = s.KeeperExit;
+        Set(_keeperExitFrames, s.KeeperExitFrames);
         _freeKick.Checked = s.FreeKick;
         Set(_freeKickWeight, s.FreeKickWeight);
         _freeKickDebug.Checked = s.FreeKickDebug;

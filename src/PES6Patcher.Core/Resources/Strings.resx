@@ -1199,4 +1199,19 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Log.PressingStrategy" xml:space="preserve">
     <value>Pressing strategy: a team with Pressing on presses the ball carrier with more players.</value>
   </data>
+  <data name="Gameplay.KeeperExit" xml:space="preserve">
+    <value>Keeper comes out later</value>
+  </data>
+  <data name="Hook.KeeperExit" xml:space="preserve">
+    <value>keeper comes out later</value>
+  </data>
+  <data name="Info.KeeperExit" xml:space="preserve">
+    <value>In the game, the keeper stops almost everything and comes out very fast, even against an attacker running at goal. The keeper goes for the ball while the time he estimates to reach it is above the time since the ball was last touched. This takes the chosen number of frames off that estimate, so he decides later. In 8 whole matches between computer teams, with 12 frames, shots on target became goals 32 % of the time instead of 12 %. 0 is the game; the more frames, the later he reacts. Applies to both teams.</value>
+  </data>
+  <data name="Log.KeeperExit" xml:space="preserve">
+    <value>Keeper comes out later: his estimated time to reach the ball is {0} frames shorter, so he decides to leave his line later.</value>
+  </data>
+  <data name="Gameplay.KeeperExitFrames" xml:space="preserve">
+    <value>frames taken off his reaction time</value>
+  </data>
 </root>

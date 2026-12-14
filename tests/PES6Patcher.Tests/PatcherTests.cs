@@ -341,6 +341,32 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Keeper_exit_lowers_the_four_reach_time_constants_of_the_keepers_decision()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).KeeperExit);
+        var sites = ExeLocator.LocateKeeperExit(original)!;
+        // add eax,0x14 / lea eax,[ecx+eax+0x14] / lea eax,[ecx+eax+0x12] / add eax,6 in the keeper's decision 0x553C90
+        Assert.Equal([0x553CDA, 0x553CE4, 0x553D06, 0x553D10], sites.Immediates);
+        Assert.Equal([0x14, 0x14, 0x12, 0x06], sites.Immediates.Select(a => (int)new PeImage(original).Read(a, 1)[0]));
+
+        // validated in game on 2026-12-14 (research/patches.json: keeper-later-exit): 12 frames -> 8, 8, 6, -6
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true, KeeperExit: 12);
+        var image = new PeImage(ExePatcher.Build(original, options));
+        Assert.Equal([0x08, 0x08, 0x06, 0xFA], sites.Immediates.Select(a => (int)image.Read(a, 1)[0]));
+
+        // nothing else of that decision changes
+        var without = ExePatcher.Build(original, options with { KeeperExit = 0 });
+        var built = ExePatcher.Build(original, options);
+        var changed = Enumerable.Range(0, without.Length).Where(i => without[i] != built[i]).ToList();
+        Assert.Equal(sites.Immediates.Select(a => new PeImage(without).Offset(a)).Order(), changed);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { KeeperExit = PatchOptions.MaxKeeperExit + 1 }));
+    }
+
+    [Fact]
     public void Fast_tiring_hooks_the_scaling_of_an_energy_loss()
     {
         var original = Load("PES6.orig.exe");

@@ -1199,4 +1199,19 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Log.PressingStrategy" xml:space="preserve">
     <value>Estratégia Pressão: um time com Pressão ativada pressiona quem está com a bola com mais jogadores.</value>
   </data>
+  <data name="Hook.KeeperExit" xml:space="preserve">
+    <value>saída do guarda-redes mais tardia</value>
+  </data>
+  <data name="Gameplay.KeeperExit" xml:space="preserve">
+    <value>Guarda-redes: sai mais tarde</value>
+  </data>
+  <data name="Gameplay.KeeperExitFrames" xml:space="preserve">
+    <value>fotogramas retirados ao seu tempo de reação</value>
+  </data>
+  <data name="Log.KeeperExit" xml:space="preserve">
+    <value>Guarda-redes: sai mais tarde: o seu tempo estimado para chegar à bola é reduzido em {0} fotogramas, por isso decide mais tarde deixar a sua linha.</value>
+  </data>
+  <data name="Info.KeeperExit" xml:space="preserve">
+    <value>No jogo, o guarda-redes defende quase tudo e sai muito depressa, mesmo perante um avançado que corre para a baliza. Vai à bola enquanto o tempo que estima para a alcançar for superior ao tempo decorrido desde o último toque. Esta opção retira a essa estimativa o número de fotogramas escolhido, por isso decide-se mais tarde. Em 8 jogos completos entre equipas do computador, com 12 fotogramas, os remates enquadrados acabavam em golo 32 % das vezes em vez de 12 %. 0 é o jogo; quanto mais fotogramas, mais tarde se decide. Vale para as duas equipas.</value>
+  </data>
 </root>

@@ -2693,5 +2693,55 @@
         "patched": "E9 26 21 06 00 90 90 90"
       }
     ]
-  }
+  },
+ "keeper-later-exit": {
+  "about": "LIVE PROTOTYPE (2026-12-14, #89, PC 2). The keeper's 'go for the ball' test 0x553C90 compares an estimated reach time (0x50C130 + a constant: +6 / +0x12 / +0x14 depending on the ball's phase [ball+0x84]) with the frames since the ball event; the keeper goes while the estimate is above. The four constants drop by 12 frames (0x14 -> 8 twice, 0x12 -> 6, 6 -> -6), so the keeper decides to come out later. 1 byte each. CPU A/B over 8 matches (research/logs/2026-12-14-keeper-89): on-target shots became goals 8 times in 25 against 5 in 43.",
+  "bytes": [
+    {
+     "address": "0x553CDA",
+     "original": "14",
+     "patched": "08"
+    },
+    {
+     "address": "0x553CE4",
+     "original": "14",
+     "patched": "08"
+    },
+    {
+     "address": "0x553D06",
+     "original": "12",
+     "patched": "06"
+    },
+    {
+     "address": "0x553D10",
+     "original": "06",
+     "patched": "FA"
+    }
+  ]
+ },
+ "keeper-later-exit6": {
+  "about": "LIVE PROTOTYPE (2026-12-14, #89, PC 2). Same as keeper-later-exit but 6 frames instead of 12: 0x14 -> 0E twice, 0x12 -> 0C, 6 -> 0.",
+  "bytes": [
+    {
+     "address": "0x553CDA",
+     "original": "14",
+     "patched": "0E"
+    },
+    {
+     "address": "0x553CE4",
+     "original": "14",
+     "patched": "0E"
+    },
+    {
+     "address": "0x553D06",
+     "original": "12",
+     "patched": "0C"
+    },
+    {
+     "address": "0x553D10",
+     "original": "06",
+     "patched": "00"
+    }
+  ]
+ }
 }
