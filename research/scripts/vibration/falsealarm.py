@@ -25,7 +25,7 @@ def main():
             ps, pd = prev
             hit = ps > 3000 and (speed < ps * 0.8 or turn(d, pd) >= 0x1000)
             if hit and 13000 <= abs(x) <= 13700 and abs(z) < 1200:
-                kind = "alert" if woodwork(x, h, z) else "near"
+                kind = "alert" if woodwork(x, h, z) and ps > 6000 else "near"
                 n[kind] += 1; quiet = now + 0.5; tag = f"{time.strftime('%H:%M:%S')},{kind},{x:.0f},{h:.0f},{z:.0f},{ps},{speed},{pd:#06x},{d:#06x}"
                 ev.write(tag + "\n"); ev.flush(); pend.append([tag, list(hist), len(hist)])
         prev = cur; time.sleep(0.001)

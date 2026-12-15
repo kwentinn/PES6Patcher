@@ -60,7 +60,7 @@ def main():
         cur = (speed, d)
         if prev and cur != prev and now >= quiet_until:
             ps, pd = prev
-            hit = ps > 3000 and (speed < ps * 0.8 or turn(d, pd) >= 0x1000)
+            hit = ps > 6000 and (speed < ps * 0.8 or turn(d, pd) >= 0x1000)
             where = woodwork(x, h, z) if hit else None
             if where:
                 rumble(slot, True); stop_at = now + 0.25; quiet_until = now + 0.5
