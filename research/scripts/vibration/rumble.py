@@ -21,7 +21,7 @@ def rumble(slot, on):
 PLAYERS, STRIDE, FALL = 0x3BDC980 + 0x240, 0x240, 20   # players 1-22; +0x16 state, +0x47 pad (8+ = computer)
 
 def woodwork(x, h, z):
-    if not 13330 <= abs(x) <= 13480: return None
+    if not 13380 <= abs(x) <= 13480: return None
     if 870 <= abs(z) <= 1010 and h > BAR_H - 35: return "post"
     if abs(z) < 1010 and BAR_H - 75 <= h <= BAR_H + 65: return "bar"
     return None
