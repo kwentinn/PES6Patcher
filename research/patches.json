@@ -2685,5 +2685,35 @@
     "patched": "E9 3B A5 0C 00 90 90"
    }
   ]
+ },
+ "keeper-parry-75": {
+  "about": "LIVE PROTOTYPE (2026-12-15, #124, PC 2). The keeper's hold-or-deflect test 0x50D990 builds a threshold in EDI from the ball distance and the keeper stat (+0x1B, 0x3BCF5C3), and deflects (0x50A180) when the ball speed [ball+0x50] is above it, else takes the ball (0x50A460). The hook at the compare 0x50DCD8 (cave 0x4134D0) scales EDI before it: EDI = EDI x 3/4, so shots above 75 percent of the old limit are deflected. Do not apply with keeper-parry-50 (same bytes).",
+  "bytes": [
+   {
+    "address": "0x4134D0",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "8D 04 7F C1 F8 02 89 C7 8B 0D 94 CE BC 00 E9 FB A7 0F 00"
+   },
+   {
+    "address": "0x50DCD8",
+    "original": "8B 0D 94 CE BC 00",
+    "patched": "E9 F3 57 F0 FF 90"
+   }
+  ]
+ },
+ "keeper-parry-50": {
+  "about": "LIVE PROTOTYPE (2026-12-15, #124, PC 2). The keeper's hold-or-deflect test 0x50D990 builds a threshold in EDI from the ball distance and the keeper stat (+0x1B, 0x3BCF5C3), and deflects (0x50A180) when the ball speed [ball+0x50] is above it, else takes the ball (0x50A460). The hook at the compare 0x50DCD8 (cave 0x4134D0) scales EDI before it: EDI = EDI / 2. Do not apply with keeper-parry-75 (same bytes).",
+  "bytes": [
+   {
+    "address": "0x4134D0",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "D1 FF 90 90 90 90 90 90 8B 0D 94 CE BC 00 E9 FB A7 0F 00"
+   },
+   {
+    "address": "0x50DCD8",
+    "original": "8B 0D 94 CE BC 00",
+    "patched": "E9 F3 57 F0 FF 90"
+   }
+  ]
  }
 }
