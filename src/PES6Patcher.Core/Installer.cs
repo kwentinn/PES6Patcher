@@ -57,6 +57,7 @@ namespace PES6Patcher.Core;
 /// <param name="PressingStrategy">Pressing strategy: a team with the Pressing strategy on presses the ball carrier with more players.</param>
 /// <param name="HandballLenient">With Handball: no handball on a deflection or a ball from point-blank range (touched or kicked less than HandballLenientMs of game time before).</param>
 /// <param name="HandballLenientMs">Lenient handball: that game time, in milliseconds; more is a more lenient referee.</param>
+/// <param name="Vibration">Controller vibration: the pad shakes for 250 ms when the ball hits a post or the crossbar (XInput).</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -178,7 +179,8 @@ public sealed record InstallSettings(
     bool KeeperExit = false,
     int KeeperExitFrames = PatchOptions.DefaultKeeperExit,
     bool HandballLenient = false,
-    int HandballLenientMs = PatchOptions.DefaultHandballLenientMs
+    int HandballLenientMs = PatchOptions.DefaultHandballLenientMs,
+    bool Vibration = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -247,6 +249,7 @@ public static class Installer
         bool ballHit = settings.Gameplay && settings.BallHit;
         bool handball = settings.Gameplay && settings.Handball;
         bool pressingStrategy = settings.Gameplay && settings.PressingStrategy;
+        bool vibration = settings.Gameplay && settings.Vibration;
         int keeperExit = settings.Gameplay && settings.KeeperExit ? settings.KeeperExitFrames : 0;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
@@ -304,6 +307,7 @@ public static class Installer
             || handball
             || pressingStrategy
             || keeperExit > 0
+            || vibration
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -393,7 +397,8 @@ public static class Installer
                         pressingStrategy,
                         keeperExit,
                         handball && settings.HandballLenient,
-                        settings.HandballLenientMs
+                        settings.HandballLenientMs,
+                        vibration
                     )
                 )
                 : original;
@@ -509,6 +514,8 @@ public static class Installer
             log(Loc.T("Log.PressingStrategy"));
         if (handball && settings.HandballLenient)
             log(Loc.T("Log.HandballLenient", settings.HandballLenientMs));
+        if (vibration)
+            log(Loc.T("Log.Vibration"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)

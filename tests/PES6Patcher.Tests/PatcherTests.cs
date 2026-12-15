@@ -118,7 +118,7 @@ public class PatcherTests(ITestOutputHelper output)
             foreach (var culture in Loc.Languages)   // the test key texts are in the UI language
             {
                 System.Globalization.CultureInfo.CurrentUICulture = culture;
-                foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
+                foreach (var built in new[] { ExePatcher.Build(original, options with { Vibration = true }), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
                     foreach (var (start, length) in CaveAllocator.Nemesis)
                         Assert.True(original.AsSpan(image.Offset(start), length).SequenceEqual(built.AsSpan(image.Offset(start), length)),
                             $"{culture.Name}: 0x{start:X} changed");
@@ -753,6 +753,79 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(BitConverter.GetBytes(60f), lenient.Read(lenient.Rel32Target(0x52FCC0) + 6, 4));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { HandballLenient = true, HandballLenientMs = 50 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { HandballLenient = true, HandballLenientMs = 1050 }));
+    }
+
+    [Fact]
+    public void Vibration_hooks_the_per_frame_update_and_shakes_the_pad_on_the_woodwork()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).Vibration);
+        var sites = ExeLocator.LocateVibration(original)!;
+        Assert.Equal((0x4CDCBC, 0x3BE1258, 0xBCCE94), (sites.Frame, sites.Counter, sites.Ball));
+        Assert.Equal(new PeImage(original).Named(".rdata")!.End - 0x144 - Vibration.StateSize, sites.State);
+        Assert.NotEqual(0, sites.TickCount);
+        Assert.NotEqual(0, sites.LoadLibrary);
+        Assert.NotEqual(0, sites.ProcAddress);
+
+        // the floats of the ball are compared as integers: the ordered form sorts like the float
+        Assert.True(Vibration.Ordered(-700f) < Vibration.Ordered(-660f));
+        Assert.True(Vibration.Ordered(-660f) < Vibration.Ordered(-1f));
+        Assert.True(Vibration.Ordered(-1f) < Vibration.Ordered(-0.5f));
+        Assert.True(Vibration.Ordered(-0.5f) < Vibration.Ordered(0.5f));
+        Assert.True(Vibration.Ordered(0.5f) < Vibration.Ordered(560f));
+
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            BallHit: true, Handball: true, PressingStrategy: true);
+        // without the option the per-frame update is the game's
+        var plain = new PeImage(ExePatcher.Build(original, every));
+        Assert.Equal([0xD9, 0x05, 0x58, 0x12, 0xBE, 0x03], plain.Read(0x4CDCBC, 6));
+
+        // alone: the hook goes to the cave, which replays the fld and jumps back
+        var image = new PeImage(ExePatcher.Build(original, every with { Vibration = true }));
+        Assert.Equal([0xE9], image.Read(0x4CDCBC, 1));
+        Assert.Equal(0x90, image.Read(0x4CDCC1, 1)[0]);
+        int cave = image.Rel32Target(0x4CDCBC);
+        var code = image.Read(cave, 0x200);
+        // pushfd ; pushad ; mov esi,[ball] ; test esi,esi ; jz
+        byte[] start = [0x9C, 0x60, 0x8B, 0x35, 0, 0, 0, 0, 0x85, 0xF6, 0x0F, 0x84];
+        BitConverter.GetBytes(sites.Ball).CopyTo(start, 4);
+        Assert.Equal(start, code[..start.Length]);
+        // the rule validated in game on 2026-12-15 (research/patches.json: woodwork-rumble, research/scripts/vibration/rumble.py): the speed above
+        // 6000, a fall of more than 20 % or a turn of 0x1000, |x| from 13380 to 13480, a post from |z| 870 to 1010 under 6.6 m, the bar from
+        // -700 to -560 under |z| 1010, 250 ms of the pad at 65535 / 45000 then 500 ms of silence
+        int At(byte[] bytes) => code.AsSpan().IndexOf(bytes);
+        Assert.True(At([0x81, 0xFB, .. BitConverter.GetBytes(6000)]) > 0);
+        Assert.True(At([0x81, 0xF9, .. BitConverter.GetBytes(0xE000)]) > 0);
+        Assert.True(At([0x3D, .. BitConverter.GetBytes(13380f)]) > 0);
+        Assert.True(At([0x3D, .. BitConverter.GetBytes(13480f)]) > 0);
+        Assert.True(At([0x81, 0xF9, .. BitConverter.GetBytes(870f)]) > 0);
+        Assert.True(At([0x81, 0xF9, .. BitConverter.GetBytes(1010f)]) > 0);
+        Assert.True(At([0x81, 0xFA, .. BitConverter.GetBytes(Vibration.Ordered(-660f))]) > 0);
+        Assert.True(At([0x81, 0xFA, .. BitConverter.GetBytes(Vibration.Ordered(-700f))]) > 0);
+        Assert.True(At([0x81, 0xFA, .. BitConverter.GetBytes(Vibration.Ordered(-560f))]) > 0);
+        Assert.True(At([0x8D, 0x90, .. BitConverter.GetBytes(500)]) > 0);
+        Assert.True(At([0x8D, 0x90, .. BitConverter.GetBytes(250)]) > 0);
+        Assert.True(At([0xB8, 0xFF, 0xFF, 0xC8, 0xAF]) > 0);
+        Assert.True(At("xinput1_4.dll"u8.ToArray()) > 0);
+        Assert.True(At("XInputSetState"u8.ToArray()) > 0);
+        // the end of the cave: popad ; popfd ; the overwritten fld [counter] ; jmp back
+        int end = At([0x61, 0x9D, 0xD9, 0x05, .. BitConverter.GetBytes(sites.Counter), 0xE9]);
+        Assert.True(end > 0);
+        Assert.Equal(0x4CDCC2, cave + end + 2 + 6 + 5 + BitConverter.ToInt32(code, end + 9));
+
+        // with the lenient handball: the hook goes to the vibration cave, which jumps to the lenient copy that replays the fld
+        var lenient = new PeImage(ExePatcher.Build(original, every with { HandballLenient = true }));
+        var both = new PeImage(ExePatcher.Build(original, every with { HandballLenient = true, Vibration = true }));
+        int copy = lenient.Rel32Target(0x4CDCBC);
+        int caveBoth = both.Rel32Target(0x4CDCBC);
+        Assert.NotEqual(copy, caveBoth);
+        Assert.Equal(lenient.Read(copy, 28), both.Read(copy, 28));
+        var codeBoth = both.Read(caveBoth, 0x200);
+        int endBoth = codeBoth.AsSpan().IndexOf<byte>([0x61, 0x9D, 0xE9]);
+        Assert.True(endBoth > 0);
+        Assert.Equal(copy, caveBoth + endBoth + 2 + 5 + BitConverter.ToInt32(codeBoth, endBoth + 3));
     }
 
     [Fact]
