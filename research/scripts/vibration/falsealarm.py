@@ -18,7 +18,7 @@ def main():
         s = (round(x), round(h), round(z), speed); hist.append(s)
         for p in pend[:]:
             p[1].append(s)
-            if len(p[1]) >= 30:
+            if len(p[1]) >= p[2] + 30:
                 tr.write(f"{p[0]},{';'.join('/'.join(map(str, q)) for q in p[1])}\n"); tr.flush(); pend.remove(p)
         cur = (speed, d)
         if prev and cur != prev and now >= quiet:
@@ -27,7 +27,7 @@ def main():
             if hit and 13000 <= abs(x) <= 13700 and abs(z) < 1200:
                 kind = "alert" if woodwork(x, h, z) else "near"
                 n[kind] += 1; quiet = now + 0.5; tag = f"{time.strftime('%H:%M:%S')},{kind},{x:.0f},{h:.0f},{z:.0f},{ps},{speed},{pd:#06x},{d:#06x}"
-                ev.write(tag + "\n"); ev.flush(); pend.append([tag, list(hist)])
+                ev.write(tag + "\n"); ev.flush(); pend.append([tag, list(hist), len(hist)])
         prev = cur; time.sleep(0.001)
     print("done", n, flush=True)
 
