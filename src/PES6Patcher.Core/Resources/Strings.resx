@@ -1325,4 +1325,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Log.HeaderPass" xml:space="preserve">
     <value>Lower header passes: a header pass goes up at {0} % of the game's height.</value>
   </data>
+  <data name="Gameplay.Vibration" xml:space="preserve">
+    <value>Controller vibration on the posts and the crossbar</value>
+  </data>
+  <data name="Info.Vibration" xml:space="preserve">
+    <value>The game has no controller vibration at all. With this option, the pad shakes for a quarter of a second when the ball hits a post or the crossbar (a speed that falls or a direction that turns right where the goal frame is, from a ball fast enough). It works with an Xbox pad, or a PS4 pad through DS4Windows or Steam Input (the game talks to XInput); with another pad, or none, nothing happens. Measured in computer-vs-computer matches and shots fired at the woodwork: every hit shook the pad, no false alert in 12 matches.</value>
+  </data>
+  <data name="Hook.Vibration" xml:space="preserve">
+    <value>controller vibration (the per-frame update and the ball)</value>
+  </data>
+  <data name="Log.Vibration" xml:space="preserve">
+    <value>Controller vibration: the pad shakes when the ball hits a post or the crossbar.</value>
+  </data>
 </root>

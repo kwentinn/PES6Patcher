@@ -96,6 +96,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="HeaderRiseTeams">Gentler headers: 0 = every player, 1 = the humans only, 2 = the computer only.</param>
 /// <param name="PressSpeed">Pressing speed: the top speed, in % of the sprint, of a human player who presses with the pressing button alone (<see cref="MinPressSpeed"/> to <see cref="MaxPressSpeed"/>; 0 = off, the game's sprint speed).</param>
 /// <param name="HeaderPass">Lower header passes: the height the game gives a header pass, in % (<see cref="MinHeaderPass"/> to <see cref="MaxHeaderPass"/>; 0 = off, the game's height).</param>
+/// <param name="Vibration">Controller vibration (#129): the pad shakes for 250 ms when the ball hits a post or the crossbar (XInput: an Xbox pad, or a PS4 pad through DS4Windows).</param>
 /// <param name="GroundPassCurve">Curved ground passes: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked (its curl and side are already written on every pass, but a rolling ball ignored them); a human's ground pass without R2 goes straight (the game bent the ones that lift off by a hair), L1 + triangle keeps the game's curve.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -107,7 +108,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning, int HeaderRise = 0, int HeaderRiseTeams = 0, int PressSpeed = 0, bool CornerBox = false, int CornerBoxPlayers = PatchOptions.DefaultCornerBoxPlayers, bool CornerKeeper = false, int HeaderPass = 0)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning, int HeaderRise = 0, int HeaderRiseTeams = 0, int PressSpeed = 0, bool CornerBox = false, int CornerBoxPlayers = PatchOptions.DefaultCornerBoxPlayers, bool CornerKeeper = false, int HeaderPass = 0, bool Vibration = false)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -394,6 +395,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The header passes can be lowered (their call of the kick function is found).</summary>
 	public bool HeaderPass { get; init; }
 
+	/// <summary>The per-frame update, the ball's slot, the three KERNEL32 imports and the state are found (controller vibration).</summary>
+	public bool Vibration { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -408,7 +412,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps || HeaderRise || PressSpeed || CornerBox || HeaderPass;
+	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps || HeaderRise || PressSpeed || CornerBox || HeaderPass || Vibration;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -482,6 +486,7 @@ public static class ExePatcher
 				PressSpeed = ExeLocator.LocatePressSpeed(exe) != null,
 				CornerBox = ExeLocator.LocateCornerBox(exe) != null,
 				HeaderPass = ExeLocator.LocateHeaderPass(exe) != null,
+				Vibration = ExeLocator.LocateVibration(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -1237,6 +1242,14 @@ public static class ExePatcher
 		{
 			var sites = ExeLocator.LocateHeaderPass(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.HeaderPass"), 0)]);
 			HeaderPass.Plan(sites, options.HeaderPass, plan, Cave);
+		}
+
+		// controller vibration (allocated last, after the lenient handball whose copy it chains): the pad shakes when the ball hits the woodwork
+		if (options.Vibration)
+		{
+			var sites = ExeLocator.LocateVibration(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.Vibration"), 0)]);
+			Vibration.Plan(sites, plan, Cave);
+			image.MakeWritable(image.SectionOf(sites.State)!);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);
