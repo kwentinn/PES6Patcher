@@ -2776,5 +2776,35 @@
         "patched": "E9 E1 58 FC FF 90 90 90 90"
       }
     ]
+  },
+  "anim-speed-body2": {
+    "about": "PROTOTYPE 2026-12-15, anim-speed-body with both effects doubled (asked by the user after a first match): same hook and cave 0x439C00 (do not apply both), constants at 0x439C80 = 0.16, 0.84, 0.00135, 1.0. Fatigue = 0.84 + 0.16 x energy/max energy; height = 1 + (140 - b) x 0.00135: 183 cm -> 1.00, 170 -> 1.04, 201 -> 0.90.",
+    "bytes": [
+      {
+        "address": "0x439C00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 56 04 FF 72 28 0F B6 46 12 C1 E0 05 0F B6 4E 11 01 C8 69 C0 48 03 00 00 DB 80 18 F6 BC 03 DA B0 58 F5 BC 03 D8 0D 80 9C 43 00 D8 05 84 9C 43 00 0F B6 88 CC F5 BC 03 F7 D9 81 C1 8C 00 00 00 51 DB 04 24 D8 0D 88 9C 43 00 D8 05 8C 9C 43 00 DE C9 D8 4A 28 D9 5A 28 59 52 E8 11 3C 22 00 59 8B 56 04 8F 42 28 E9 BB A6 03 00 CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC 0A D7 23 3E 3D 0A 57 3F 7C F2 B0 3A 00 00 80 3F"
+      },
+      {
+        "address": "0x47431A",
+        "original": "8B 56 04 52 E8 4D 95 1E 00",
+        "patched": "E9 E1 58 FC FF 90 90 90 90"
+      }
+    ]
+  },
+  "anim-speed-loops": {
+    "about": "PROTOTYPE 2026-12-15, anim-speed-body2 restricted to LOOPING animations (bit 0 of descriptor byte 0, the anim_advance loop flag): strides, runs, jogs. With body2 (all animations, effects doubled) the user's Thierry Henry froze on the spot, no pad control, until the next stoppage: probably a one-shot action whose state waits for its animation and its own timer. One-shot animations (controls, kicks, tackles, falls) and a null descriptor keep the game's own call (push edx; call 0x65D870; jmp 0x474323). Same hook 0x47431A, cave 0x439C00 (160 bytes, do not apply with body/body2), constants at 0x439C90 = 0.16, 0.84, 0.00135, 1.0 (fatigue 0.84 + 0.16 x energy/max; height 1 + (140 - b) x 0.00135: 170 cm 1.04, 201 cm 0.90).",
+    "bytes": [
+      {
+        "address": "0x439C00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 56 04 8B 42 04 85 C0 74 05 F6 00 01 75 0B 52 E8 5B 3C 22 00 E9 09 A7 03 00 FF 72 28 0F B6 46 12 C1 E0 05 0F B6 4E 11 01 C8 69 C0 48 03 00 00 DB 80 18 F6 BC 03 DA B0 58 F5 BC 03 D8 0D 90 9C 43 00 D8 05 94 9C 43 00 0F B6 88 CC F5 BC 03 F7 D9 81 C1 8C 00 00 00 51 DB 04 24 D8 0D 98 9C 43 00 D8 05 9C 9C 43 00 DE C9 D8 4A 28 D9 5A 28 59 52 E8 FA 3B 22 00 59 8B 56 04 8F 42 28 E9 A4 A6 03 00 CC CC CC CC CC CC CC CC CC CC CC CC CC CC 0A D7 23 3E 3D 0A 57 3F 7C F2 B0 3A 00 00 80 3F"
+      },
+      {
+        "address": "0x47431A",
+        "original": "8B 56 04 52 E8 4D 95 1E 00",
+        "patched": "E9 E1 58 FC FF 90 90 90 90"
+      }
+    ]
   }
 }
