@@ -1226,4 +1226,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Gameplay.KeeperExitFrames" xml:space="preserve">
     <value>images retirées à son temps de réaction</value>
   </data>
+  <data name="Gameplay.Vibration" xml:space="preserve">
+    <value>Vibration de la manette sur les poteaux et la barre</value>
+  </data>
+  <data name="Info.Vibration" xml:space="preserve">
+    <value>Le jeu n'a aucune vibration de manette. Avec cette option, la manette vibre un quart de seconde quand le ballon touche un poteau ou la barre (une vitesse qui chute ou une direction qui tourne juste au niveau du cadre du but, pour un ballon assez rapide). Elle marche avec une manette Xbox, ou une manette PS4 par DS4Windows ou Steam Input (le jeu parle à XInput) ; avec une autre manette, ou aucune, rien ne se passe. Mesuré en matchs ordinateur contre ordinateur et en tirs lancés sur le bois : chaque coup a fait vibrer la manette, aucune fausse alerte sur 12 matchs.</value>
+  </data>
+  <data name="Hook.Vibration" xml:space="preserve">
+    <value>vibration de la manette (la mise à jour par image et le ballon)</value>
+  </data>
+  <data name="Log.Vibration" xml:space="preserve">
+    <value>Vibration de la manette : la manette vibre quand le ballon touche un poteau ou la barre.</value>
+  </data>
 </root>

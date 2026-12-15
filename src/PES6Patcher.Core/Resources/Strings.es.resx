@@ -1226,4 +1226,16 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Info.KeeperExit" xml:space="preserve">
     <value>En el juego, el portero detiene casi todo y sale muy rápido, incluso ante un delantero que corre hacia la portería. Va hacia el balón mientras el tiempo que estima para alcanzarlo supere el tiempo transcurrido desde el último toque. Esta opción quita a esa estimación el número de fotogramas elegido, así que se decide más tarde. En 8 partidos completos entre equipos del ordenador, con 12 fotogramas, los tiros a puerta acababan en gol el 32 % de las veces en lugar del 12 %. 0 es el juego; cuantos más fotogramas, más tarde se decide. Vale para los dos equipos.</value>
   </data>
+  <data name="Gameplay.Vibration" xml:space="preserve">
+    <value>Vibración del mando en los postes y el larguero</value>
+  </data>
+  <data name="Info.Vibration" xml:space="preserve">
+    <value>El juego no tiene ninguna vibración del mando. Con esta opción, el mando vibra un cuarto de segundo cuando el balón golpea un poste o el larguero (una velocidad que cae o una dirección que gira justo en el marco de la portería, con un balón lo bastante rápido). Funciona con un mando Xbox, o un mando PS4 a través de DS4Windows o Steam Input (el juego habla con XInput); con otro mando, o sin mando, no pasa nada. Medido en partidos ordenador contra ordenador y en tiros lanzados a la madera: cada golpe hizo vibrar el mando, ninguna falsa alerta en 12 partidos.</value>
+  </data>
+  <data name="Hook.Vibration" xml:space="preserve">
+    <value>controller vibration (the per-frame update and the ball)</value>
+  </data>
+  <data name="Log.Vibration" xml:space="preserve">
+    <value>Vibración del mando: el mando vibra cuando el balón golpea un poste o el larguero.</value>
+  </data>
 </root>

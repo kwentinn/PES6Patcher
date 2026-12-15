@@ -1226,4 +1226,16 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Info.KeeperExit" xml:space="preserve">
     <value>No jogo, o guarda-redes defende quase tudo e sai muito depressa, mesmo perante um avançado que corre para a baliza. Vai à bola enquanto o tempo que estima para a alcançar for superior ao tempo decorrido desde o último toque. Esta opção retira a essa estimativa o número de fotogramas escolhido, por isso decide-se mais tarde. Em 8 jogos completos entre equipas do computador, com 12 fotogramas, os remates enquadrados acabavam em golo 32 % das vezes em vez de 12 %. 0 é o jogo; quanto mais fotogramas, mais tarde se decide. Vale para as duas equipas.</value>
   </data>
+  <data name="Gameplay.Vibration" xml:space="preserve">
+    <value>Vibração do comando nos postes e na barra</value>
+  </data>
+  <data name="Info.Vibration" xml:space="preserve">
+    <value>O jogo não tem nenhuma vibração do comando. Com esta opção, o comando vibra um quarto de segundo quando a bola bate num poste ou na barra (uma velocidade que cai ou uma direção que gira mesmo na moldura da baliza, com uma bola suficientemente rápida). Funciona com um comando Xbox, ou um comando PS4 através do DS4Windows ou do Steam Input (o jogo fala com o XInput); com outro comando, ou sem comando, nada acontece. Medido em jogos computador contra computador e em remates lançados à madeira: cada pancada fez vibrar o comando, nenhum falso alarme em 12 jogos.</value>
+  </data>
+  <data name="Hook.Vibration" xml:space="preserve">
+    <value>controller vibration (the per-frame update and the ball)</value>
+  </data>
+  <data name="Log.Vibration" xml:space="preserve">
+    <value>Vibração do comando: o comando vibra quando a bola bate num poste ou na barra.</value>
+  </data>
 </root>
