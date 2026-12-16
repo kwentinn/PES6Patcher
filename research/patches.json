@@ -2806,5 +2806,80 @@
         "patched": "E9 E1 58 FC FF 90 90 90 90"
       }
     ]
+  },
+  "ai-aim-jitter": {
+    "about": "PROTOTYPE 2026-12-15 (#105): free the computer carrier's aim +0x2C from the 8 directions without knowing who rounds it (the writer of the exact 0x2000 multiples was never found, 2026-12-02). Hook 0x47431A (player_input_dispatch, once per player per frame, ESI = player): for the ball carrier ([0x3BE09CC] x 0x240 + 0x3BDC980 == ESI) with no pad (+0x47 == 8) in state 2, 19 or 25 whose aim +0x2C is exactly a 0x2000 multiple, adds rdtsc & 0xFFF - 0x800 (+-11.25 deg) to +0x2C once (afterwards it is off the grid, so it is not moved again until the game sets a new aim). Then replays mov edx,[esi+4]; push edx; call anim_advance and returns to 0x474323. Cave 0x439C00 (do not apply with the anim-speed-* entries, same hook and cave). Measured before (4 CPU demos, installed exe with AiDribble): carrier's real path within 5 deg of an axis 28 %, of a diagonal 14 %, real football flat (10-13 % per 5 deg bin).",
+    "bytes": [
+      {
+        "address": "0x439C00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "0F B6 05 CC 09 BE 03 69 C0 40 02 00 00 05 80 C9 BD 03 39 F0 75 2D 80 7E 47 08 75 27 8A 46 16 3C 02 74 08 3C 13 74 04 3C 19 75 18 66 F7 46 2C FF 1F 75 10 0F 31 25 FF 0F 00 00 2D 00 08 00 00 66 01 46 2C 8B 56 04 52 E8 24 3C 22 00 E9 D2 A6 03 00"
+      },
+      {
+        "address": "0x47431A",
+        "original": "8B 56 04 52 E8 4D 95 1E 00",
+        "patched": "E9 E1 58 FC FF 90 90 90 90"
+      }
+    ]
+  },
+  "target-jitter": {
+    "about": "2026-12-15, #105: off-ball runs are 2x too often perfectly along a pitch axis (11.8 % vs 6.3 % in real matches) because target points sit in corridors parallel to the pitch. Hook: set_target 0x4C9DC0 entry (installed 1.48 build: E9 to the Spread/BoxRush chain 0x413380) goes first to a cave at 0x439D00 (free CC; not with anim-speed-* / ai-aim-jitter? those use 0x439C00-0x439CA0, no overlap), then jumps to 0x413380. For a player in state 7, not the keeper (role +0x10 = 0), restart byte 0x3BE0AA4 = 0: add a per-player offset of -256..+255 units (+-1 m) to x [esp+8] and z [esp+0xC] (floats), from a hash of (id, (timer 0x3A87258 + id*53) >> 7), i.e. a new offset about every 2.1 s of game time, staggered per player. If x and z equal the stored target +0x6C/+0x70 (re-fed, e.g. the BoxRush per-frame cave), they are left alone so the offset never piles up. Assembled by research/logs/2026-12-15-target-jitter/asm.py.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 80 3D A4 0A BE 03 00 0F 85 A0 00 00 00 8B 74 24 24 80 7E 16 07 0F 85 92 00 00 00 80 7E 10 00 0F 84 88 00 00 00 D9 44 24 28 D8 5E 6C DF E0 9E 0F 85 10 00 00 00 D9 44 24 2C D8 5E 70 DF E0 9E 0F 84 68 00 00 00 0F B6 16 6B DA 35 A1 58 72 A8 03 01 D8 C1 E8 07 69 C0 B1 79 37 9E 69 DA 77 CA EB 85 31 D8 89 C3 C1 EB 0F 31 D8 69 C0 6D 3C 1B 2C 89 C3 C1 EB 0D 31 D8 89 C3 81 E3 FF 01 00 00 81 EB 00 01 00 00 53 DB 04 24 D8 44 24 2C D9 5C 24 2C C1 E8 10 25 FF 01 00 00 2D 00 01 00 00 89 04 24 DB 04 24 D8 44 24 30 D9 5C 24 30 5B 61 E9 CC 95 FD FF"
+      },
+      {
+        "address": "0x4C9DC0",
+        "original": "E9 BB 95 F4 FF",
+        "patched": "E9 3B FF F6 FF"
+      }
+    ]
+  },
+  "target-wave": {
+    "about": "2026-12-15, #105, second try after target-jitter (no effect: a fixed per-player offset moves with the player, so a defender holding his line still slides on pure z). Same hook and filters as target-jitter (set_target 0x4C9DC0 -> cave 0x439D00 -> chain 0x413380; state 7, not keeper, restart byte 0, not re-fed with the stored target), but the offset depends on where the target is: x += A*sin(z*K + id*P1), z += A*sin(x*K + id*P2) on the original x, z; constants at 0x439D9C: A = 256 (1 m), K = 2*pi/3072 (12 m period), P1 = 1.7, P2 = 2.9. A lateral slide then bends up to ~27 deg off the axis. Assembled by research/logs/2026-12-15-target-jitter/asm2.py.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 80 3D A4 0A BE 03 00 0F 85 88 00 00 00 8B 74 24 24 80 7E 16 07 0F 85 7A 00 00 00 80 7E 10 00 0F 84 70 00 00 00 D9 44 24 28 D8 5E 6C DF E0 9E 0F 85 10 00 00 00 D9 44 24 2C D8 5E 70 DF E0 9E 0F 84 50 00 00 00 0F B6 16 52 DB 04 24 D9 C0 D8 0D A4 9D 43 00 D9 44 24 30 D8 0D A0 9D 43 00 DE C1 D9 FE D8 0D 9C 9D 43 00 D9 C9 D8 0D A8 9D 43 00 D9 44 24 2C D8 0D A0 9D 43 00 DE C1 D9 FE D8 0D 9C 9D 43 00 D8 44 24 30 D9 5C 24 30 D8 44 24 2C D9 5C 24 2C 5A 61 E9 E4 95 FD FF 00 00 80 43 92 0A 06 3B 9A 99 D9 3F 9A 99 39 40"
+      },
+      {
+        "address": "0x4C9DC0",
+        "original": "E9 BB 95 F4 FF",
+        "patched": "E9 3B FF F6 FF"
+      }
+    ]
+  },
+  "target-turn": {
+    "about": "2026-12-15, #105, third try (target-jitter and target-wave: no effect, the aligned runs are long runs up/down the pitch to a far target in the player's own lane, so a 1 m offset hardly turns them). Same hook and filters (set_target 0x4C9DC0 -> cave 0x439D00 -> chain 0x413380; state 7, not keeper, restart 0, not re-fed with the stored target): rotate (x, z) around the player's position (+0xE0/+0xE8) by theta = TH*sin(timer 0x3A87258 * W + id*P1); constants at 0x439DB0: TH = 0.25 rad (14 deg), W = 2*pi/360 (6 s period at 60 frames/s), P1 = 1.7. The player sets off at an angle and curves in as he nears the point (lateral error d*sin(theta) shrinks with the distance d). Assembled by research/logs/2026-12-15-target-jitter/asm3.py.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 80 3D A4 0A BE 03 00 0F 85 9C 00 00 00 8B 74 24 24 80 7E 16 07 0F 85 8E 00 00 00 80 7E 10 00 0F 84 84 00 00 00 D9 44 24 28 D8 5E 6C DF E0 9E 0F 85 10 00 00 00 D9 44 24 2C D8 5E 70 DF E0 9E 0F 84 64 00 00 00 0F B6 16 52 DB 04 24 D8 0D B8 9D 43 00 DB 05 58 72 A8 03 D8 0D B4 9D 43 00 DE C1 D9 FE D8 0D B0 9D 43 00 D9 FB D9 44 24 2C D8 A6 E0 00 00 00 D9 44 24 30 D8 A6 E8 00 00 00 D9 C1 D8 CB D9 C1 D8 CD DE E9 D8 86 E0 00 00 00 D9 5C 24 2C D8 CA D9 C9 D8 CB DE C1 D8 86 E8 00 00 00 D9 5C 24 30 DD D8 DD D8 5A 61 E9 D0 95 FD FF 00 00 80 3E 35 FA 8E 3C 9A 99 D9 3F"
+      },
+      {
+        "address": "0x4C9DC0",
+        "original": "E9 BB 95 F4 FF",
+        "patched": "E9 3B FF F6 FF"
+      }
+    ]
+  },
+  "target-turn2": {
+    "about": "2026-12-16, #105: target-turn with TH = 0.5 rad (28 deg) instead of 0.25 (constant at 0x439DB0 = 3F000000), to see whether the effect follows the dose. Everything else as target-turn.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 80 3D A4 0A BE 03 00 0F 85 9C 00 00 00 8B 74 24 24 80 7E 16 07 0F 85 8E 00 00 00 80 7E 10 00 0F 84 84 00 00 00 D9 44 24 28 D8 5E 6C DF E0 9E 0F 85 10 00 00 00 D9 44 24 2C D8 5E 70 DF E0 9E 0F 84 64 00 00 00 0F B6 16 52 DB 04 24 D8 0D B8 9D 43 00 DB 05 58 72 A8 03 D8 0D B4 9D 43 00 DE C1 D9 FE D8 0D B0 9D 43 00 D9 FB D9 44 24 2C D8 A6 E0 00 00 00 D9 44 24 30 D8 A6 E8 00 00 00 D9 C1 D8 CB D9 C1 D8 CD DE E9 D8 86 E0 00 00 00 D9 5C 24 2C D8 CA D9 C9 D8 CB DE C1 D8 86 E8 00 00 00 D9 5C 24 30 DD D8 DD D8 5A 61 E9 D0 95 FD FF 00 00 00 3F 35 FA 8E 3C 9A 99 D9 3F"
+      },
+      {
+        "address": "0x4C9DC0",
+        "original": "E9 BB 95 F4 FF",
+        "patched": "E9 3B FF F6 FF"
+      }
+    ]
   }
 }
