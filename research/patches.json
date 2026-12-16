@@ -2730,5 +2730,20 @@
     "patched": "E9 D3 C6 E8 FF 90"
    }
   ]
+ },
+ "corner-receiver": {
+  "about": "LIVE PROTOTYPE (2026-12-16, #122, PC 2). The AI corner taker (player_state_47 0x58EC50, phase 1) gets his receiver +0x48 from the protected 0x5BDEA0 at 0x58F08A. The hook at 0x58F08F (push 6 / mov [esi+0x48],al) jumps to a cave at 0x413380 that, only when the restart byte 0x3BE0AA4 = 3 (corner), replaces the receiver by the teammate on the far side of the box: among the 11 players of the taker's team, not the taker, not slot 0 (keeper), with x * taker x > 100000000 (same end, |x| about 7500+), the one with the smallest z * s (s = -1 if taker z < 0 else +1), i.e. the largest z on the side away from the taker's corner flag. No candidate: the game's choice stays. Floats go through x87 fistp. Cave uses CC padding 0x413380-0x41342D, away from corner-farpost 0x413490 and keeper-parry 0x4134D0.",
+  "bytes": [
+   {
+    "address": "0x413380",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "80 3D A4 0A BE 03 03 0F 85 97 00 00 00 53 51 52 57 83 EC 0C 0F B6 D0 D9 86 E8 00 00 00 DB 5C 24 04 8B 5C 24 04 C1 FB 1F 8D 5C 1B 01 D9 86 E0 00 00 00 DB 5C 24 04 C7 44 24 08 FF FF FF 7F 0F B6 46 12 69 C0 C0 AD 01 00 05 C0 CB BD 03 89 C7 B9 0B 00 00 00 39 F7 74 3A 80 7F 11 00 74 34 D9 87 E0 00 00 00 DB 1C 24 8B 04 24 0F AF 44 24 04 3D 00 E1 F5 05 7C 1C D9 87 E8 00 00 00 DB 1C 24 8B 04 24 0F AF C3 3B 44 24 08 7D 07 89 44 24 08 0F B6 17 81 C7 40 02 00 00 49 75 B9 89 D0 83 C4 0C 5F 5A 59 5B 6A 06 88 46 48 E9 66 BC 17 00"
+   },
+   {
+    "address": "0x58F08F",
+    "original": "6A 06 88 46 48",
+    "patched": "E9 EC 42 E8 FF"
+   }
+  ]
  }
 }
