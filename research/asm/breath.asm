@@ -278,9 +278,9 @@ JMP {h3}
 org 0x48fef0
 JMP {h4}
 NOP
-; ---- data defaults: K drain 300 %, resume 18000 (30 %), speed cap 7000, recovery floor 8
+; ---- data defaults: K drain 200 %, resume 12000 (20 %), speed cap 7000, recovery floor 40
 org 0xbc3448
-dd 0x12c
-dd 0x4650
+dd 0xc8
+dd 0x2ee0
 dd 0x1b58
-dd 0x8
+dd 0x28
