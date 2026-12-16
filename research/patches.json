@@ -2715,5 +2715,20 @@
     "patched": "E9 F3 57 F0 FF 90"
    }
   ]
+ },
+ "corner-farpost": {
+  "about": "LIVE PROTOTYPE (2026-12-16, #122, PC 2). The AI corner cross target (x,z) is the receiver's position plus lead, converted to ints and written to the kicker +0x9C / +0xA0 by 0x585C90 (z at 0x586DB8). The hook at 0x586DB8 (cave 0x413490) adds 768 units (about 3 m) to z towards the far side, away from the kicker's own corner (kicker z < 0: +768, else -768), only when the restart byte 0x3BE0AA4 = 3 (corner). Other AI carrier targets are untouched. The constant is the imm32 at cave +24 (00 FD FF FF = -768); the cave uses CC padding at 0x413490, away from the keeper-parry cave 0x4134D0.",
+  "bytes": [
+   {
+    "address": "0x413490",
+    "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+    "patched": "80 3D A4 0A BE 03 03 75 15 8B 8F E8 00 00 00 C1 F9 1F 8D 4C 09 01 69 C9 00 FD FF FF 01 C8 89 87 A0 00 00 00 E9 05 39 17 00"
+   },
+   {
+    "address": "0x586DB8",
+    "original": "89 87 A0 00 00 00",
+    "patched": "E9 D3 C6 E8 FF 90"
+   }
+  ]
  }
 }
