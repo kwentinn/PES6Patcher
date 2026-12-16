@@ -1,7 +1,7 @@
 """AI corner target shift A/B (#122): where the corner cross lands, per phase of the patch.
 Usage: python corner-farpost-analysis.py <log dir>   (pos-N.csv and run.log of night-corner-farpost.sh)
 A corner = rows with restart 3 and a player in state 48; the kicker is the id in state 48. Landing = first sample after the
-last state-48 sample where the ball comes back near the ground (height > -150 after being above -400) or a player carries it.
+last state-48 sample where the ball comes back near the ground (height > -350 after being above -600) or a player carries it.
 Far side z = -sign(kicker z) * ball z (positive = far from the kicker's corner flag). Output per arm: corners, mean far-side z,
 mean distance of the landing from the goal line in metres (about 256 units per metre, not checked), mean |z|."""
 import csv, re, sys, collections
@@ -47,8 +47,8 @@ for k in sorted(phases):
         up = False; land = None
         for x in ts[j + 1:j + 200]:
             d = rows[x]
-            if d["by"] < -400: up = True
-            if (up and d["by"] > -150) or (up and d["c"] != 0):
+            if d["by"] < -600: up = True
+            if (up and d["by"] > -350) or (up and d["c"] != 0):
                 land = d; break
         if land is not None:
             sgn = -1.0 if kz > 0 else 1.0
