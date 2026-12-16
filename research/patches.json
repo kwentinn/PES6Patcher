@@ -2986,5 +2986,40 @@
         "patched": "E9 9D CD E8 FF 90 90 90 90 90 90 90"
       }
     ]
+  },
+  "stride-vary": {
+    "about": "2026-12-17, varied state 2 dribble strides. dribble_stride (body 0x4DCBCB) tries candidate animations: for each, PUSH id + MOV [esp+0x40],id, then 0x496D80 (and for 66 also 0x4D6E70) work out the foot at the touch frame against the predicted ball; the kept id ([esp+0x2C] at 0x4E0B9C) goes to anim_start 0x4E0BAA. Candidate 65 (fast straight, 0x4E0732) becomes 69 and candidate 66 (medium straight, 0x4E0A15 and its second use 0x4E0A6C) becomes 70 about one time in three (hash of frame timer 0x3A87258 + player pointer < 0x55555555), before the test, so the foot prediction uses the animation really played; 69 and 70 touch at the same frame (8) and chain to 554. Caves 0x439CA0 (48), 0x439CD0 (48), 0x439F80 (16): not with anim-speed-loops, target-* (0x439D00) or stepover-rs. All players.",
+    "bytes": [
+      {
+        "address": "0x439CA0",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "50 A1 58 72 A8 03 01 F0 69 C0 B1 79 37 9E 3D 55 55 55 55 B8 41 00 00 00 73 05 B8 45 00 00 00 87 04 24 56 FF 74 24 04 8F 44 24 40 E9 6D 6A 0A 00"
+      },
+      {
+        "address": "0x439CD0",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "50 A1 58 72 A8 03 01 F0 69 C0 B1 79 37 9E 3D 55 55 55 55 B8 42 00 00 00 73 05 B8 46 00 00 00 87 04 24 56 FF 74 24 04 8F 44 24 40 E9 20 6D 0A 00"
+      },
+      {
+        "address": "0x439F80",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "50 57 51 D9 1C 24 FF 74 24 38 56 E9 DF 6A 0A 00"
+      },
+      {
+        "address": "0x4E0732",
+        "original": "6A 41 56 C7 44 24 40 41 00 00 00",
+        "patched": "E9 69 95 F5 FF 90 90 90 90 90 90"
+      },
+      {
+        "address": "0x4E0A15",
+        "original": "6A 42 56 C7 44 24 40 42 00 00 00",
+        "patched": "E9 B6 92 F5 FF 90 90 90 90 90 90"
+      },
+      {
+        "address": "0x4E0A66",
+        "original": "50 57 51 D9 1C 24 6A 42 56",
+        "patched": "E9 15 95 F5 FF 90 90 90 90"
+      }
+    ]
   }
 }
