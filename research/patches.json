@@ -2956,5 +2956,35 @@
         "patched": "E9 0B 1D FC FF"
       }
     ]
+  },
+  "dribble-style-vary": {
+    "about": "2026-12-16, varied dribble style. In player_state_19, when the current animation is 554 (the default ball-carrying run, follow-up of 121 animations), the game reads style = ([0x3BCF5A8 + (team*32+slot)*0x348] >> 8) & 3 and switches 1 -> 692, 2 -> 562, 3 -> 555 (anim_switch_keep_phase 0x65DB30, stride phase kept), 0 -> stays on 554; almost every player has 0. Hook 0x5AD01E (mov eax,[eax+0x3BCF5A8]; shr eax,8; and eax,3) -> cave 0x439DC0 (32 bytes): when the style is 0, style = (index*0x348 * 0x9E3779B1) >> 30, stable per player (team, slot), a quarter stay on 554; non-zero styles untouched. All players, both teams.",
+    "bytes": [
+      {
+        "address": "0x439DC0",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "52 89 C2 8B 80 A8 F5 BC 03 C1 E8 08 83 E0 03 75 09 69 C2 B1 79 37 9E C1 E8 1E 5A E9 4A 32 17 00"
+      },
+      {
+        "address": "0x5AD01E",
+        "original": "8B 80 A8 F5 BC 03 C1 E8 08 83 E0 03",
+        "patched": "E9 9D CD E8 FF 90 90 90 90 90 90 90"
+      }
+    ]
+  },
+  "dribble-style-555": {
+    "about": "2026-12-16, dribble-style-vary limited to style 3. Same hook as dribble-style-vary (0x5AD01E -> cave 0x439DC0, 35 bytes, do not apply both): when the player's dribble style is 0, style = 3 * ((index*0x348 * 0x9E3779B1) >> 31), so about half of these players switch from 554 to 555 (slower plateau) and the others stay on 554; styles 1 and 2 (692, 562: fast runs, carriers got faster with dribble-style-vary) are never derived. Non-zero styles untouched. All players.",
+    "bytes": [
+      {
+        "address": "0x439DC0",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "52 89 C2 8B 80 A8 F5 BC 03 C1 E8 08 83 E0 03 75 0C 69 C2 B1 79 37 9E C1 E8 1F 8D 04 40 5A E9 47 32 17 00"
+      },
+      {
+        "address": "0x5AD01E",
+        "original": "8B 80 A8 F5 BC 03 C1 E8 08 83 E0 03",
+        "patched": "E9 9D CD E8 FF 90 90 90 90 90 90 90"
+      }
+    ]
   }
 }
