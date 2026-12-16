@@ -2881,5 +2881,80 @@
         "patched": "E9 3B FF F6 FF"
       }
     ]
+  },
+  "aim-turn": {
+    "about": "2026-12-16, #105: turn the running direction itself, every frame. aim_angle_to_target 0x54C320 (player in ESI, 16-bit angle in AX; 9 callers, all state 7 code: phase 1 of state7_place_self stores it in +0xA0 and the aim +0x2C every other frame) is wrapped: entry 8B 46 70 8B 4E 6C -> E9 + 90 to a cave at 0x439E00 that calls a stub (the 6 bytes replayed, jmp 0x54C326), then for a player in state 7, not the keeper (role 0), restart byte 0x3BE0AA4 = 0: AX += round(TH16 * sin(timer 0x3A87258 * W + id * P1)); constants at 0x439E54: TH16 = 2608 (0.25 rad, 14 deg), W = 2*pi/360 (6 s), P1 = 1.7. Pursuit at an angle: the player curves in and still reaches the point. Covers every target, whoever wrote it. Assembled by research/logs/2026-12-15-target-jitter/asm4.py.",
+    "bytes": [
+      {
+        "address": "0x439E00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "E8 42 00 00 00 80 3D A4 0A BE 03 00 75 38 80 7E 16 07 75 32 80 7E 10 00 74 2C 50 0F B6 0E 51 DB 04 24 D8 0D 5C 9E 43 00 DB 05 58 72 A8 03 D8 0D 58 9E 43 00 DE C1 D9 FE D8 0D 54 9E 43 00 DB 1C 24 59 58 66 01 C8 C3 8B 46 70 8B 4E 6C E9 D4 24 11 00 CC CC 83 F9 22 45 35 FA 8E 3C 9A 99 D9 3F"
+      },
+      {
+        "address": "0x54C320",
+        "original": "8B 46 70 8B 4E 6C",
+        "patched": "E9 DB DA EE FF 90"
+      }
+    ]
+  },
+  "aim-turn2": {
+    "about": "2026-12-16, #105: aim-turn with the angle scaled by the distance d from the player (+0xE0/+0xE8) to his target (+0x6C/+0x70): f = clamp((d - 512) / 1536, 0, 1), i.e. no turn under 2 m, full turn from 8 m (a NaN target gives f = 1). aim-turn made players settle less (standing support 16-23 % -> 10-13 %, real 20-21 %), probably orbiting the point when the angle stays turned right next to it. Same hook as aim-turn (0x54C320 -> cave 0x439E00, do not apply both); constants at 0x439E90: TH16 2608, W 2*pi/360, P1 1.7, NEAR 512, 1/(FULL-NEAR) = 1/1536. Assembled by research/logs/2026-12-15-target-jitter/asm5.py.",
+    "bytes": [
+      {
+        "address": "0x439E00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "E8 7E 00 00 00 80 3D A4 0A BE 03 00 75 74 80 7E 16 07 75 6E 80 7E 10 00 74 68 50 0F B6 0E 51 DB 04 24 D8 0D 98 9E 43 00 DB 05 58 72 A8 03 D8 0D 94 9E 43 00 DE C1 D9 FE D8 0D 90 9E 43 00 D9 46 6C D8 A6 E0 00 00 00 D8 C8 D9 46 70 D8 A6 E8 00 00 00 D8 C8 DE C1 D9 FA D8 25 9C 9E 43 00 D8 0D A0 9E 43 00 D9 EE DF F1 76 04 DD D8 D9 EE D9 E8 DF F1 73 04 DD D8 D9 E8 DE C9 DB 1C 24 59 58 66 01 C8 C3 8B 46 70 8B 4E 6C E9 98 24 11 00 CC CC 83 F9 22 45 35 FA 8E 3C 9A 99 D9 3F 00 00 00 44 AB AA 2A 3A"
+      },
+      {
+        "address": "0x54C320",
+        "original": "8B 46 70 8B 4E 6C",
+        "patched": "E9 DB DA EE FF 90"
+      }
+    ]
+  },
+  "carrier-turn": {
+    "about": "2026-12-16, #105 (the user saw computer carriers run on the 8-direction grid). Real carriers (Metrica, player within 1 m of the ball, 0.4 s path) have a flat direction histogram (axes 6.3 %, diagonals 5.6 %); game carriers 14.7 % / 9.3 %, 30 % of paths within 5 deg of an axis and 17 % of a diagonal, mostly in state 25 (sprint: 48 % + 29 %) and 19 (33 % + 15 %), not in state 2. Hook at 0x552649 (33 D2 66 8B 56 26, in the AI carrier branch just before +0x26 and +0x28 turn towards the wanted direction EDI with 0x497140) -> cave 0x439F00: for the carrier (player struct 0x3BDC980 + [0x3BE09CC]*0x240 == ESI) with pad index +0x47 == 8, the saved EDI low word += (hash(id, (timer 0x3A87258 + id*37) >> 6) & 0x1FFF) - 0x1000 (+-22.5 deg, new about every second, per player); replays the 6 bytes, jmp 0x55264F. Assembled by research/logs/2026-12-16-carrier-target/asm6.py.",
+    "bytes": [
+      {
+        "address": "0x439F00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 0F B6 05 CC 09 BE 03 69 C0 40 02 00 00 05 80 C9 BD 03 39 F0 75 49 80 7E 47 08 75 43 0F B6 06 6B D8 25 8B 0D 58 72 A8 03 01 D9 C1 E9 06 69 C9 B1 79 37 9E 69 C0 77 CA EB 85 31 C1 89 C8 C1 E8 0F 31 C1 69 C9 6D 3C 1B 2C 89 C8 C1 E8 0D 31 C1 81 E1 FF 1F 00 00 81 E9 00 10 00 00 66 01 0C 24 61 33 D2 66 8B 56 26 E9 E3 86 11 00"
+      },
+      {
+        "address": "0x552649",
+        "original": "33 D2 66 8B 56 26",
+        "patched": "E9 B2 78 EE FF 90"
+      }
+    ]
+  },
+  "touch-turn": {
+    "about": "2026-12-16, #105, AI carrier on the grid. In sprint the carrier's facing turns towards the ball's target point (ball +0x1454/+0x145C, FUN_004c1660 writes +0x26 at 0x4C2098/0x4C215E every frame) and the run is the facing plus the animation offset (anim_motion 0x4D32E0): the carrier chases his ball, whose direction is the touch's, which AiDribble takes from the run: a loop that keeps the first grid decision. Chained before the installed KickRelay cave (relay entry 0x4781F0 = E9 0B AE 09 05 -> 0x5513000 in the 1.48 build): cave 0x439F00 (113 bytes, not with carrier-turn, same place), for a dribble touch (player [esp+4] in state 2, 19 or 25, pad index +0x47 == 8): direction [esp+8] = ((dir + 0x1000) & 0xE000) + theta, theta a triangle wave of +-0x1000 (+-22.5 deg) with phase timer 0x3A87258 * 0x100 + id * 0x2F00 (256 frames per period); not cumulative (a touch already off by theta snaps back to the same grid line), passes and shots (other states) untouched; then jmp 0x5513000. Assembled by research/logs/2026-12-16-carrier-target/asm7.py.",
+    "bytes": [
+      {
+        "address": "0x439F00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 8B 44 24 24 8A 48 16 80 F9 02 74 0A 80 F9 13 74 05 80 F9 19 75 54 80 78 47 08 75 4E 0F B6 08 69 C9 00 2F 00 00 8B 15 58 72 A8 03 C1 E2 08 01 CA 81 E2 FF FF 00 00 81 EA 00 80 00 00 89 D1 C1 F9 1F 31 CA 29 CA 81 EA 00 40 00 00 C1 FA 02 8B 4C 24 28 81 C1 00 10 00 00 81 E1 00 E0 00 00 01 D1 81 E1 FF FF 00 00 89 4C 24 28 61 E9 8F 90 0D 05"
+      },
+      {
+        "address": "0x4781F0",
+        "original": "E9 0B AE 09 05",
+        "patched": "E9 0B 1D FC FF"
+      }
+    ]
+  },
+  "touch-turn11": {
+    "about": "2026-12-16, #105: touch-turn with theta +-0x800 (+-11.25 deg) instead of +-0x1000 (sar edx,3 instead of 2), to soften the pass drop seen over 6 matches (79.4 % -> 74.6 % of passes reaching a team-mate). Everything else as touch-turn (same cave 0x439F00, do not apply both).",
+    "bytes": [
+      {
+        "address": "0x439F00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 8B 44 24 24 8A 48 16 80 F9 02 74 0A 80 F9 13 74 05 80 F9 19 75 54 80 78 47 08 75 4E 0F B6 08 69 C9 00 2F 00 00 8B 15 58 72 A8 03 C1 E2 08 01 CA 81 E2 FF FF 00 00 81 EA 00 80 00 00 89 D1 C1 F9 1F 31 CA 29 CA 81 EA 00 40 00 00 C1 FA 03 8B 4C 24 28 81 C1 00 10 00 00 81 E1 00 E0 00 00 01 D1 81 E1 FF FF 00 00 89 4C 24 28 61 E9 8F 90 0D 05"
+      },
+      {
+        "address": "0x4781F0",
+        "original": "E9 0B AE 09 05",
+        "patched": "E9 0B 1D FC FF"
+      }
+    ]
   }
 }
