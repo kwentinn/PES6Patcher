@@ -44,6 +44,7 @@ var commands = new Dictionary<string, (Func<Options, string, int> Run, string[] 
     ["penaltyfoul"] = (PenaltyFoulCommand.Run, ["Same"], PenaltyFoulCommand.Usage),
     ["park"] = (ParkCommand.Run, [], ParkCommand.Usage),
     ["sandbox"] = (SandboxCommand.Run, [], SandboxCommand.Usage),
+    ["clearout"] = (ClearoutCommand.Run, [], ClearoutCommand.Usage),
     ["pace"] = (PaceCommand.Run, PaceCommand.Switches, PaceCommand.Usage),
     ["react"] = (ReactCommand.Run, ReactCommand.Switches, ReactCommand.Usage),
     ["ab"] = (AbCommand.Run, [], AbCommand.Usage),
