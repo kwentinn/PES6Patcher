@@ -6,6 +6,7 @@
 
 org 0x483600
 ; ---- hook 1: sprint meter delta (0x4CD6A4, ESI = player+0x12, EAX = delta)
+; stamina st (stats +0x04 bits 8-14): drain x (135 - st)/50, gain and recovery floor x (st + 15)/100 (1 at 85)
 MOVZX ECX,byte ptr [ESI]
 MOVZX EDX,byte ptr [ESI + -0x1]
 PUSH ECX
@@ -40,6 +41,15 @@ IMUL EAX,dword ptr [0xbc3448]
 CDQ
 MOV ECX,0x2710
 IDIV ECX
+MOV ECX,dword ptr [EDI + 0x4]
+SHR ECX,0x8
+AND ECX,0x7f
+MOV EDX,0x87
+SUB EDX,ECX
+IMUL EAX,EDX
+CDQ
+MOV ECX,0x32
+IDIV ECX
 JMP {floor}
 pos:
 SHR ECX,0x1
@@ -48,12 +58,31 @@ IMUL EAX,ECX
 CDQ
 MOV ECX,0x64
 IDIV ECX
+MOV ECX,dword ptr [EDI + 0x4]
+SHR ECX,0x8
+AND ECX,0x7f
+ADD ECX,0xf
+IMUL EAX,ECX
+CDQ
+MOV ECX,0x64
+IDIV ECX
 floor:
 CMP byte ptr [EBX + 0xbc3400],0x0
 JZ {flags}
-CMP EAX,dword ptr [0xbc3454]
+PUSH EAX
+MOV EAX,dword ptr [EDI + 0x4]
+SHR EAX,0x8
+AND EAX,0x7f
+ADD EAX,0xf
+IMUL EAX,dword ptr [0xbc3454]
+CDQ
+MOV ECX,0x64
+IDIV ECX
+MOV EDX,EAX
+POP EAX
+CMP EAX,EDX
 JGE {flags}
-MOV EAX,dword ptr [0xbc3454]
+MOV EAX,EDX
 flags:
 MOV EDX,dword ptr [EDI + 0x78]
 ADD EDX,EAX
@@ -262,7 +291,8 @@ ADD ESP,0x40
 POPAD
 JMP 0x45d030
 
-; ---- hook 6: entry of the HUD sprite free 0x7797B0 (id): freeing the energy bar (0x2C / 0x3B) frees our bar of that side too
+org 0x40d8a0
+; ---- hook 6 (in another free CC run of the installed exe, 0x40D896-0x40DB81): entry of the HUD sprite free 0x7797B0 (id): freeing the energy bar (0x2C / 0x3B) frees our bar of that side too
 hfree:
 MOV EAX,dword ptr [ESP + 0x4]
 XOR ECX,ECX
