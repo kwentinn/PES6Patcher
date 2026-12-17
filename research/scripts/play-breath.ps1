@@ -4,8 +4,8 @@
 #   play-breath.ps1 -Resume 12000   level (0 to 60000) at which sprinting comes back after running out of breath
 #   play-breath.ps1 -Recovery 40    smallest meter gain per frame while out of breath
 #   play-breath.ps1 -Revert         puts the original bytes back (the game keeps running)
-# The game's own power bar shows the breath of the pad-controlled player of each side; it blinks when out
-# of breath (a pass or shot charge still takes the bar). The patch lives in memory until the game closes. It fits the installed exe of patcher 1.48.0 only.
+# A breath bar is drawn under the energy bar of each side's pad-controlled player (the game's low-energy look when out
+# of breath). The patch lives in memory until the game closes. It fits the installed exe of patcher 1.48.0 only.
 param([int]$K = 0, [int]$Resume = 0, [int]$Recovery = 0, [switch]$Revert)
 
 $root = Split-Path $PSScriptRoot -Parent

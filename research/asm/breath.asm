@@ -1,8 +1,8 @@
 ; #131 breath prototype (2026-12-16). Assemble with research/scripts/AsmBytes.java (Ghidra, -readOnly).
 ; Hooks 2 to 4 chain to the caves the installed patcher 1.48.0 already put at those sites.
 ; Data (writable .rdata tail, zero in the installed exe): out flags [team*32+slot] 0xBC3400 (64 bytes),
-; HUD frame counter 0xBC3441, sides done 0xBC3443, K drain percent 0xBC3448,
-; resume level 0xBC344C, speed cap 0xBC3450, recovery floor 0xBC3454, float scratch 0xBC3458.
+; K drain percent 0xBC3448,
+; resume level 0xBC344C, speed cap 0xBC3450, recovery floor 0xBC3454, breath bar sprites 0xBC3460-0xBC348B (see hook 5).
 
 org 0x483600
 ; ---- hook 1: sprint meter delta (0x4CD6A4, ESI = player+0x12, EAX = delta)
@@ -126,59 +126,157 @@ POP ECX
 POP EAX
 JMP 0x410400        ; installed patcher's cave, which ends in jmp [0x44603dc]
 
-; ---- hook 5: HUD update, call of 0x45D030 at 0x782C35: the game's own power bar shows the breath of each
-; side's pad-controlled player (fill = gauge / max); empty every other 16 frames while out of breath.
-; The game's power bar, when it charges a pass or a shot, is written after this and wins for its side.
+; ---- hook 5: HUD update, call of 0x45D030 at 0x782C35: a breath bar of our own under each side's energy bar.
+; The energy bar is sprite 0x2C (panel side 0) / 0x3B (side 1) of the HUD sprite table 0x3D3759C, 2 px high, energy x 132 px wide.
+; Our sprite (0xBC3460 + side*4, its list 0xBC3468 + side*4, the energy bar it was made for 0xBC3470 + side*4; a new energy
+; bar frees ours if it is in the same list, then makes another) is made in the energy bar's list with its texture, and each frame takes
+; its visibility, colour (fades), position + dy (float 0xBC3488) and the same rect with width = meter / max x 132;
+; texture strip 0xBC3478 (8 bytes u,v,w,h shorts), 0xBC3480 while out of breath. Side s shows team s xor byte 0x3BE148C.
 h5:
 PUSHAD
-MOV byte ptr [0xbc3443],0x0
+SUB ESP,0x40
+XOR EDI,EDI
+sloop:
+MOV EAX,0x2c
+TEST EDI,EDI
+JZ {sid}
+MOV EAX,0x3b
+sid:
+MOV EBX,dword ptr [EAX*0x4 + 0x3d3759c]
+TEST EBX,EBX
+JZ {snext}
+MOV EBP,dword ptr [EDI*0x4 + 0xbc3460]
+TEST EBP,EBP
+JZ {make}
+CMP EBX,dword ptr [EDI*0x4 + 0xbc3470]
+JZ {have}
+MOV EAX,dword ptr [EBX]
+CMP EAX,dword ptr [EDI*0x4 + 0xbc3468]
+JNZ {make}
+PUSH EBP
+PUSH EAX
+CALL 0x94f420
+ADD ESP,0x8
+make:
+MOV dword ptr [EDI*0x4 + 0xbc3460],0x0
+MOV dword ptr [EDI*0x4 + 0xbc3470],EBX
+PUSH dword ptr [EBX]
+CALL 0x94f390
+ADD ESP,0x4
+TEST EAX,EAX
+JZ {snext}
+MOV EBP,EAX
+MOV dword ptr [EDI*0x4 + 0xbc3460],EBP
+MOV EAX,dword ptr [EBX]
+MOV dword ptr [EDI*0x4 + 0xbc3468],EAX
+PUSH dword ptr [EBX + 0xd0]
+PUSH EBP
+CALL 0x951e00
+ADD ESP,0x8
+have:
+MOVZX EDX,byte ptr [0x3be148c]
+XOR EDX,EDI
 MOV ESI,0x3bdcbc0
-MOV EBP,0x1
-hloop:
-MOVZX EAX,byte ptr [ESI + 0x47]
-CMP EAX,0x8
-JNC {hnext}
-MOVZX EDX,byte ptr [ESI + 0x12]
-MOVZX EBX,byte ptr [0x3be148c]
-XOR EBX,EDX
-CMP EBX,0x2
-JNC {hnext}
-MOV ECX,EBX
-MOV AL,0x1
-SHL AL,CL
-TEST byte ptr [0xbc3443],AL
-JNZ {hnext}
-OR byte ptr [0xbc3443],AL
-MOVZX ECX,byte ptr [ESI + 0x11]
+MOV ECX,0x16
+ploop:
+CMP byte ptr [ESI + 0x47],0x8
+JNC {pn}
+MOVZX EAX,byte ptr [ESI + 0x12]
+CMP EAX,EDX
+JZ {found}
+pn:
+ADD ESI,0x240
+DEC ECX
+JNZ {ploop}
+MOV byte ptr [EBP + 0x118],0x0
+JMP {snext}
+found:
 SHL EDX,0x5
-ADD EDX,ECX
-IMUL ECX,EDX,0x348
-MOV EAX,dword ptr [ECX + 0x3bcf620]
-MOV dword ptr [0xbc3458],EAX
-FILD dword ptr [0xbc3458]
+MOVZX EAX,byte ptr [ESI + 0x11]
+ADD EDX,EAX
+MOV ESI,EDX
+MOV AL,byte ptr [EBX + 0x118]
+MOV byte ptr [EBP + 0x118],AL
+LEA EAX,[EBX + 0x9c]
+PUSH EAX
+PUSH EBP
+CALL 0x951800
+ADD ESP,0x8
+MOV EAX,0xbc3478
+CMP byte ptr [ESI + 0xbc3400],0x0
+JZ {uv}
+MOV EAX,0xbc3480
+uv:
+PUSH EAX
+PUSH EBP
+CALL 0x951960
+ADD ESP,0x8
+LEA EAX,[ESP + 0x20]
+PUSH EAX
+PUSH EBX
+CALL 0x9519f0
+ADD ESP,0x8
+FLD float ptr [ESP + 0x24]
+FADD float ptr [0xbc3488]
+FSTP float ptr [ESP + 0x24]
+LEA EAX,[ESP + 0x20]
+PUSH EAX
+PUSH EBP
+CALL 0x951330
+ADD ESP,0x8
+PUSH 0x2
+PUSH 0x0
+LEA EAX,[ESP + 0x8]
+PUSH EAX
+MOV EAX,EDI
+IMUL EAX,EAX,0x54
+PUSH dword ptr [EAX + 0x10d2890]
+CALL 0x957dc0
+ADD ESP,0x10
+IMUL ECX,ESI,0x348
+FILD dword ptr [ECX + 0x3bcf620]
 MOVZX EAX,byte ptr [0x3be12a4]
 IMUL EAX,EAX,0x3e8
-MOV dword ptr [0xbc3458],EAX
-FIDIV dword ptr [0xbc3458]
-FSTP float ptr [0xbc3458]
-CMP byte ptr [EDX + 0xbc3400],0x0
-JZ {hset}
-TEST byte ptr [0xbc3441],0x10
-JZ {hset}
-MOV dword ptr [0xbc3458],0x0
-hset:
-PUSH dword ptr [0xbc3458]
-PUSH EBX
-CALL 0x780f60
+MOV dword ptr [ESP + 0x30],EAX
+FIDIV dword ptr [ESP + 0x30]
+FMUL float ptr [0xb920b0]
+FSTP float ptr [ESP + 0xc]
+MOV dword ptr [ESP + 0x10],0x40000000
+LEA EAX,[ESP + 0x4]
+PUSH EAX
+PUSH EBP
+CALL 0x951430
 ADD ESP,0x8
-hnext:
-ADD ESI,0x240
-INC EBP
-CMP EBP,0x16
-JLE {hloop}
-INC byte ptr [0xbc3441]
+snext:
+INC EDI
+CMP EDI,0x2
+JL {sloop}
+ADD ESP,0x40
 POPAD
 JMP 0x45d030
+
+; ---- hook 6: entry of the HUD sprite free 0x7797B0 (id): freeing the energy bar (0x2C / 0x3B) frees our bar of that side too
+hfree:
+MOV EAX,dword ptr [ESP + 0x4]
+XOR ECX,ECX
+CMP EAX,0x2c
+JZ {fside}
+MOV ECX,0x1
+CMP EAX,0x3b
+JNZ {forig}
+fside:
+MOV EAX,dword ptr [ECX*0x4 + 0xbc3460]
+TEST EAX,EAX
+JZ {forig}
+MOV dword ptr [ECX*0x4 + 0xbc3460],0x0
+PUSH EAX
+PUSH dword ptr [ECX*0x4 + 0xbc3468]
+CALL 0x94f420
+ADD ESP,0x8
+forig:
+PUSH ESI
+MOV ESI,dword ptr [ESP + 0x8]
+JMP 0x7797b5
 
 ; ---- the hooks
 org 0x4cd6a4
@@ -198,9 +296,16 @@ JMP {h4}
 NOP
 org 0x782c35
 CALL {h5}
+org 0x7797b0
+JMP {hfree}
 ; ---- data defaults: K drain 200 %, resume 12000 (20 %), speed cap 7000, recovery floor 40
 org 0xbc3448
 dd 0xc8
 dd 0x2ee0
 dd 0x1b58
 dd 0x28
+; ---- bar: texture strips (u 0x14, v, w 0x43, h 1): normal v 0x62, out of breath v 0x63 (the energy bar's low look); dy 3.0
+org 0xbc3478
+db 0x14 0x00 0x62 0x00 0x43 0x00 0x01 0x00
+db 0x14 0x00 0x63 0x00 0x43 0x00 0x01 0x00
+dd 0x40400000
