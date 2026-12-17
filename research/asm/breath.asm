@@ -131,7 +131,7 @@ JMP 0x410400        ; installed patcher's cave, which ends in jmp [0x44603dc]
 ; Our sprite (0xBC3460 + side*4, its list 0xBC3468 + side*4, the energy bar it was made for 0xBC3470 + side*4; a new energy
 ; bar frees ours if it is in the same list, then makes another) is made in the energy bar's list with its texture, and each frame takes
 ; its visibility, colour (fades), position + dy (float 0xBC3488) and the same rect with width = meter / max x 132;
-; texture strip 0xBC3478 (8 bytes u,v,w,h shorts), 0xBC3480 while out of breath. Side s shows team s xor byte 0x3BE148C.
+; texture 0xBC3478 (u,v,w,h shorts), tint 0xBC348C, 0xBC3490 while out of breath. Side s shows team s xor byte 0x3BE148C.
 h5:
 PUSHAD
 SUB ESP,0x40
@@ -197,17 +197,21 @@ ADD EDX,EAX
 MOV ESI,EDX
 MOV AL,byte ptr [EBX + 0x118]
 MOV byte ptr [EBP + 0x118],AL
-LEA EAX,[EBX + 0x9c]
+MOV ECX,dword ptr [0xbc348c]
+CMP byte ptr [ESI + 0xbc3400],0x0
+JZ {col}
+MOV ECX,dword ptr [0xbc3490]
+col:
+MOV EAX,dword ptr [EBX + 0x9c]
+AND EAX,0xff000000
+OR EAX,ECX
+MOV dword ptr [ESP + 0x38],EAX
+LEA EAX,[ESP + 0x38]
 PUSH EAX
 PUSH EBP
 CALL 0x951800
 ADD ESP,0x8
-MOV EAX,0xbc3478
-CMP byte ptr [ESI + 0xbc3400],0x0
-JZ {uv}
-MOV EAX,0xbc3480
-uv:
-PUSH EAX
+PUSH 0xbc3478
 PUSH EBP
 CALL 0x951960
 ADD ESP,0x8
@@ -240,9 +244,9 @@ IMUL EAX,EAX,0x3e8
 MOV dword ptr [ESP + 0x30],EAX
 FIDIV dword ptr [ESP + 0x30]
 FMUL float ptr [0xb920b0]
-FSTP float ptr [ESP + 0xc]
-MOV dword ptr [ESP + 0x10],0x40000000
-LEA EAX,[ESP + 0x4]
+FSTP float ptr [ESP + 0x8]
+MOV dword ptr [ESP + 0xc],0x40000000
+LEA EAX,[ESP]
 PUSH EAX
 PUSH EBP
 CALL 0x951430
@@ -304,8 +308,11 @@ dd 0xc8
 dd 0x2ee0
 dd 0x1b58
 dd 0x28
-; ---- bar: texture strips (u 0x14, v, w 0x43, h 1): normal v 0x62, out of breath v 0x63 (the energy bar's low look); dy 3.0
+; ---- bar: one white texel of the HUD texture (u 0x20, v 0x58, 1 x 1) stretched, tinted with colour 0xBC348C (bytes R G B as
+; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath; dy 3.0
 org 0xbc3478
-db 0x14 0x00 0x62 0x00 0x43 0x00 0x01 0x00
-db 0x14 0x00 0x63 0x00 0x43 0x00 0x01 0x00
+db 0x20 0x00 0x58 0x00 0x01 0x00 0x01 0x00
+dd 0x0
 dd 0x40400000
+dd 0xffc000
+dd 0x3030ff
