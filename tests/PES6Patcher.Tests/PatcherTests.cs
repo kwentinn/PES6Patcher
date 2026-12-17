@@ -718,7 +718,7 @@ public class PatcherTests(ITestOutputHelper output)
             (sites.HudCall, sites.HudNext, sites.Half, sites.Table, sites.Panels, sites.BarWidth, sites.RectOf, sites.FreeEntry));
         Assert.Equal((0x94F390, 0x94F420, 0x951E00, 0x951800, 0x951960, 0x9519F0, 0x951330, 0x951430),
             (sites.CreateIn, sites.Free, sites.SetTexture, sites.SetColour, sites.SetStrip, sites.GetPosition, sites.SetPosition, sites.SetRect));
-        Assert.Equal(new PeImage(original).Named(".rdata")!.End - 0x1E0, sites.State);
+        Assert.Equal(new PeImage(original).Named(".rdata")!.End - 0x200, sites.State);
 
         // validated in game on 2026-12-17 at x1 (research/patches.json: breath): the same code at the prototype's places, its state at 0xBC3400
         // and its hooks going on to the caves of the installed patcher 1.48.0 (pass gauges 0x5517000, off-ball pace 0x40FBF0 and 0x410400)

@@ -428,8 +428,8 @@ internal sealed record OffBallPaceSites(int Animation, int Mover, int MoverPoint
 /// <see cref="BarWidth"/> = the float width of a full energy bar, <see cref="RectOf"/> = the function giving a panel's bar rect, the sprite
 /// functions (<see cref="CreateIn"/> a list, <see cref="Free"/>, <see cref="SetTexture"/>, <see cref="SetColour"/>, <see cref="SetStrip"/>,
 /// <see cref="GetPosition"/>, <see cref="SetPosition"/>, <see cref="SetRect"/>); <see cref="FreeEntry"/> = the HUD sprite free (id), whose first
-/// 5 bytes are push esi ; mov esi,[esp+8]; <see cref="State"/> = <see cref="Breath.StateSize"/> bytes of .rdata zero padding (End - 0x1E0),
-/// below the lenient handball's state (End - 0x144).
+/// 5 bytes are push esi ; mov esi,[esp+8]; <see cref="State"/> = <see cref="Breath.StateSize"/> bytes of .rdata zero padding (End - 0x200),
+/// below the lenient handball's state (End - 0x144) and the vibration's (End - 0x158).
 /// </summary>
 internal sealed record BreathSites(int Meter, int Stats, int MaxByte, ShotGaugeSites Dispatch, OffBallPaceSites Pace, int HudCall, int HudNext, int Half,
 	int Table, int Panels, int BarWidth, int RectOf, int CreateIn, int Free, int FreeEntry, int SetTexture, int SetColour, int SetStrip, int GetPosition,
@@ -1517,7 +1517,7 @@ internal sealed class ExeLocator
 		var frees = free.Where(at => image.ReadInt32(at + 13) == table).ToList();
 		int setRect = image.Rel32Target(draw[0] + 0x85);
 		if (image.ReadInt32(meter[0] + 26) != gauges || frees.Count == 0 || image.Rel32Target(create[0] + 0x7B) != setRect) return null;
-		int state = rdata.End - 0x1E0;   // below the lenient handball's state (End - 0x144)
+		int state = rdata.End - 0x200;   // below the lenient handball (End - 0x144) and the vibration (End - 0x158, branch feat/vibration-woodwork)
 		if (!image.Matches(state, new byte[Breath.StateSize])) return null;
 		return new BreathSites(meter[0], gauges - 0x78, image.ReadInt32(meter[0] + 37), dispatch, pace, hud[0], image.Rel32Target(hud[0]), image.ReadInt32(hud[0] + 37),
 			table, image.ReadInt32(draw[0] + 0x52), image.ReadInt32(energy[0] + 2), image.Rel32Target(draw[0] + 0x60), image.Rel32Target(create[0] + 0x14),
