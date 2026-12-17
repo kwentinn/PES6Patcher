@@ -380,7 +380,7 @@ dd 0x2ee0
 dd 0x1b58
 dd 0x32
 ; ---- bar: one white texel of the HUD texture (u 0x20, v 0x58, 1 x 1) stretched, tinted with colour 0xBC348C (bytes R G B as
-; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath, dead-ball gain 0xBC3494 (120); dy 3.0 added to the rect's y (y goes down)
+; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath, dead-ball gain 0xBC3494 (35; 120 refilled too fast, 2026-12-17); dy 3.0 added to the rect's y (y goes down)
 org 0xbc3478
 db 0x20 0x00 0x58 0x00 0x01 0x00 0x01 0x00
 dd 0x0
@@ -388,4 +388,4 @@ dd 0x0
 dd 0x40400000
 dd 0xffc000
 dd 0x3030ff
-dd 0x78
+dd 0x23
