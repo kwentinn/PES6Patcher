@@ -3021,5 +3021,30 @@
         "patched": "E9 15 95 F5 FF 90 90 90 90"
       }
     ]
+  },
+  "stride-fade": {
+    "about": "2026-12-17, crossfade at the start of the state 2 dribble strides. dribble_stride starts the kept stride (65, 66, 61, 62...) with anim_start at 0x4E0BAA, a hard cut. Hook 0x4E0BAF (push edi; push esi; call 0x4C8460): the cave first calls anim_fade_from_previous 0x65E860(lecteur, 12) (lecteur still at [esp]), which restarts the new stride at its current time through anim_fade_core, so the pose blends from the previous animation; then the original code and back to 0x4E0BB6. Fade 12 = the imm8 at 0x439EB1 (the game uses 4, 6, 8, 10; 8 tried first, 12 judged smoother by the user in a match). Cave 0x439EB0 (26): not with stepover-rs. All players.",
+    "bytes": [
+      {
+        "address": "0x439EB0",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "6A 0C FF 74 24 04 E8 A5 49 22 00 83 C4 08 57 56 E8 9B E5 08 00 E9 EC 6C 0A 00"
+      },
+      {
+        "address": "0x4E0BAF",
+        "original": "57 56 E8 AA 78 FE FF",
+        "patched": "E9 FC 92 F5 FF 90 90"
+      }
+    ]
+  },
+  "gait-fade": {
+    "about": "2026-12-17, longer crossfade when the gait changes. anim_switch_keep_phase 0x65DB30 (walk, jog, run switches: about 8000 animation changes in 2 min of a CPU match, the most frequent transition) calls anim_fade_from_previous 0x65E860(lecteur, 3) before anim_start: 3 / 2 ticks = 1 anim_advance step, close to a cut. The push imm8 at 0x65DB4A becomes 12 (6 steps), like stride-fade. Not tested.",
+    "bytes": [
+      {
+        "address": "0x65DB49",
+        "original": "6A 03",
+        "patched": "6A 0C"
+      }
+    ]
   }
 }
