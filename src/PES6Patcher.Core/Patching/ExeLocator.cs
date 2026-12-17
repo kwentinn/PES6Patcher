@@ -416,6 +416,25 @@ internal sealed record DefenceLineSites(int OwnHalf, int OtherHalf);
 /// </summary>
 internal sealed record OffBallPaceSites(int Animation, int Mover, int MoverPointer, int Players, int RestartState, int OtherSideHasBall, int Ball, int AnimStart);
 
+/// <summary>
+/// Breath (#131): the sites of the sprint gauge, of the hooks it chains to, and of the HUD sprites drawn under each energy bar.
+/// <see cref="Meter"/> = movzx ecx,byte [esi] ; movzx edx,byte [esi-1] (7 bytes) where the sprint gauge update adds its delta (EAX) to the gauge
+/// of the player (ESI = player + 0x12); <see cref="Stats"/> = the first player's stats record (the gauge is at +0x78, the energy at +0x70, the
+/// stamina in bits 8-14 of +0x04, records (team * 32 + slot) * 0x348 apart); <see cref="MaxByte"/> = the byte whose value x 1000 is the gauge's max;
+/// <see cref="Dispatch"/> = the end of the player input dispatch (the shot gauge's and the pass gauges' hook); <see cref="Pace"/> = the off-ball
+/// pace's sites (the running animation's target speed, the speed mover, the players, the restart state); <see cref="HudCall"/> = a call of
+/// <see cref="HudNext"/> in the HUD update (5 bytes, runs each frame with the HUD), <see cref="Half"/> = the byte telling which team is on the left;
+/// <see cref="Table"/> = the HUD sprite table (energy bars: ids 0x2C and 0x3B), <see cref="Panels"/> = the name panels (0x54 apart),
+/// <see cref="BarWidth"/> = the float width of a full energy bar, <see cref="RectOf"/> = the function giving a panel's bar rect, the sprite
+/// functions (<see cref="CreateIn"/> a list, <see cref="Free"/>, <see cref="SetTexture"/>, <see cref="SetColour"/>, <see cref="SetStrip"/>,
+/// <see cref="GetPosition"/>, <see cref="SetPosition"/>, <see cref="SetRect"/>); <see cref="FreeEntry"/> = the HUD sprite free (id), whose first
+/// 5 bytes are push esi ; mov esi,[esp+8]; <see cref="State"/> = <see cref="Breath.StateSize"/> bytes of .rdata zero padding (End - 0x1E0),
+/// below the lenient handball's state (End - 0x144).
+/// </summary>
+internal sealed record BreathSites(int Meter, int Stats, int MaxByte, ShotGaugeSites Dispatch, OffBallPaceSites Pace, int HudCall, int HudNext, int Half,
+	int Table, int Panels, int BarWidth, int RectOf, int CreateIn, int Free, int FreeEntry, int SetTexture, int SetColour, int SetStrip, int GetPosition,
+	int SetPosition, int SetRect, int State);
+
 /// <summary>Acceleration stat (<see cref="Stat"/>) and the shift count of each "sar edx,2" dividing its part of an acceleration time by 10.</summary>
 internal sealed record AccelerationSites(int Stat, int[] Shifts);
 
@@ -1440,6 +1459,70 @@ internal sealed class ExeLocator
 			? new OffBallPaceSites(animation[0], mover[0], locator._image.ReadInt32(mover[0] + 2), spread.Players, locator._image.ReadInt32(restart[0] + 3),
 				locator._image.ReadInt32(possession[0] + 6), locator._image.ReadInt32(ball[0] + 1), animStart[0])
 			: null;
+	}
+
+	/// <summary>movzx ecx,byte [esi] ; movzx edx,byte [esi-1] ; shl ecx,5 ; add ecx,edx ; imul ecx,ecx,0x348 ; mov ebx,[ecx+gauges] ;
+	/// lea ecx,[ecx+gauges] ; add ebx,eax ; mov [ecx],ebx ; movzx ecx,byte [max] ; imul ecx,ecx,1000 (the sprint gauge update, 0x4CD6A4).</summary>
+	private const string BreathMeter = "0F B6 0E 0F B6 56 FF C1 E1 05 03 CA 69 C9 48 03 00 00 8B 99 ?? ?? ?? ?? 8D 89 ?? ?? ?? ?? 03 D8 89 19 0F B6 0D ?? ?? ?? ?? 69 C9 E8 03 00 00";
+
+	/// <summary>call ... ; test eax,eax ; jz ... ; call ... ; mov esi,eax ; call ... ; fstp [esp+0xC] ; call ... ; test esi,esi ; jz ... ;
+	/// movzx edx,byte [half] (the HUD update, 0x782C35).</summary>
+	private const string BreathHud = "E8 ?? ?? ?? ?? 85 C0 74 3C E8 ?? ?? ?? ?? 8B F0 E8 ?? ?? ?? ?? D9 5C 24 0C E8 ?? ?? ?? ?? 85 F6 74 19 0F B6 15 ?? ?? ?? ??";
+
+	/// <summary>fld [bar width] ; fmul st,st1 ; call ... ; fcomp [low] ; ... ; mov dword [esp+0xC],0x2C ; mov dword [esp+0x10],0x3B ;
+	/// mov eax,[esp+ecx*4+0xC] ; mov esi,[eax*4+table] (the energy bar update, 0x78D5DF).</summary>
+	private const string BreathEnergy = "D9 05 ?? ?? ?? ?? D8 C9 E8 ?? ?? ?? ?? D8 1D ?? ?? ?? ?? 8B D0 DF E0 F6 C4 41 7A 04 B3 01 EB 02 32 DB 8B 0D ?? ?? ?? ?? 8B C1 6B C0 54 3B 90 ?? ?? ?? ?? 74 3E 80 B8 ?? ?? ?? ?? 01 75 35 80 B8 ?? ?? ?? ?? 01 75 2C 89 90 ?? ?? ?? ?? 88 98 ?? ?? ?? ?? C7 44 24 0C 2C 00 00 00 C7 44 24 10 3B 00 00 00 8B 44 8C 0C 8B 34 85 ?? ?? ?? ??";
+
+	/// <summary>The energy bar draw (0x78C4A0): picks the bar's texture strip, call set strip (+0x42), mov edx,[ecx+panels] (+0x52),
+	/// call rect of (panel, out, 0, 2) (+0x60), call set rect (+0x85) with the width and a height of 2.0.</summary>
+	private const string BreathDraw = "A1 ?? ?? ?? ?? 6B C0 54 8A 88 ?? ?? ?? ?? 83 EC 18 80 F9 01 75 15 8B 0D ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 89 0C 24 89 54 24 04 EB 12 A1 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 89 04 24 89 4C 24 04 8D 14 24 52 56 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 6B C9 54 8B 91 ?? ?? ?? ?? 6A 02 6A 00 8D 44 24 18 50 52 E8 ?? ?? ?? ?? A1 ?? ?? ?? ?? 6B C0 54 8D 4C 24 20 51 DB 80 ?? ?? ?? ?? 56 C7 44 24 34 00 00 00 40 D9 5C 24 30 E8 ?? ?? ?? ?? 83 C4 38 C3";
+
+	/// <summary>push esi ; mov esi,[esp+8] ; cmp esi,0x7F ; jae ... ; mov eax,[esi*4+table] ; mov ecx,[list] ; push eax ; push ecx ; call free ;
+	/// add esp,8 ; mov dword [esi*4+table],0 ; pop esi ; ret (the HUD sprite free, 0x7797B0; a twin right after it, 0x7797E0, frees the same
+	/// table's sprites from another list: the first is the one validated in game).</summary>
+	private const string BreathFree = "56 8B 74 24 08 83 FE 7F 73 22 8B 04 B5 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 50 51 E8 ?? ?? ?? ?? 83 C4 08 C7 04 B5 ?? ?? ?? ?? 00 00 00 00 5E C3";
+
+	/// <summary>The HUD sprite creation (0x779520): call create in list (+0x14), call set position (+0x50), call set rect (+0x7B), call set texture (+0x86).</summary>
+	private const string BreathCreate = "83 EC 20 83 FF 7F 72 06 33 C0 83 C4 20 C3 8B 44 24 34 56 50 E8 ?? ?? ?? ?? 8B F0 6A 01 56 89 34 BD ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 4C 24 34 8B 54 24 38 8D 44 24 10 50 56 89 4C 24 18 89 54 24 1C C7 44 24 20 00 00 00 00 C7 44 24 24 00 00 00 00 E8 ?? ?? ?? ?? 8B 4C 24 44 8B 54 24 48 8D 44 24 28 50 56 C7 44 24 30 00 00 00 00 C7 44 24 34 00 00 00 00 89 4C 24 38 89 54 24 3C E8 ?? ?? ?? ?? 8B 4C 24 58 51 56 E8 ?? ?? ?? ?? 83 C4 24 8B C6 5E 83 C4 20 C3";
+
+	/// <summary>The end of the coloured HUD sprite creation (0x779774): the four colour bytes put together, then call set colour (+0x26).</summary>
+	private const string BreathColour = "8A 4C 24 60 8A 44 24 5C 8A 54 24 64 88 4C 24 49 8D 4C 24 48 88 44 24 48 8A 44 24 68 51 56 88 54 24 52 88 44 24 53 E8 ?? ?? ?? ?? 83 C4 24 5E 5F 83 C4 20 C3";
+
+	/// <summary>sub esp,0x10 ; push esi ; mov esi,[esp+0x18] ; cmp esi,0x7F ; jae ... ; mov ecx,[esi*4+table] ; lea eax,[esp+4] ; push eax ; push ecx ;
+	/// call get position (+0x1A) (a HUD sprite move, 0x77A4F0).</summary>
+	private const string BreathPosition = "83 EC 10 56 8B 74 24 18 83 FE 7F 73 37 8B 0C B5 ?? ?? ?? ?? 8D 44 24 04 50 51 E8 ?? ?? ?? ??";
+
+	/// <summary>The breath's sites. Null when a site is not found exactly once, when two reads of the same address disagree (the gauges, the sprite table,
+	/// the set rect function), or when the state is not zero padding.</summary>
+	public static BreathSites? LocateBreath(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		List<int> Find(string pattern) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(pattern).FindAll(image, s))];
+		var meter = Find(BreathMeter);
+		var hud = Find(BreathHud);
+		var energy = Find(BreathEnergy);
+		var draw = Find(BreathDraw);
+		var free = Find(BreathFree);
+		var create = Find(BreathCreate);
+		var colour = Find(BreathColour);
+		var position = Find(BreathPosition);
+		var dispatch = LocateShotGauge(exe);
+		var pace = LocateOffBallPace(exe);
+		var rdata = image.Named(".rdata");
+		if (meter.Count != 1 || hud.Count != 1 || energy.Count != 1 || draw.Count != 1 || create.Count != 1 || colour.Count != 1 || position.Count != 1
+			|| dispatch == null || pace == null || rdata == null)
+			return null;
+		int gauges = image.ReadInt32(meter[0] + 20);
+		int table = image.ReadInt32(energy[0] + BreathEnergy.Split(' ').Length - 4);
+		var frees = free.Where(at => image.ReadInt32(at + 13) == table).ToList();
+		int setRect = image.Rel32Target(draw[0] + 0x85);
+		if (image.ReadInt32(meter[0] + 26) != gauges || frees.Count == 0 || image.Rel32Target(create[0] + 0x7B) != setRect) return null;
+		int state = rdata.End - 0x1E0;   // below the lenient handball's state (End - 0x144)
+		if (!image.Matches(state, new byte[Breath.StateSize])) return null;
+		return new BreathSites(meter[0], gauges - 0x78, image.ReadInt32(meter[0] + 37), dispatch, pace, hud[0], image.Rel32Target(hud[0]), image.ReadInt32(hud[0] + 37),
+			table, image.ReadInt32(draw[0] + 0x52), image.ReadInt32(energy[0] + 2), image.Rel32Target(draw[0] + 0x60), image.Rel32Target(create[0] + 0x14),
+			image.Rel32Target(frees.Min() + 25), frees.Min(), image.Rel32Target(create[0] + 0x86), image.Rel32Target(colour[0] + 0x26), image.Rel32Target(draw[0] + 0x42),
+			image.Rel32Target(position[0] + 0x1A), image.Rel32Target(create[0] + 0x50), setRect, state);
 	}
 
 	/// <summary>cdq ; sub eax,edx ; sar eax,1 ; mov edx,-0xA00 ; sub edx,eax.</summary>

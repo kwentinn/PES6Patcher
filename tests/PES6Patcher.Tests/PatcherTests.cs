@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
         try
@@ -700,6 +700,89 @@ public class PatcherTests(ITestOutputHelper output)
         foreach (var (at, target) in new[] { (0x64, 0x48C610), (0x76, 0x52E8C0) })
             BitConverter.GetBytes(target - (cave + at + 5)).CopyTo(expected, at + 1);
         Assert.Equal(expected, image.Read(cave, expected.Length));
+    }
+
+    [Fact]
+    public void Breath_hooks_the_sprint_gauge_the_dispatch_the_speeds_and_the_hud()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        static byte[] Hex(string text) => Convert.FromHexString(text.Replace(" ", ""));
+
+        Assert.True(ExePatcher.Analyze(original).Breath);
+        var sites = ExeLocator.LocateBreath(original)!;
+        Assert.Equal((0x4CD6A4, 0x3BCF5A8, 0x3BE12A4, 0x474526, 0x4D34F5, 0x48FEF0, 0x3BDC980, 0x3BE0AA4),
+            (sites.Meter, sites.Stats, sites.MaxByte, sites.Dispatch.Dispatch, sites.Pace.Animation, sites.Pace.Mover, sites.Pace.Players, sites.Pace.RestartState));
+        Assert.Equal((0x782C35, 0x45D030, 0x3BE148C, 0x3D3759C, 0x10D2890, 0xB920B0, 0x957DC0, 0x7797B0),
+            (sites.HudCall, sites.HudNext, sites.Half, sites.Table, sites.Panels, sites.BarWidth, sites.RectOf, sites.FreeEntry));
+        Assert.Equal((0x94F390, 0x94F420, 0x951E00, 0x951800, 0x951960, 0x9519F0, 0x951330, 0x951430),
+            (sites.CreateIn, sites.Free, sites.SetTexture, sites.SetColour, sites.SetStrip, sites.GetPosition, sites.SetPosition, sites.SetRect));
+        Assert.Equal(new PeImage(original).Named(".rdata")!.End - 0x1E0, sites.State);
+
+        // validated in game on 2026-12-17 at x1 (research/patches.json: breath): the same code at the prototype's places, its state at 0xBC3400
+        // and its hooks going on to the caves of the installed patcher 1.48.0 (pass gauges 0x5517000, off-ball pace 0x40FBF0 and 0x410400)
+        var prototype = sites with { State = 0xBC3400 };
+        Assert.Equal(Hex("0F B6 0E 0F B6 56 FF 51 52 53 57 C1 E1 05 01 D1 89 CB 69 F9 48 03 00 00 81 C7 A8 F5 BC 03 50 8B 47 70 B9 64 00 00 00 F7 E9 8B 4F B0 85 C9 0F 8E 07 00 00 00 F7 F9 E9 05 00 00 00 B8 64 00 00 00 89 C1 58 85 C0 0F 8D 39 00 00 00 BA C8 00 00 00 29 CA 0F AF C2 0F AF 05 48 34 BC 00 99 B9 10 27 00 00 F7 F9 8B 4F 04 C1 E9 08 83 E1 7F BA 87 00 00 00 29 CA 0F AF C2 99 B9 32 00 00 00 F7 F9 E9 27 00 00 00 D1 E9 83 C1 41 0F AF C1 99 B9 64 00 00 00 F7 F9 8B 4F 04 C1 E9 08 83 E1 7F 83 C1 0F 0F AF C1 99 B9 64 00 00 00 F7 F9 80 BB 00 34 BC 00 00 0F 84 29 00 00 00 50 8B 47 04 C1 E8 08 83 E0 7F 83 C0 0F 0F AF 05 54 34 BC 00 99 B9 64 00 00 00 F7 F9 89 C2 58 39 D0 0F 8D 02 00 00 00 89 D0 8B 57 78 01 C2 83 FA 00 0F 8F 07 00 00 00 C6 83 00 34 BC 00 01 80 BB 00 34 BC 00 00 0F 84 13 00 00 00 3B 15 4C 34 BC 00 0F 8C 07 00 00 00 C6 83 00 34 BC 00 00 5F 5B 5A 59 E9 8C 9F 04 00 51 0F B6 46 12 0F B6 4E 11 C1 E0 05 01 C8 80 B8 00 34 BC 00 00 0F 84 24 00 00 00 F7 86 B0 00 00 00 00 04 00 00 0F 85 14 00 00 00 81 A6 B0 00 00 00 FF F7 FF FF 81 A6 B4 00 00 00 FF F7 FF FF 59 E9 9C 38 09 05 50 51 0F B6 46 12 0F B6 4E 11 C1 E0 05 01 C8 80 B8 00 34 BC 00 00 0F 84 12 00 00 00 3B 3D 50 34 BC 00 0F 8E 06 00 00 00 8B 3D 50 34 BC 00 59 58 E9 57 C4 F8 FF 50 51 8B 4C 24 0C 0F B6 41 12 0F B6 49 11 C1 E0 05 01 C8 80 B8 00 34 BC 00 00 0F 84 14 00 00 00 8B 05 50 34 BC 00 39 44 24 10 0F 8E 04 00 00 00 89 44 24 10 59 58 E9 2C CC F8 FF"),
+            Breath.Gauge(0x483600, prototype, 0x5517000, 0x40FBF0, 0x410400).Build());
+        Assert.Equal(Hex("60 83 EC 40 80 3D A4 0A BE 03 00 0F 84 7B 00 00 00 BE C0 CB BD 03 BF 16 00 00 00 0F B6 5E 12 C1 E3 05 0F B6 46 11 01 C3 69 EB 48 03 00 00 81 C5 A8 F5 BC 03 8B 45 04 C1 E8 08 83 E0 7F 83 C0 0F 0F AF 05 94 34 BC 00 99 B9 64 00 00 00 F7 F9 03 45 78 0F B6 0D A4 12 BE 03 69 C9 E8 03 00 00 39 C8 0F 8E 02 00 00 00 89 C8 89 45 78 3B 05 4C 34 BC 00 0F 8C 07 00 00 00 C6 83 00 34 BC 00 00 81 C6 40 02 00 00 4F 0F 85 8F FF FF FF 31 FF B8 2C 00 00 00 85 FF 0F 84 05 00 00 00 B8 3B 00 00 00 8B 1C 85 9C 75 D3 03 85 DB 0F 84 9F 01 00 00 8B 2C BD 60 34 BC 00 85 ED 0F 84 26 00 00 00 3B 1C BD 70 34 BC 00 0F 84 5E 00 00 00 8B 03 3B 04 BD 68 34 BC 00 0F 85 0A 00 00 00 55 50 E8 9F 1A 54 00 83 C4 08 C7 04 BD 60 34 BC 00 00 00 00 00 89 1C BD 70 34 BC 00 FF 33 E8 F3 19 54 00 83 C4 04 85 C0 0F 84 46 01 00 00 89 C5 89 2C BD 60 34 BC 00 8B 03 89 04 BD 68 34 BC 00 FF B3 D0 00 00 00 55 E8 3A 44 54 00 83 C4 08 0F B6 15 8C 14 BE 03 31 FA BE C0 CB BD 03 B9 16 00 00 00 80 7E 47 08 0F 83 0C 00 00 00 0F B6 46 12 39 D0 0F 84 19 00 00 00 81 C6 40 02 00 00 49 0F 85 DD FF FF FF C6 85 18 01 00 00 00 E9 E3 00 00 00 C1 E2 05 0F B6 46 11 01 C2 89 D6 8A 83 18 01 00 00 88 85 18 01 00 00 8B 0D 8C 34 BC 00 80 BE 00 34 BC 00 00 0F 84 06 00 00 00 8B 0D 90 34 BC 00 8B 83 9C 00 00 00 25 00 00 00 FF 09 C8 89 44 24 38 8D 44 24 38 50 55 E8 A9 3D 54 00 83 C4 08 68 78 34 BC 00 55 E8 FB 3E 54 00 83 C4 08 8D 44 24 20 50 53 E8 7D 3F 54 00 83 C4 08 8D 44 24 20 50 55 E8 AF 38 54 00 83 C4 08 6A 02 6A 00 8D 44 24 08 50 89 F8 6B C0 54 FF B0 90 28 0D 01 E8 23 A3 54 00 83 C4 10 D9 44 24 04 D8 05 88 34 BC 00 D9 5C 24 04 69 CE 48 03 00 00 DB 81 20 F6 BC 03 0F B6 05 A4 12 BE 03 69 C0 E8 03 00 00 89 44 24 30 DA 74 24 30 D8 0D B0 20 B9 00 D9 5C 24 08 C7 44 24 0C 00 00 00 40 8D 04 24 50 55 E8 45 39 54 00 83 C4 08 47 83 FF 02 0F 8C 36 FE FF FF 83 C4 40 61 E9 2F F5 04 00 8B 44 24 04 31 C9 83 F8 2C 0F 84 0E 00 00 00 B9 01 00 00 00 83 F8 3B 0F 85 2A 00 00 00 8B 04 8D 60 34 BC 00 85 C0 0F 84 1B 00 00 00 C7 04 8D 60 34 BC 00 00 00 00 00 50 FF 34 8D 68 34 BC 00 E8 DB 18 54 00 83 C4 08 56 8B 74 24 08 E9 63 BC 36 00"),
+            Breath.Hud(0x40D8A0, prototype).Build());
+        Assert.Equal(Hex("20 00 58 00 01 00 01 00 00 00 00 00 00 00 00 00 00 00 40 40 00 C0 FF 00 FF 30 30 00 23 00 00 00"), Breath.Data());
+
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
+            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
+            FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
+            FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
+            PassAccuracy: true, LoftedThrough: true, CrossGauge: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true,
+            PressingStrategy: true, KeeperExit: 5, HandballLenient: true);
+        var plain = new PeImage(ExePatcher.Build(original, every));
+        var image = new PeImage(ExePatcher.Build(original, every with { Breath = true }));
+        // the other caves stay where they were; the dispatch, the animation and the mover go through the breath first, then to the same caves
+        foreach (int site in new[] { sites.Dispatch.Dispatch, sites.Pace.Animation, sites.Pace.Mover })
+        {
+            int cave = image.Rel32Target(site);
+            Assert.NotEqual(plain.Rel32Target(site), cave);
+            Assert.Equal(plain.Read(plain.Rel32Target(site), 0x40), image.Read(plain.Rel32Target(site), 0x40));
+        }
+        int tail(int entry, int length) => entry + length;   // where each hook's own code ends
+        int dispatch = image.Rel32Target(sites.Dispatch.Dispatch);
+        Assert.Equal(plain.Rel32Target(sites.Dispatch.Dispatch), image.Rel32Target(tail(dispatch, 0x40)));    // then the pass gauges' cave
+        int animation = image.Rel32Target(sites.Pace.Animation);
+        Assert.Equal(plain.Rel32Target(sites.Pace.Animation), image.Rel32Target(tail(animation, 0x30)));      // then the off-ball pace's
+        int mover = image.Rel32Target(sites.Pace.Mover);
+        Assert.Equal(plain.Rel32Target(sites.Pace.Mover), image.Rel32Target(tail(mover, 0x36)));              // then the off-ball pace's
+        int gauge = image.Rel32Target(sites.Meter);
+        // the pass gauges write their dispatch hook last: the breath's tail is the replay, overwritten with a jump to their cave
+        var expected = Breath.Gauge(gauge, sites, 0, plain.Rel32Target(sites.Pace.Animation), plain.Rel32Target(sites.Pace.Mover));
+        byte[] gaugeBytes = expected.Build();
+        int tailAt = expected.AddressOfLabel("dispatch.tail");
+        CodeBuilder.JumpPatch(tailAt, plain.Rel32Target(sites.Dispatch.Dispatch), 9).CopyTo(gaugeBytes, tailAt - gauge);
+        Assert.Equal(gaugeBytes, image.Read(gauge, gaugeBytes.Length));
+        Assert.Equal(0xE8, image.Read(sites.HudCall, 1)[0]);
+        int hud = image.Rel32Target(sites.HudCall);
+        Assert.Equal(Breath.Hud(hud, sites).Build(), image.Read(hud, 0x2B2));
+        Assert.Equal(hud + 0x261, image.Rel32Target(sites.FreeEntry));
+        Assert.Equal(Hex("C8 00 00 00 E0 2E 00 00 58 1B 00 00 32 00 00 00"), image.Read(sites.State + Breath.Drain, 16));
+        Assert.Equal(Breath.Data(), image.Read(sites.State + Breath.Strip, 0x20));
+
+        // alone: the overwritten instructions are replayed
+        var alone = new PeImage(ExePatcher.Build(original, new PatchOptions(398, FreeDirection: false, Display: false, Breath: true, BreathDrain: 300, BreathResume: 40)));
+        dispatch = alone.Rel32Target(sites.Dispatch.Dispatch);
+        Assert.Equal(Hex("0F B6 46 16"), alone.Read(tail(dispatch, 0x40), 4));
+        Assert.Equal(sites.Dispatch.Continuation, alone.Rel32Target(tail(dispatch, 0x44)));
+        animation = alone.Rel32Target(sites.Pace.Animation);
+        Assert.Equal(Hex("8B 4E 04 33 D2"), alone.Read(tail(animation, 0x30), 5));
+        Assert.Equal(sites.Pace.Animation + 5, alone.Rel32Target(tail(animation, 0x35)));
+        mover = alone.Rel32Target(sites.Pace.Mover);
+        Assert.Equal([0xFF, 0x25, .. BitConverter.GetBytes(sites.Pace.MoverPointer)], alone.Read(tail(mover, 0x36), 6));
+        Assert.Equal(Hex("2C 01 00 00 C0 5D 00 00"), alone.Read(sites.State + Breath.Drain, 8));   // 300 %, 24000
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Breath = true, BreathDrain = PatchOptions.MinBreathDrain - 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Breath = true, BreathDrain = PatchOptions.MaxBreathDrain + 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Breath = true, BreathResume = PatchOptions.MinBreathResume - 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Breath = true, BreathResume = PatchOptions.MaxBreathResume + 1 }));
     }
 
     [Fact]

@@ -1226,4 +1226,22 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Info.KeeperExit" xml:space="preserve">
     <value>En el juego, el portero detiene casi todo y sale muy rápido, incluso ante un delantero que corre hacia la portería. Va hacia el balón mientras el tiempo que estima para alcanzarlo supere el tiempo transcurrido desde el último toque. Esta opción quita a esa estimación el número de fotogramas elegido, así que se decide más tarde. En 8 partidos completos entre equipos del ordenador, con 12 fotogramas, los tiros a puerta acababan en gol el 32 % de las veces en lugar del 12 %. 0 es el juego; cuantos más fotogramas, más tarde se decide. Vale para los dos equipos.</value>
   </data>
+  <data name="Hook.Breath" xml:space="preserve">
+    <value>breath (the sprint gauge update, the HUD update and its sprites)</value>
+  </data>
+  <data name="Gameplay.Breath" xml:space="preserve">
+    <value>Aliento: un jugador que vacía su barra de sprint no puede esprintar durante un rato</value>
+  </data>
+  <data name="Gameplay.BreathDrain" xml:space="preserve">
+    <value>% de velocidad de vaciado de la barra (juego = 100)</value>
+  </data>
+  <data name="Gameplay.BreathResume" xml:space="preserve">
+    <value>% de barra para volver a esprintar</value>
+  </data>
+  <data name="Log.Breath" xml:space="preserve">
+    <value>Aliento: la barra de sprint se vacía al {0} % de la velocidad del juego (más rápido con menos energía o resistencia); un jugador que la vacía no puede esprintar (salvo los gestos L1 + R1) hasta que vuelve al {1} %. Se recupera despacio durante las interrupciones. Una barra bajo cada barra de energía la muestra (roja: sin aliento).</value>
+  </data>
+  <data name="Info.Breath" xml:space="preserve">
+    <value>En el juego, los jugadores esprintan casi todo el tiempo y nunca se quedan sin aliento. Con esta opción, cada jugador tiene un aliento: su barra de sprint se vacía más rápido con menos energía o poca resistencia, y se recupera más rápido con mucha resistencia. Un jugador que la vacía se queda sin aliento: no puede esprintar hasta que la barra vuelve al nivel elegido (20 % por defecto); los gestos L1 + R1, entre ellos el super disparo, siguen funcionando. Durante una interrupción (córner, saque de banda, falta) la barra se recupera despacio (unos 28 s de vacía a llena): un equipo que se toma su tiempo recupera el aliento. Una barra bajo la barra de energía muestra la del jugador que controlas, azul claro, roja cuando está sin aliento. Jugadores humanos y de la máquina.</value>
+  </data>
 </root>

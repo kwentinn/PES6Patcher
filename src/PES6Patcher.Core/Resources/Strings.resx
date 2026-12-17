@@ -1226,4 +1226,22 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Gameplay.KeeperExitFrames" xml:space="preserve">
     <value>frames taken off his reaction time</value>
   </data>
+  <data name="Hook.Breath" xml:space="preserve">
+    <value>breath (the sprint gauge update, the HUD update and its sprites)</value>
+  </data>
+  <data name="Gameplay.Breath" xml:space="preserve">
+    <value>Breath: a player who empties his sprint gauge cannot sprint for a while</value>
+  </data>
+  <data name="Gameplay.BreathDrain" xml:space="preserve">
+    <value>% drain speed of the sprint gauge (game = 100)</value>
+  </data>
+  <data name="Gameplay.BreathResume" xml:space="preserve">
+    <value>% of the gauge to sprint again</value>
+  </data>
+  <data name="Log.Breath" xml:space="preserve">
+    <value>Breath: the sprint gauge drains at {0} % of the game's speed (faster with less energy or stamina); a player who empties it cannot sprint (L1 + R1 moves excepted) until it is back to {1} %. It refills slowly during a dead ball. A bar under each energy bar shows it (red: out of breath).</value>
+  </data>
+  <data name="Info.Breath" xml:space="preserve">
+    <value>In the game, players sprint nearly all the time and never run out of breath. With this option, each player has a breath: his sprint gauge drains faster when he has less energy or a low stamina, and refills faster with a high stamina. A player who empties it is out of breath: he cannot sprint until the gauge is back to the chosen level (20 % by default); the L1 + R1 moves, the super shot among them, still work. During a dead ball (corner, throw-in, free kick) the gauge refills slowly (about 28 s from empty to full), so a team that takes its time gets its breath back. A bar under the energy bar shows the gauge of the player you control, light blue, red when he is out of breath. Human and computer players.</value>
+  </data>
 </root>

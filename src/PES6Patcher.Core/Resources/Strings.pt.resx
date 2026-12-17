@@ -1226,4 +1226,22 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Info.KeeperExit" xml:space="preserve">
     <value>No jogo, o guarda-redes defende quase tudo e sai muito depressa, mesmo perante um avançado que corre para a baliza. Vai à bola enquanto o tempo que estima para a alcançar for superior ao tempo decorrido desde o último toque. Esta opção retira a essa estimativa o número de fotogramas escolhido, por isso decide-se mais tarde. Em 8 jogos completos entre equipas do computador, com 12 fotogramas, os remates enquadrados acabavam em golo 32 % das vezes em vez de 12 %. 0 é o jogo; quanto mais fotogramas, mais tarde se decide. Vale para as duas equipas.</value>
   </data>
+  <data name="Hook.Breath" xml:space="preserve">
+    <value>breath (the sprint gauge update, the HUD update and its sprites)</value>
+  </data>
+  <data name="Gameplay.Breath" xml:space="preserve">
+    <value>Fôlego: um jogador que esvazia a barra de sprint não pode correr durante um tempo</value>
+  </data>
+  <data name="Gameplay.BreathDrain" xml:space="preserve">
+    <value>% de velocidade de esvaziamento da barra (jogo = 100)</value>
+  </data>
+  <data name="Gameplay.BreathResume" xml:space="preserve">
+    <value>% da barra para voltar a correr</value>
+  </data>
+  <data name="Log.Breath" xml:space="preserve">
+    <value>Fôlego: a barra de sprint esvazia a {0} % da velocidade do jogo (mais rápido com menos energia ou resistência); um jogador que a esvazia não pode correr (exceto os gestos L1 + R1) até ela voltar a {1} %. Ela recupera devagar durante as paragens. Uma barra sob cada barra de energia mostra-a (vermelha: sem fôlego).</value>
+  </data>
+  <data name="Info.Breath" xml:space="preserve">
+    <value>No jogo, os jogadores correm em sprint quase o tempo todo e nunca perdem o fôlego. Com esta opção, cada jogador tem fôlego: a barra de sprint esvazia mais rápido com menos energia ou pouca resistência, e recupera mais rápido com muita resistência. Um jogador que a esvazia fica sem fôlego: não pode correr até a barra voltar ao nível escolhido (20 % por omissão); os gestos L1 + R1, entre eles o super remate, continuam a funcionar. Durante uma paragem (canto, lançamento, livre) a barra recupera devagar (cerca de 28 s de vazia a cheia): uma equipa que gere o tempo recupera o fôlego. Uma barra sob a barra de energia mostra a do jogador que controla, azul claro, vermelha quando está sem fôlego. Jogadores humanos e do computador.</value>
+  </data>
 </root>

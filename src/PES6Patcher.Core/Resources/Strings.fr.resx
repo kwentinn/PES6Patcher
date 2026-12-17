@@ -1226,4 +1226,22 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Gameplay.KeeperExitFrames" xml:space="preserve">
     <value>images retirées à son temps de réaction</value>
   </data>
+  <data name="Hook.Breath" xml:space="preserve">
+    <value>souffle (la mise à jour de la jauge de sprint, celle du HUD et ses sprites)</value>
+  </data>
+  <data name="Gameplay.Breath" xml:space="preserve">
+    <value>Souffle : un joueur qui vide sa jauge de sprint ne peut plus sprinter un moment</value>
+  </data>
+  <data name="Gameplay.BreathDrain" xml:space="preserve">
+    <value>% de vitesse de vidage de la jauge (jeu = 100)</value>
+  </data>
+  <data name="Gameplay.BreathResume" xml:space="preserve">
+    <value>% de jauge pour sprinter de nouveau</value>
+  </data>
+  <data name="Log.Breath" xml:space="preserve">
+    <value>Souffle : la jauge de sprint se vide à {0} % de la vitesse du jeu (plus vite avec moins d'énergie ou d'endurance) ; un joueur qui la vide ne peut plus sprinter (sauf les gestes L1 + R1) jusqu'à ce qu'elle revienne à {1} %. Elle remonte lentement pendant les arrêts de jeu. Une barre sous chaque barre d'énergie la montre (rouge : essoufflé).</value>
+  </data>
+  <data name="Info.Breath" xml:space="preserve">
+    <value>Dans le jeu, les joueurs sprintent presque tout le temps et ne s'essoufflent jamais. Avec cette option, chaque joueur a un souffle : sa jauge de sprint se vide plus vite quand il a moins d'énergie ou peu d'endurance, et remonte plus vite avec beaucoup d'endurance. Un joueur qui la vide est essoufflé : il ne peut plus sprinter jusqu'à ce que la jauge revienne au niveau choisi (20 % par défaut) ; les gestes L1 + R1, dont la frappe puissante, marchent toujours. Pendant un arrêt de jeu (corner, touche, coup franc), la jauge remonte lentement (environ 28 s de vide à plein) : une équipe qui temporise reprend son souffle. Une barre sous la barre d'énergie montre la jauge du joueur que vous contrôlez, bleu clair, rouge quand il est essoufflé. Humain et ordinateur.</value>
+  </data>
 </root>
