@@ -266,3 +266,8 @@ f,65E370,anim_start_followup,"(lecteur) starts the follow-up animation written i
 f,65DB30,anim_switch_keep_phase,"(lecteur, id, time) switch to id; within the gait family (0x11-0x34, 0xB6-0xC7, 0x22A-0x22B, 0x232, 0x28A, 0x2B4, 0x2B8, 0x38C...) the time is mapped between the two animations' markers so the stride phase is kept; read 2026-12-16"
 f,4B5FB0,enter_dribble_state19,"(player, set_state) +0x16 = 0x13, starts animation 554 (0x22A) via 0x112, or keeps 554/555/562/692; dribble touch through dribble_touch_relay; read 2026-12-16"
 f,65EB60,anim_past_touch_frame,"(lecteur) 0x65E8E0(lecteur, word +8 of the descriptor * 2): the animation has reached its ball-touch frame; player_state_2 touches the ball (dribble_touch_relay) when true; touch frame 8 for 61, 62, 65, 66, 69, 70, 94; read 2026-12-17"
+f,5D6610,ai_sub_enqueue,"thiscall: writes a pending substitution record (in, out, reason) at 0x3BE1632 + team*0x8B + n*8 and increments 0x3BE0A76[team] (#134)"
+f,5D7DD0,ai_sub_pick,"AI picks the bench player for a lineup index by score (energy, injury), then ai_sub_enqueue (#134)"
+f,5D8520,ai_sub_decide,"AI substitution decision for one team (#134)"
+f,8D99D0,apply_pending_subs_if_any,"if pending substitutions (0x3BE0A76/77), apply_pending_subs (#134)"
+f,497980,apply_pending_subs,"swaps in and out in the lineup 0x3BE15E7 + team*0x8B, roles moved, stats +0x6F set, done 0x3BE0A78 += pending (#134)"
