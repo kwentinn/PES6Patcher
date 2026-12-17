@@ -43,7 +43,7 @@ IDIV ECX
 JMP {floor}
 pos:
 SHR ECX,0x1
-ADD ECX,0x32
+ADD ECX,0x41
 IMUL EAX,ECX
 CDQ
 MOV ECX,0x64
@@ -133,7 +133,7 @@ JMP 0x410400        ; installed patcher's cave, which ends in jmp [0x44603dc]
 ; The energy bar is sprite 0x2C (panel side 0) / 0x3B (side 1) of the HUD sprite table 0x3D3759C, 2 px high, energy x 132 px wide.
 ; Our sprite (0xBC3460 + side*4, its list 0xBC3468 + side*4, the energy bar it was made for 0xBC3470 + side*4; a new energy
 ; bar frees ours if it is in the same list, then makes another) is made in the energy bar's list with its texture, and each frame takes
-; its visibility, colour (fades), position + dy (float 0xBC3488) and the same rect with width = meter / max x 132;
+; its visibility, colour (fades), position, and the same rect moved down by dy (float 0xBC3488) with width = meter / max x 132;
 ; texture 0xBC3478 (u,v,w,h shorts), tint 0xBC348C, 0xBC3490 while out of breath. Side s shows team s xor byte 0x3BE148C.
 h5:
 PUSHAD
@@ -223,9 +223,6 @@ PUSH EAX
 PUSH EBX
 CALL 0x9519f0
 ADD ESP,0x8
-FLD float ptr [ESP + 0x24]
-FADD float ptr [0xbc3488]
-FSTP float ptr [ESP + 0x24]
 LEA EAX,[ESP + 0x20]
 PUSH EAX
 PUSH EBP
@@ -240,6 +237,9 @@ IMUL EAX,EAX,0x54
 PUSH dword ptr [EAX + 0x10d2890]
 CALL 0x957dc0
 ADD ESP,0x10
+FLD float ptr [ESP + 0x4]
+FADD float ptr [0xbc3488]
+FSTP float ptr [ESP + 0x4]
 IMUL ECX,ESI,0x348
 FILD dword ptr [ECX + 0x3bcf620]
 MOVZX EAX,byte ptr [0x3be12a4]
@@ -305,17 +305,17 @@ org 0x782c35
 CALL {h5}
 org 0x7797b0
 JMP {hfree}
-; ---- data defaults: K drain 200 %, resume 12000 (20 %), speed cap 7000, recovery floor 40
+; ---- data defaults: K drain 200 %, resume 12000 (20 %), speed cap 7000, recovery floor 50 (40 before the 2026-12-17 feel test)
 org 0xbc3448
 dd 0xc8
 dd 0x2ee0
 dd 0x1b58
-dd 0x28
+dd 0x32
 ; ---- bar: one white texel of the HUD texture (u 0x20, v 0x58, 1 x 1) stretched, tinted with colour 0xBC348C (bytes R G B as
-; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath; dy -3.0 (a positive dy goes up)
+; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath; dy 3.0 added to the rect's y (y goes down; the sprite position +0xC does not move it)
 org 0xbc3478
 db 0x20 0x00 0x58 0x00 0x01 0x00 0x01 0x00
 dd 0x0
-dd 0xc0400000
+dd 0x40400000
 dd 0xffc000
 dd 0x3030ff
