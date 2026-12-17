@@ -1,8 +1,8 @@
 ; #131 breath prototype (2026-12-16). Assemble with research/scripts/AsmBytes.java (Ghidra, -readOnly).
 ; Hooks 2 to 4 chain to the caves the installed patcher 1.48.0 already put at those sites.
 ; Data (writable .rdata tail, zero in the installed exe): out flags [team*32+slot] 0xBC3400 (64 bytes),
-; setup 0xBC3440, live 0xBC3441, debug 0xBC3442, KDrawText 0xBC3444, K drain percent 0xBC3448,
-; resume level 0xBC344C, speed cap 0xBC3450, recovery floor 0xBC3454, y 0xBC3458, sheet offset 0xBC345C, text buffers 0xBC3460 (4 x 16).
+; HUD frame counter 0xBC3441, sides done 0xBC3443, K drain percent 0xBC3448,
+; resume level 0xBC344C, speed cap 0xBC3450, recovery floor 0xBC3454, float scratch 0xBC3458.
 
 org 0x483600
 ; ---- hook 1: sprint meter delta (0x4CD6A4, ESI = player+0x12, EAX = delta)
@@ -12,7 +12,6 @@ PUSH ECX
 PUSH EDX
 PUSH EBX
 PUSH EDI
-MOV byte ptr [0xbc3441],0x8
 SHL ECX,0x5
 ADD ECX,EDX
 MOV EBX,ECX
@@ -74,7 +73,7 @@ POP EDX
 POP ECX
 JMP 0x4cd6ab
 
-; ---- hook 2: end of player_input_dispatch (0x474526, ESI = player): no R1 while out of breath; set-up once
+; ---- hook 2: end of player_input_dispatch (0x474526, ESI = player): no R1 while out of breath
 h2:
 PUSH ECX
 MOVZX EAX,byte ptr [ESI + 0x12]
@@ -86,12 +85,6 @@ JZ {h2done}
 AND dword ptr [ESI + 0xb0],0xfffff7ff
 AND dword ptr [ESI + 0xb4],0xfffff7ff
 h2done:
-CMP byte ptr [0xbc3440],0x0
-JNZ {h2ret}
-PUSH EDX
-CALL {setupfn}
-POP EDX
-h2ret:
 POP ECX
 JMP 0x5517000       ; installed patcher's cave there replays movzx eax,[esi+0x16]; jmp 0x4521a6
 
@@ -133,134 +126,59 @@ POP ECX
 POP EAX
 JMP 0x410400        ; installed patcher's cave, which ends in jmp [0x44603dc]
 
-; ---- set-up: Kitserver's KDrawText and a Present hook (as the close dribbling message)
-setupfn:
-MOV byte ptr [0xbc3440],0x1
-PUSH EBX
-PUSH {kload}
-CALL dword ptr [0xb7d08c]
-TEST EAX,EAX
-JZ {sdone}
-MOV EBX,EAX
-PUSH {kdraw}
-PUSH EBX
-CALL dword ptr [0xb7d0a4]
-TEST EAX,EAX
-JZ {sdone}
-MOV dword ptr [0xbc3444],EAX
-PUSH {khook}
-PUSH EBX
-CALL dword ptr [0xb7d0a4]
-TEST EAX,EAX
-JZ {sdone}
-PUSH {present}
-PUSH 0x3
-CALL EAX
-ADD ESP,0x8
-sdone:
-POP EBX
-RET
-
-; ---- Present hook (stdcall, 5 arguments): a bar per pad-controlled player (or the ball carrier when debug is on)
-present:
+; ---- hook 5: HUD update, call of 0x45D030 at 0x782C35: the game's own power bar shows the breath of each
+; side's pad-controlled player (fill = gauge / max); empty every other 16 frames while out of breath.
+; The game's power bar, when it charges a pass or a shot, is written after this and wins for its side.
+h5:
 PUSHAD
-CMP byte ptr [0xbc3441],0x0
-JZ {pdone}
-DEC byte ptr [0xbc3441]
+MOV byte ptr [0xbc3443],0x0
 MOV ESI,0x3bdcbc0
 MOV EBP,0x1
-XOR EDI,EDI
-ploop:
+hloop:
 MOVZX EAX,byte ptr [ESI + 0x47]
 CMP EAX,0x8
-JC {show}
-CMP byte ptr [0xbc3442],0x0
-JZ {pnext}
-MOVZX EAX,byte ptr [0x3be09cc]
-CMP EAX,EBP
-JNZ {pnext}
-show:
-CMP EDI,0x4
-JNC {pnext}
-MOVZX EAX,byte ptr [ESI + 0x12]
+JNC {hnext}
+MOVZX EDX,byte ptr [ESI + 0x12]
+MOVZX EBX,byte ptr [0x3be148c]
+XOR EBX,EDX
+CMP EBX,0x2
+JNC {hnext}
+MOV ECX,EBX
+MOV AL,0x1
+SHL AL,CL
+TEST byte ptr [0xbc3443],AL
+JNZ {hnext}
+OR byte ptr [0xbc3443],AL
 MOVZX ECX,byte ptr [ESI + 0x11]
-SHL EAX,0x5
-ADD EAX,ECX
-MOV BL,byte ptr [EAX + 0xbc3400]
-IMUL ECX,EAX,0x348
-MOV dword ptr [0xbc345c],ECX
+SHL EDX,0x5
+ADD EDX,ECX
+IMUL ECX,EDX,0x348
 MOV EAX,dword ptr [ECX + 0x3bcf620]
-CDQ
-MOV ECX,0x1770
-IDIV ECX
-MOV EDX,EDI
-SHL EDX,0x4
-ADD EDX,0xbc3460
-XOR ECX,ECX
-fill:
-CMP ECX,EAX
-JGE {dot}
-MOV byte ptr [EDX + ECX*0x1],0x7c
-JMP {nextc}
-dot:
-MOV byte ptr [EDX + ECX*0x1],0x2e
-nextc:
-INC ECX
-CMP ECX,0xa
-JL {fill}
-MOV byte ptr [EDX + 0xa],0x0
-MOV ECX,0xff40ff40
-CMP EAX,0x5
-JGE {col}
-MOV ECX,0xffffff40
-CMP EAX,0x2
-JGE {col}
-MOV ECX,0xffff9040
-col:
-TEST BL,BL
-JZ {col2}
-MOV ECX,0xffff4040
-col2:
-MOV EAX,EDI
-IMUL EAX,EAX,0x14
-NEG EAX
-ADD EAX,0x1b8
 MOV dword ptr [0xbc3458],EAX
 FILD dword ptr [0xbc3458]
+MOVZX EAX,byte ptr [0x3be12a4]
+IMUL EAX,EAX,0x3e8
+MOV dword ptr [0xbc3458],EAX
+FIDIV dword ptr [0xbc3458]
 FSTP float ptr [0xbc3458]
-PUSH 0x1
-PUSH EDX
-PUSH 0x10
-PUSH ECX
+CMP byte ptr [EDX + 0xbc3400],0x0
+JZ {hset}
+TEST byte ptr [0xbc3441],0x10
+JZ {hset}
+MOV dword ptr [0xbc3458],0x0
+hset:
 PUSH dword ptr [0xbc3458]
-PUSH 0x41200000
-CALL dword ptr [0xbc3444]
-ADD ESP,0x18
-PUSH 0x1
-MOV EAX,dword ptr [0xbc345c]
-ADD EAX,0x3bcf688
-PUSH EAX
-PUSH 0x10
-PUSH -0x1
-PUSH dword ptr [0xbc3458]
-PUSH 0x42c80000
-CALL dword ptr [0xbc3444]
-ADD ESP,0x18
-INC EDI
-pnext:
+PUSH EBX
+CALL 0x780f60
+ADD ESP,0x8
+hnext:
 ADD ESI,0x240
 INC EBP
 CMP EBP,0x16
-JLE {ploop}
-pdone:
+JLE {hloop}
+INC byte ptr [0xbc3441]
 POPAD
-RET 0x14
-kload:
-db 0x6b 0x6c 0x6f 0x61 0x64 0x2e 0x64 0x6c 0x6c 0x00
-kdraw:
-db 0x4b 0x44 0x72 0x61 0x77 0x54 0x65 0x78 0x74 0x00
-khook:
-db 0x48 0x6f 0x6f 0x6b 0x46 0x75 0x6e 0x63 0x74 0x69 0x6f 0x6e 0x00
+JMP 0x45d030
 
 ; ---- the hooks
 org 0x4cd6a4
@@ -278,6 +196,8 @@ JMP {h3}
 org 0x48fef0
 JMP {h4}
 NOP
+org 0x782c35
+CALL {h5}
 ; ---- data defaults: K drain 200 %, resume 12000 (20 %), speed cap 7000, recovery floor 40
 org 0xbc3448
 dd 0xc8
