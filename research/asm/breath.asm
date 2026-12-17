@@ -158,6 +158,8 @@ POP ECX
 POP EAX
 JMP 0x410400        ; installed patcher's cave, which ends in jmp [0x44603dc]
 
+org 0x40d8a0
+; (hooks 5 and 6 sit in another free CC run of the installed exe, 0x40D896-0x40DB81)
 ; ---- hook 5: HUD update, call of 0x45D030 at 0x782C35: a breath bar of our own under each side's energy bar.
 ; The energy bar is sprite 0x2C (panel side 0) / 0x3B (side 1) of the HUD sprite table 0x3D3759C, 2 px high, energy x 132 px wide.
 ; Our sprite (0xBC3460 + side*4, its list 0xBC3468 + side*4, the energy bar it was made for 0xBC3470 + side*4; a new energy
@@ -167,6 +169,43 @@ JMP 0x410400        ; installed patcher's cave, which ends in jmp [0x44603dc]
 h5:
 PUSHAD
 SUB ESP,0x40
+; dead ball (restart state byte 0x3BE0AA4 not 0): the game does not run the sprint meter, so every player gains
+; [0xBC3494] x (stamina + 15)/100 per frame up to the max, and gets his breath back at the resume level
+CMP byte ptr [0x3be0aa4],0x0
+JZ {rdone}
+MOV ESI,0x3bdcbc0
+MOV EDI,0x16
+rloop:
+MOVZX EBX,byte ptr [ESI + 0x12]
+SHL EBX,0x5
+MOVZX EAX,byte ptr [ESI + 0x11]
+ADD EBX,EAX
+IMUL EBP,EBX,0x348
+ADD EBP,0x3bcf5a8
+MOV EAX,dword ptr [EBP + 0x4]
+SHR EAX,0x8
+AND EAX,0x7f
+ADD EAX,0xf
+IMUL EAX,dword ptr [0xbc3494]
+CDQ
+MOV ECX,0x64
+IDIV ECX
+ADD EAX,dword ptr [EBP + 0x78]
+MOVZX ECX,byte ptr [0x3be12a4]
+IMUL ECX,ECX,0x3e8
+CMP EAX,ECX
+JLE {rcap}
+MOV EAX,ECX
+rcap:
+MOV dword ptr [EBP + 0x78],EAX
+CMP EAX,dword ptr [0xbc344c]
+JL {rnext}
+MOV byte ptr [EBX + 0xbc3400],0x0
+rnext:
+ADD ESI,0x240
+DEC EDI
+JNZ {rloop}
+rdone:
 XOR EDI,EDI
 sloop:
 MOV EAX,0x2c
@@ -291,8 +330,7 @@ ADD ESP,0x40
 POPAD
 JMP 0x45d030
 
-org 0x40d8a0
-; ---- hook 6 (in another free CC run of the installed exe, 0x40D896-0x40DB81): entry of the HUD sprite free 0x7797B0 (id): freeing the energy bar (0x2C / 0x3B) frees our bar of that side too
+; ---- hook 6: entry of the HUD sprite free 0x7797B0 (id): freeing the energy bar (0x2C / 0x3B) frees our bar of that side too
 hfree:
 MOV EAX,dword ptr [ESP + 0x4]
 XOR ECX,ECX
@@ -342,10 +380,11 @@ dd 0x2ee0
 dd 0x1b58
 dd 0x32
 ; ---- bar: one white texel of the HUD texture (u 0x20, v 0x58, 1 x 1) stretched, tinted with colour 0xBC348C (bytes R G B as
-; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath; dy 3.0 added to the rect's y (y goes down; the sprite position +0xC does not move it)
+; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath, dead-ball gain 0xBC3494 (120); dy 3.0 added to the rect's y (y goes down; the sprite position +0xC does not move it)
 org 0xbc3478
 db 0x20 0x00 0x58 0x00 0x01 0x00 0x01 0x00
 dd 0x0
 dd 0x40400000
 dd 0xffc000
 dd 0x3030ff
+dd 0x78
