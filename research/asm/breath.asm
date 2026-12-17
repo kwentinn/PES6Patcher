@@ -73,7 +73,8 @@ POP EDX
 POP ECX
 JMP 0x4cd6ab
 
-; ---- hook 2: end of player_input_dispatch (0x474526, ESI = player): no R1 while out of breath
+; ---- hook 2: end of player_input_dispatch (0x474526, ESI = player): no R1 while out of breath, unless L1 (0x400) is held
+; (L1 + R1 combinations: super shot, quick free kick, ball push, second player)
 h2:
 PUSH ECX
 MOVZX EAX,byte ptr [ESI + 0x12]
@@ -82,6 +83,8 @@ SHL EAX,0x5
 ADD EAX,ECX
 CMP byte ptr [EAX + 0xbc3400],0x0
 JZ {h2done}
+TEST dword ptr [ESI + 0xb0],0x400
+JNZ {h2done}
 AND dword ptr [ESI + 0xb0],0xfffff7ff
 AND dword ptr [ESI + 0xb4],0xfffff7ff
 h2done:
@@ -309,10 +312,10 @@ dd 0x2ee0
 dd 0x1b58
 dd 0x28
 ; ---- bar: one white texel of the HUD texture (u 0x20, v 0x58, 1 x 1) stretched, tinted with colour 0xBC348C (bytes R G B as
-; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath; dy 3.0
+; the sprite's +0x9C; alpha kept from the energy bar), 0xBC3490 while out of breath; dy -3.0 (a positive dy goes up)
 org 0xbc3478
 db 0x20 0x00 0x58 0x00 0x01 0x00 0x01 0x00
 dd 0x0
-dd 0x40400000
+dd 0xc0400000
 dd 0xffc000
 dd 0x3030ff
