@@ -3046,5 +3046,355 @@
         "patched": "6A 0C"
       }
     ]
+  },
+  "carrier-slow": {
+    "about": "2026-12-17. Computer carriers run at their full run speed: in state 2, anim_motion 0x4D32E0 asks target_ramp 0x490130(player, want, steps) for want = run speed +0x54 (0x17A2-0x186A by stat) scaled by the animation's speed word (desc +0xA / 0x17A2), 0x1919-0x1B52 in 30 s of match; real carriers run 3.9 m/s against 5.0 and slow down under pressure. Hook at 0x490130 (MOVZX ECX,[0x3BE14B0]) -> cave 0x439D00: for state 2 (+0x16) and pad index +0x47 == 8 (computer), d2 = min dist^2 of the two nearest opponents (+0x158 table, slots +0x1B4/+0x1B5 as 0x495C80); if d2 < R2 = 0x190000 (5 m), want *= (K + (256-K) * d2*256/R2 / 256) / 256 with K = 0x9A (0.6 at contact, cave +0x60 dword 256-K, +0x69 dword K, R2 at +0x43 and +0x50). Replays the 7 bytes, jmp 0x490137. Assembled by research/logs/2026-12-17-carrier-speed/asm.py. Conflicts with target-* (same cave).",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 64 80 78 47 08 75 5E 0F B6 48 13 83 F1 01 6B C9 0B 0F B6 94 08 B4 01 00 00 0F B6 8C 08 B5 01 00 00 8B 94 90 58 01 00 00 8B 8C 88 58 01 00 00 39 CA 76 02 89 CA 81 FA 00 00 19 00 73 28 89 D0 C1 E0 08 31 D2 B9 00 00 19 00 F7 F1 69 C0 66 00 00 00 C1 E8 08 05 9A 00 00 00 0F AF 44 24 08 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 BD 63 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      }
+    ]
+  },
+  "carrier-slow2": {
+    "about": "2026-12-17. Uniform version of carrier-slow: real carriers (DFL J03WMX, nearest player within 1.5 m of a ground ball, 5 Hz) are FASTER near opponents (3.85 m/s with an opponent within 2 m, 3.48 at 2-3.5, 3.04 at 3.5-5, 2.15 beyond), like the game's state 2 carriers (4.92 / 4.93 / 4.86 / 3.47 m/s, 4 CPU matches), which are 0.62-0.78 times too fast everywhere. Hook at 0x490130 (target_ramp) -> cave 0x439D00: state 2 (+0x16) and computer (+0x47 == 8): want = want * F / 256, F = 0xB8 (0.72) at cave +0x14 (dword). Assembled by research/logs/2026-12-17-carrier-speed/asm2.py. Same cave as carrier-slow and target-*.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 15 80 78 47 08 75 0F 69 44 24 08 B8 00 00 00 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 0C 64 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      }
+    ]
+  },
+  "carrier-slow3": {
+    "about": "2026-12-17. carrier-slow2 (state 2 want x 0.72) plus the state 19 touch (course 554). In state 19 and at the starts of the big carrying function 0x4DCBCB, the carrier's speed +0x1C/+0x20 is computed from the distance to the ball's future point (FUN_0041acf0 of a float), and state 19 does not call target_ramp: lowering it would make the carrier late on the ball. So the ball is pushed less far: hook the call at 0x5ADEC1 (CALL 0x4781F0(player, direction, speed EDI, height)) -> cave 0x439D30: computer (+0x47 == 8): speed = speed * G / 256, G = 0xCD (0.8) at cave +0x0F; call 0x4781F0; jmp 0x5ADEC6. Assembled by research/logs/2026-12-17-carrier-speed/asm2.py and asm3.py.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 15 80 78 47 08 75 0F 69 44 24 08 B8 00 00 00 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 0C 64 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      },
+      {
+        "address": "0x439D30",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 04 24 80 78 47 08 75 11 8B 44 24 08 69 C0 CD 00 00 00 C1 F8 08 89 44 24 08 E8 A1 E4 03 00 E9 72 41 17 00"
+      },
+      {
+        "address": "0x5ADEC1",
+        "original": "E8 2A A3 EC FF",
+        "patched": "E9 6A BE E8 FF"
+      }
+    ]
+  },
+  "carrier-slow4": {
+    "about": "2026-12-18. carrier-slow3 plus the state 19 body speed. In state 19 neither target_ramp nor move_speed_towards 0x48FEF0 runs for the carrier (60 s of calls each); the body speed +0x1C is written every frame by anim_motion at 0x4D358A (MOV [ESI+0x1C],EDI, EDI = (animation byte + 1) * [+0x20] / 256), and +0x20 is set at the starts of 0x4DCBCB from the ball's future point. anim_motion moves +0x1C towards EDI (the speed the animation asks for) by a step (0x4D35F2-0x4D3612) and snaps to it at 0x4D358A: a first version scaled +0x1C after the snap (hook on the exit 0x4D358D) and only bit 16 times in 10 s, since the ramp pulls it back. Now EDI itself: hook the call at 0x4D3507 (CALL 0x512B00, no reference into 0x4D3507-0x4D350C; 0x4D34F5 is the patcher's off-ball pace hook) -> cave 0x439D60: state 19 and computer (+0x47 == 8): EDI = EDI * H / 256, H = 0xCD (0.8, cave +0x0E); call 0x512B00; jmp 0x4D350C. Same factor as the state 19 touch, so carrier and ball slow together. Assembled by research/logs/2026-12-17-carrier-speed/asm2.py, asm3.py, asm4.py.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 15 80 78 47 08 75 0F 69 44 24 08 B8 00 00 00 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 0C 64 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      },
+      {
+        "address": "0x439D30",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 04 24 80 78 47 08 75 11 8B 44 24 08 69 C0 CD 00 00 00 C1 F8 08 89 44 24 08 E8 A1 E4 03 00 E9 72 41 17 00"
+      },
+      {
+        "address": "0x5ADEC1",
+        "original": "E8 2A A3 EC FF",
+        "patched": "E9 6A BE E8 FF"
+      },
+      {
+        "address": "0x439D60",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "80 7E 16 13 75 0F 80 7E 47 08 75 09 69 FF CD 00 00 00 C1 FF 08 E8 86 8D 0D 00 E9 8D 97 09 00"
+      },
+      {
+        "address": "0x4D3507",
+        "original": "E8 F4 F5 03 00",
+        "patched": "E9 54 68 F6 FF"
+      }
+    ]
+  },
+  "carrier-slow5": {
+    "about": "2026-12-18. carrier-slow3 alone (state 19 touch x 0.8) put the carrier on the ball (user: 'players walk on the ball'; within 0.3 m in 21 % of the state 19 samples against 13 %): the body must slow with the ball. The state 19 body speed has no known single writer (anim_motion and move_speed_towards rarely run then; carrier-slow4 on EDI never hit), so this slows the movement itself: advance_position 0x496C90 (all players, +0x1C along +0x28). Hook at 0x496CA6 (MOV ECX,[ESI+0x1C] / CMP ECX,EDX) -> cave 0x439D60: ECX * H / 256 for state 19 and computer (+0x47 == 8), H = 0xCD (0.8, cave +0x11); CMP; jmp 0x496CAB (ECX feeds the float path's [esp+4] and the sin call). The int path's cos call reloaded +0x1C at 0x496D24: now MOV EDX,[ESP+4] (the speed pushed at 0x496D0F) / MOVZX EAX,word [ESI+0x28] / NOP. +0x1C itself is unchanged (the AI still believes it runs at full speed). Plus carrier-slow2 (state 2) and the state 19 touch x 0.8. Assembled by research/logs/2026-12-17-carrier-speed/asm2.py, asm3.py, asm5.py.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 15 80 78 47 08 75 0F 69 44 24 08 B8 00 00 00 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 0C 64 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      },
+      {
+        "address": "0x439D30",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 04 24 80 78 47 08 75 11 8B 44 24 08 69 C0 CD 00 00 00 C1 F8 08 89 44 24 08 E8 A1 E4 03 00 E9 72 41 17 00"
+      },
+      {
+        "address": "0x5ADEC1",
+        "original": "E8 2A A3 EC FF",
+        "patched": "E9 6A BE E8 FF"
+      },
+      {
+        "address": "0x439D60",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 4E 1C 80 7E 16 13 75 0F 80 7E 47 08 75 09 69 C9 CD 00 00 00 C1 F9 08 3B CA E9 2C CF 05 00"
+      },
+      {
+        "address": "0x496D24",
+        "original": "8B 56 1C 33 C0 66 8B 46 28",
+        "patched": "8B 54 24 04 0F B7 46 28 90"
+      },
+      {
+        "address": "0x496CA6",
+        "original": "8B 4E 1C 3B CA",
+        "patched": "E9 B5 30 FA FF"
+      }
+    ]
+  },
+  "carrier-slow6": {
+    "about": "2026-12-18. carrier-slow5 with the state 19 factors at 0.65 instead of 0.8 (user saw little difference in training): body H = 0xA6 at cave 0x439D60 +0x11 and touch = 0xA6 at cave 0x439D30 +0xF. State 2 (carrier-slow2, 0xB8) unchanged. Same hooks as carrier-slow5; revert carrier-slow5 before applying.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 15 80 78 47 08 75 0F 69 44 24 08 B8 00 00 00 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 0C 64 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      },
+      {
+        "address": "0x439D30",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 04 24 80 78 47 08 75 11 8B 44 24 08 69 C0 A6 00 00 00 C1 F8 08 89 44 24 08 E8 A1 E4 03 00 E9 72 41 17 00"
+      },
+      {
+        "address": "0x5ADEC1",
+        "original": "E8 2A A3 EC FF",
+        "patched": "E9 6A BE E8 FF"
+      },
+      {
+        "address": "0x439D60",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 4E 1C 80 7E 16 13 75 0F 80 7E 47 08 75 09 69 C9 A6 00 00 00 C1 F9 08 3B CA E9 2C CF 05 00"
+      },
+      {
+        "address": "0x496D24",
+        "original": "8B 56 1C 33 C0 66 8B 46 28",
+        "patched": "8B 54 24 04 0F B7 46 28 90"
+      },
+      {
+        "address": "0x496CA6",
+        "original": "8B 4E 1C 3B CA",
+        "patched": "E9 B5 30 FA FF"
+      }
+    ]
+  },
+  "carrier-slow7": {
+    "about": "2026-12-18. carrier-slow6 for every carrier, the human's included (user: the human carrier kept full speed, an advantage): the computer test (+0x47 == 8, CMP + JNE, 6 bytes) is NOPed in the three caves (0x439D00 state 2 want x 0xB8, 0x439D30 state 19 touch x 0xA6, 0x439D60 state 19 body x 0xA6). Same hooks; revert carrier-slow6 before applying.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 15 90 90 90 90 90 90 69 44 24 08 B8 00 00 00 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 0C 64 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      },
+      {
+        "address": "0x439D30",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 04 24 90 90 90 90 90 90 8B 44 24 08 69 C0 A6 00 00 00 C1 F8 08 89 44 24 08 E8 A1 E4 03 00 E9 72 41 17 00"
+      },
+      {
+        "address": "0x5ADEC1",
+        "original": "E8 2A A3 EC FF",
+        "patched": "E9 6A BE E8 FF"
+      },
+      {
+        "address": "0x439D60",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 4E 1C 80 7E 16 13 75 0F 90 90 90 90 90 90 69 C9 A6 00 00 00 C1 F9 08 3B CA E9 2C CF 05 00"
+      },
+      {
+        "address": "0x496D24",
+        "original": "8B 56 1C 33 C0 66 8B 46 28",
+        "patched": "8B 54 24 04 0F B7 46 28 90"
+      },
+      {
+        "address": "0x496CA6",
+        "original": "8B 4E 1C 3B CA",
+        "patched": "E9 B5 30 FA FF"
+      }
+    ]
+  },
+  "carrier-slow8": {
+    "about": "2026-12-18. carrier-slow7 (every carrier, the human's included) with the three factors at 0.85 (0xDA): state 2 want (cave 0x439D00 +0x14), state 19 touch (0x439D30 +0xF), state 19 body (0x439D60 +0x11). User: 0.65 for the human felt odd next to the untouched sprint. Revert carrier-slow7 before applying.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 15 90 90 90 90 90 90 69 44 24 08 DA 00 00 00 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 0C 64 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      },
+      {
+        "address": "0x439D30",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 04 24 90 90 90 90 90 90 8B 44 24 08 69 C0 DA 00 00 00 C1 F8 08 89 44 24 08 E8 A1 E4 03 00 E9 72 41 17 00"
+      },
+      {
+        "address": "0x5ADEC1",
+        "original": "E8 2A A3 EC FF",
+        "patched": "E9 6A BE E8 FF"
+      },
+      {
+        "address": "0x439D60",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 4E 1C 80 7E 16 13 75 0F 90 90 90 90 90 90 69 C9 DA 00 00 00 C1 F9 08 3B CA E9 2C CF 05 00"
+      },
+      {
+        "address": "0x496D24",
+        "original": "8B 56 1C 33 C0 66 8B 46 28",
+        "patched": "8B 54 24 04 0F B7 46 28 90"
+      },
+      {
+        "address": "0x496CA6",
+        "original": "8B 4E 1C 3B CA",
+        "patched": "E9 B5 30 FA FF"
+      }
+    ]
+  },
+  "carrier-slow9": {
+    "about": "2026-12-18. carrier-slow8 plus the sprint with the ball: the advance_position cave 0x439D60 now slows state 19 OR state 25 (the sprint touch state, anims 49/20/17, +0x1C ramping to ~7430; recorded with the user sprinting in training): CMP byte [ESI+0x16],0x13 / JE scale / CMP byte [ESI+0x16],0x19 / JNE skip / IMUL ECX,ECX,0xDA / SAR ECX,8 / CMP ECX,EDX / JMP 0x496CAB. The state 25 touch is not covered yet. Revert carrier-slow8 before applying.",
+    "bytes": [
+      {
+        "address": "0x439D00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 04 80 78 16 02 75 15 90 90 90 90 90 90 69 44 24 08 DA 00 00 00 C1 F8 08 89 44 24 08 0F B6 0D B0 14 BE 03 E9 0C 64 05 00"
+      },
+      {
+        "address": "0x490130",
+        "original": "0F B6 0D B0 14 BE 03",
+        "patched": "E9 CB 9B FA FF 90 90"
+      },
+      {
+        "address": "0x439D30",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 04 24 90 90 90 90 90 90 8B 44 24 08 69 C0 DA 00 00 00 C1 F8 08 89 44 24 08 E8 A1 E4 03 00 E9 72 41 17 00"
+      },
+      {
+        "address": "0x5ADEC1",
+        "original": "E8 2A A3 EC FF",
+        "patched": "E9 6A BE E8 FF"
+      },
+      {
+        "address": "0x439D60",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 4E 1C 80 7E 16 13 74 06 80 7E 16 19 75 09 69 C9 DA 00 00 00 C1 F9 08 3B CA E9 2C CF 05 00"
+      },
+      {
+        "address": "0x496D24",
+        "original": "8B 56 1C 33 C0 66 8B 46 28",
+        "patched": "8B 54 24 04 0F B7 46 28 90"
+      },
+      {
+        "address": "0x496CA6",
+        "original": "8B 4E 1C 3B CA",
+        "patched": "E9 B5 30 FA FF"
+      }
+    ]
+  },
+  "carrier-slow10": {
+    "about": "2026-12-18. Every carrier (computer and human), the dribble run AND the sprint with the ball slowed x 0.85 (0xDA), all in advance_position: the hook 0x496CA6 -> cave 0x439D60 scales ECX for states 2, 19 and 25 (25 = the sprint touch state; the state 2 sprint strides never went through target_ramp's cave: their +0x1C equals state 25's unslowed). The target_ramp cave of carrier-slow2 is dropped (no double slowing of state 2). Touches x 0.85: state 19 relay 0x5ADEC1 (cave 0x439D30, as before) and the calls of the touch relay 0x4781F0 at 0x5B78D8 (state 25), 0x5AF0CA, 0x5AFB3B, 0x5AFE68 (state 2 sprint) and 0x5AF6CE (state 2 run) now call cave 0x439DA0: arg 3 (speed) x F / 256, then jmp 0x4781F0. Sites from pes6r calls with the user sprinting in training (research/logs/2026-12-18-sprint). Revert carrier-slow9 before applying.",
+    "bytes": [
+      {
+        "address": "0x439D60",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 4E 1C 80 7E 16 02 74 0C 80 7E 16 13 74 06 80 7E 16 19 75 09 69 C9 DA 00 00 00 C1 F9 08 3B CA E9 26 CF 05 00"
+      },
+      {
+        "address": "0x439DA0",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 44 24 0C 69 C0 DA 00 00 00 C1 F8 08 89 44 24 0C E9 3A E4 03 00"
+      },
+      {
+        "address": "0x439D30",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "8B 04 24 90 90 90 90 90 90 8B 44 24 08 69 C0 DA 00 00 00 C1 F8 08 89 44 24 08 E8 A1 E4 03 00 E9 72 41 17 00"
+      },
+      {
+        "address": "0x5ADEC1",
+        "original": "E8 2A A3 EC FF",
+        "patched": "E9 6A BE E8 FF"
+      },
+      {
+        "address": "0x496D24",
+        "original": "8B 56 1C 33 C0 66 8B 46 28",
+        "patched": "8B 54 24 04 0F B7 46 28 90"
+      },
+      {
+        "address": "0x496CA6",
+        "original": "8B 4E 1C 3B CA",
+        "patched": "E9 B5 30 FA FF"
+      },
+      {
+        "address": "0x5B78D8",
+        "original": "E8 13 09 EC FF",
+        "patched": "E8 C3 24 E8 FF"
+      },
+      {
+        "address": "0x5AF0CA",
+        "original": "E8 21 91 EC FF",
+        "patched": "E8 D1 AC E8 FF"
+      },
+      {
+        "address": "0x5AFB3B",
+        "original": "E8 B0 86 EC FF",
+        "patched": "E8 60 A2 E8 FF"
+      },
+      {
+        "address": "0x5AFE68",
+        "original": "E8 83 83 EC FF",
+        "patched": "E8 33 9F E8 FF"
+      },
+      {
+        "address": "0x5AF6CE",
+        "original": "E8 1D 8B EC FF",
+        "patched": "E8 CD A6 E8 FF"
+      }
+    ]
   }
 }
