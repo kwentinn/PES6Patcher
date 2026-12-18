@@ -69,7 +69,10 @@ public static class GameplayPresets
 			BallHit = true,
 			// a real press when the Pressing strategy is on: Pro and Hardcore only, Normal stays nearer the game's own
 			PressingStrategy = preset != GameplayPreset.Normal,
-			// cramps (with the breath): Pro and Hardcore only, at the defaults
+			// the breath and its cramps: Pro and Hardcore only, at the defaults
+			Breath = preset != GameplayPreset.Normal,
+			BreathDrain = PatchOptions.DefaultBreathDrain,
+			BreathResume = PatchOptions.DefaultBreathResume,
 			Cramps = preset != GameplayPreset.Normal,
 			CrampChance = PatchOptions.DefaultCrampChance,
 			CrampEnergy = PatchOptions.DefaultCrampEnergy,
