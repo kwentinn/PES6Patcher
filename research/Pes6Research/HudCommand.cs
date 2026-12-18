@@ -815,7 +815,7 @@ sealed class HudForm : Form
         var data = game.ReadOrZero(0xBC3300, 0x80);
         int I(int at) => BitConverter.ToInt32(data, at);
         var cramped = string.Join(" ", Enumerable.Range(0, 64).Where(i => data[0x40 + i] != 0).Select(i => $"{(i < 32 ? "dom" : "ext")}{i % 32}"));
-        crampLine = $"CRAMPES {I(8)}  remplaces {I(0x20)}  sans remplacant {I(0x24)}  crampes: {(cramped == "" ? "-" : cramped)}";
+        crampLine = $"CRAMPES {I(8)}  alertes {I(0x3C)}  remplaces {I(0x20)}  sans remplacant {I(0x24)}  crampes: {(cramped == "" ? "-" : cramped)}";
         if (crampLine == crampLast) return;
         crampLast = crampLine;
         var last = I(0xC);
