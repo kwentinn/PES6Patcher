@@ -110,7 +110,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true, Cramps: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
         try
@@ -783,6 +783,72 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Breath = true, BreathDrain = PatchOptions.MaxBreathDrain + 1 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Breath = true, BreathResume = PatchOptions.MinBreathResume - 1 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Breath = true, BreathResume = PatchOptions.MaxBreathResume + 1 }));
+    }
+
+    [Fact]
+    public void Cramps_hook_the_sprint_gauge_and_the_start_of_an_animation()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        static byte[] Hex(string text) => Convert.FromHexString(text.Replace(" ", ""));
+
+        Assert.True(ExePatcher.Analyze(original).Cramps);
+        var sites = ExeLocator.LocateCramps(original)!;
+        Assert.Equal((0x4CD713, 0x4CD703, 0x4ED310, 0x3BDC7F0, 0x483EF0, 0x65D7D0, 0x3BCF5A8),
+            (sites.Emptied, sites.PerFrame, sites.StartFall, sites.Pending, sites.Random, sites.Breath.Pace.AnimStart, sites.Breath.Stats));
+        Assert.Equal(new PeImage(original).Named(".rdata")!.End - 0x280, sites.State);
+        Assert.True(sites.State + Cramps.StateSize <= sites.Breath.State);
+
+        // validated in game on 2026-12-18 (research/patches.json on research/cramp: cramp5): the trigger, the warning, the fall and the jog are the
+        // prototype's, without its forced substitution (the user did not want it) and with the reset read from the energy (the game refills it at the
+        // start of a match) instead of the match timer, which only protected code reaches
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
+            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
+            FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
+            FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
+            PassAccuracy: true, LoftedThrough: true, CrossGauge: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true,
+            PressingStrategy: true, KeeperExit: 5, HandballLenient: true, Breath: true);
+        var plain = new PeImage(ExePatcher.Build(original, every));
+        var image = new PeImage(ExePatcher.Build(original, every with { Cramps = true }));
+        // the other caves stay where they were
+        foreach (int site in new[] { sites.Breath.Meter, sites.Breath.Pace.Animation, sites.Breath.Pace.Mover, sites.Breath.HudCall })
+            Assert.Equal(plain.Read(site, 5), image.Read(site, 5));
+        var probe = Cramps.Code(0, sites, 0);
+        probe.Build();   // the labels are placed by Build
+        int offset = probe.AddressOfLabel("emptied");
+        int cave = image.Rel32Target(sites.Emptied) - offset;
+        // the animation hook goes on to the off-ball pace's jog
+        var expected = Cramps.Code(cave, sites, plain.Rel32Target(sites.Breath.Pace.AnimStart)).Build();
+        Assert.Equal(expected, image.Read(cave, expected.Length));
+        Assert.Equal(Hex("E9"), image.Read(sites.Emptied, 1));
+        Assert.Equal(Hex("90"), image.Read(sites.Emptied + 5, 1));
+        Assert.Equal(cave + probe.AddressOfLabel("frame"), image.Rel32Target(sites.PerFrame));
+        Assert.Equal(cave + probe.AddressOfLabel("animation"), image.Rel32Target(sites.Breath.Pace.AnimStart));
+        Assert.Equal(Hex("19 00 00 00 1E 00 00 00 A8 00 00 00"), image.Read(sites.State + Cramps.Energy, 12));   // 25 %, 30 %, 3 s = 168 frames
+
+        // without the off-ball pace: the overwritten instruction is replayed
+        var alone = new PeImage(ExePatcher.Build(original, new PatchOptions(398, FreeDirection: false, Display: false, Breath: true, Cramps: true,
+            CrampChance: 100, CrampEnergy: 100, CrampWarning: 0)));
+        cave = alone.Rel32Target(sites.Emptied) - offset;
+        expected = Cramps.Code(cave, sites, 0).Build();
+        Assert.Equal(expected, alone.Read(cave, expected.Length));
+        Assert.Equal(Hex("66 8B 44 24 08"), alone.Read(cave + expected.Length - 10, 5));
+        Assert.Equal(sites.Breath.Pace.AnimStart + 5, alone.Rel32Target(cave + expected.Length - 5));
+        Assert.Equal(Hex("64 00 00 00 64 00 00 00 00 00 00 00"), alone.Read(sites.State + Cramps.Energy, 12));
+
+        // without the breath: nothing
+        var noBreath = ExePatcher.Build(original, every with { Breath = false, Cramps = true });
+        Assert.Equal(ExePatcher.Build(original, every with { Breath = false }), noBreath);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Cramps = true, CrampChance = PatchOptions.MinCrampChance - 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Cramps = true, CrampChance = PatchOptions.MaxCrampChance + 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Cramps = true, CrampEnergy = PatchOptions.MinCrampEnergy - 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Cramps = true, CrampEnergy = PatchOptions.MaxCrampEnergy + 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Cramps = true, CrampWarning = PatchOptions.MinCrampWarning - 1 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, every with { Cramps = true, CrampWarning = PatchOptions.MaxCrampWarning + 1 }));
     }
 
     [Fact]

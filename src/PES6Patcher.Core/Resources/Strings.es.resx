@@ -1244,4 +1244,25 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Info.Breath" xml:space="preserve">
     <value>En el juego, los jugadores esprintan casi todo el tiempo y nunca se quedan sin aliento. Con esta opción, cada jugador tiene un aliento: su barra de sprint se vacía más rápido con menos energía o poca resistencia, y se recupera más rápido con mucha resistencia. Un jugador que la vacía se queda sin aliento: no puede esprintar hasta que la barra vuelve al nivel elegido (20 % por defecto); los gestos L1 + R1, entre ellos el super disparo, siguen funcionando. Durante una interrupción (córner, saque de banda, falta) la barra se recupera despacio (unos 28 s de vacía a llena): un equipo que se toma su tiempo recupera el aliento. Una barra bajo la barra de energía muestra la del jugador que controlas, azul claro, roja cuando está sin aliento. Jugadores humanos y de la máquina.</value>
   </data>
+  <data name="Hook.Cramps" xml:space="preserve">
+    <value>cramps (the sprint gauge clamp and read, the start of an animation)</value>
+  </data>
+  <data name="Gameplay.Cramps" xml:space="preserve">
+    <value>Calambres: un jugador cansado que vacía su barra de sprint puede tener un calambre</value>
+  </data>
+  <data name="Gameplay.CrampChance" xml:space="preserve">
+    <value>% de probabilidad de calambre</value>
+  </data>
+  <data name="Gameplay.CrampEnergy" xml:space="preserve">
+    <value>% de energía bajo el que puede llegar un calambre</value>
+  </data>
+  <data name="Gameplay.CrampWarning" xml:space="preserve">
+    <value>s frenado antes de la caída</value>
+  </data>
+  <data name="Log.Cramps" xml:space="preserve">
+    <value>Calambres: un jugador por debajo del {1} % de energía que vacía su barra de sprint corriendo tiene un calambre {0} veces de cada 100: trota, frenado, durante {2} s, luego cae y se queda un rato en el suelo; después juega frenado hasta el final del partido.</value>
+  </data>
+  <data name="Info.Cramps" xml:space="preserve">
+    <value>Necesita el aliento. Un jugador cansado (por debajo de la energía elegida, 25 % por defecto) que vacía su barra de sprint corriendo puede tener un calambre (30 % de las veces por defecto). Primero frena y trota unos segundos (3 por defecto), el tiempo de pasar el balón; luego cae y se queda en el suelo como un lesionado. Después juega hasta el final del partido, al trote: cámbielo usted si quiere. Los jugadores de la máquina también tienen calambres. El partido siguiente empieza sin calambres.</value>
+  </data>
 </root>

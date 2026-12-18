@@ -60,6 +60,10 @@ namespace PES6Patcher.Core;
 /// <param name="Breath">Breath: a player who empties his sprint gauge cannot sprint until it is back to BreathResume %; a bar under each energy bar shows it.</param>
 /// <param name="BreathDrain">Breath: how fast the sprint gauge drains, in % of the game's.</param>
 /// <param name="BreathResume">Breath: the gauge level, in %, at which an out-of-breath player can sprint again.</param>
+/// <param name="Cramps">Cramps, with the breath: a tired player who empties his sprint gauge while running may get a cramp: slowed, then he falls and plays on slowed.</param>
+/// <param name="CrampChance">Cramps: the chance, in %, that an emptied gauge gives a cramp.</param>
+/// <param name="CrampEnergy">Cramps: the energy, in %, under which a player may get a cramp.</param>
+/// <param name="CrampWarning">Cramps: the seconds a cramped player runs slowed before he falls.</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -184,7 +188,11 @@ public sealed record InstallSettings(
     int HandballLenientMs = PatchOptions.DefaultHandballLenientMs,
     bool Breath = false,
     int BreathDrain = PatchOptions.DefaultBreathDrain,
-    int BreathResume = PatchOptions.DefaultBreathResume
+    int BreathResume = PatchOptions.DefaultBreathResume,
+    bool Cramps = false,
+    int CrampChance = PatchOptions.DefaultCrampChance,
+    int CrampEnergy = PatchOptions.DefaultCrampEnergy,
+    int CrampWarning = PatchOptions.DefaultCrampWarning
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -255,6 +263,7 @@ public static class Installer
         bool pressingStrategy = settings.Gameplay && settings.PressingStrategy;
         int keeperExit = settings.Gameplay && settings.KeeperExit ? settings.KeeperExitFrames : 0;
         bool breath = settings.Gameplay && settings.Breath;
+        bool cramps = breath && settings.Cramps;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -404,7 +413,11 @@ public static class Installer
                         settings.HandballLenientMs,
                         breath,
                         settings.BreathDrain,
-                        settings.BreathResume
+                        settings.BreathResume,
+                        cramps,
+                        settings.CrampChance,
+                        settings.CrampEnergy,
+                        settings.CrampWarning
                     )
                 )
                 : original;
@@ -522,6 +535,8 @@ public static class Installer
             log(Loc.T("Log.HandballLenient", settings.HandballLenientMs));
         if (breath)
             log(Loc.T("Log.Breath", settings.BreathDrain, settings.BreathResume));
+        if (cramps)
+            log(Loc.T("Log.Cramps", settings.CrampChance, settings.CrampEnergy, settings.CrampWarning));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)
