@@ -5,7 +5,7 @@
 # Cramped table 0xBC3340 (team*32+slot): 0 none, 1 down (cramped for good), n >= 2 warning with n - 2 frames left.
 exec(open('cramp4.py').read())
 FALLSUB=0x439BA0
-WARNFRAMES=90; WARNCHANCE=100; AUTOSUB=0
+WARNFRAMES=170; WARNCHANCE=100; AUTOSUB=0
 # ---- trigger (hook 0x4CD713): as cramp3 up to the chance test
 a=A(CAVE)
 a.raw(0xC7,0x02,0,0,0,0, 0x60, 0x89,0xF9, 0x29,0xC1, 0x85,0xC9).jcc(LE,'done')
