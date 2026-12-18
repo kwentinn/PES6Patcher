@@ -28,3 +28,6 @@ print('anim  n(cramped)  median cramped  median others  ratio')
 for a,n,m,o in rows[:25]: print(f'{a:>5} {n:>8} {m:>12.0f} {o if o is None else round(o):>12} {"" if not o else round(m/o,2):>8}')
 tot=sum(r[1] for r in rows); sl=sum(r[1] for r in rows if r[3] and r[2]/r[3]<0.7)
 print(f'samples of cramped players in an animation where others move 1.4 x faster or more: {sl} of {tot}')
+w=[(n,m/o) for a,n,m,o in rows if o]
+print('weighted mean ratio (cramped / others, same animation): %.3f over %d samples' % (sum(n*r for n,r in w)/sum(n for n,_ in w), sum(n for n,_ in w)))
+print('share of samples in animations with a ratio under 0.8: %.1f %%' % (100*sum(n for n,r in w if r<0.8)/sum(n for n,_ in w)))
