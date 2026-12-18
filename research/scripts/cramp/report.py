@@ -12,10 +12,10 @@ for i in range(min(n,128)):
 print(f'match {k}: emptied {w.get(0xBC3314)}, tired+running {w.get(0xBC3318)}, cramps {w.get(0xBC3308)}, subs forced {w.get(0xBC3320)}, no sub left {w.get(0xBC3324)}')
 rows=list(csv.DictReader(open(f'{D}/pos-{k}.csv')))
 last={}
-for r in rows:   # real displacement speed, units per real second, from consecutive samples of the same player id
+for r in rows:   # real displacement speed, units per real second, from consecutive samples of the same player id, in play only (players are moved at dead balls)
     key=r['id']; ms=int(r['ms']); x=int(r['px']); z=int(r['pz'])
     p=last.get(key); r['real']=None
-    if p and 0<ms-p[0]<=300: r['real']=((x-p[1])**2+(z-p[2])**2)**0.5*1000/(ms-p[0])
+    if p and 0<ms-p[0]<=300 and r['restart']=='0': r['real']=((x-p[1])**2+(z-p[2])**2)**0.5*1000/(ms-p[0])
     last[key]=(ms,x,z)
 end=int(rows[-1]['match_timer']) if rows else 0
 for t,idx,e in cr:
