@@ -1263,6 +1263,6 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Cãibras: um jogador abaixo de {1} % de energia que esvazia a barra de sprint correndo tem uma cãibra {0} vezes em 100: trota, mais lento, durante {2} s, depois cai e fica um tempo no chão; depois joga mais lento até o fim da partida.</value>
   </data>
   <data name="Info.Cramps" xml:space="preserve">
-    <value>Precisa do fôlego. Um jogador cansado (abaixo da energia escolhida, 25 % por padrão) que esvazia a barra de sprint correndo pode ter uma cãibra (30 % das vezes por padrão). Primeiro ele desacelera e trota alguns segundos (3 por padrão), o tempo de passar a bola; depois cai e fica no chão como um lesionado. Depois joga até o fim da partida, trotando: substitua-o você mesmo se quiser. Os jogadores da máquina também têm cãibras. A partida seguinte começa sem cãibras.</value>
+    <value>Precisa do fôlego. Um jogador cansado (abaixo da energia escolhida, 25 % por padrão) que esvazia a barra de sprint correndo pode ter uma cãibra (8 % das vezes por padrão). Primeiro ele desacelera e trota alguns segundos (3 por padrão), o tempo de passar a bola; depois cai e fica no chão como um lesionado. Depois joga até o fim da partida, trotando: substitua-o você mesmo se quiser. Os jogadores da máquina também têm cãibras. A partida seguinte começa sem cãibras.</value>
   </data>
 </root>

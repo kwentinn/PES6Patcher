@@ -1263,6 +1263,6 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>Crampes : un joueur sous {1} % d'énergie qui vide sa jauge de sprint en courant a une crampe {0} fois sur 100 : il trottine, ralenti, pendant {2} s, puis tombe et reste un moment au sol ; il joue ensuite ralenti jusqu'à la fin du match.</value>
   </data>
   <data name="Info.Cramps" xml:space="preserve">
-    <value>Demande le souffle. Un joueur fatigué (sous l'énergie choisie, 25 % par défaut) qui vide sa jauge de sprint en courant peut avoir une crampe (30 % des fois par défaut). D'abord il ralentit et trottine quelques secondes (3 par défaut), le temps de passer le ballon ; puis il tombe et reste au sol comme un blessé. Il joue ensuite jusqu'à la fin du match, au trot : sortez-le vous-même si vous voulez. Les joueurs de l'ordinateur ont aussi des crampes. Le match suivant commence sans crampe.</value>
+    <value>Demande le souffle. Un joueur fatigué (sous l'énergie choisie, 25 % par défaut) qui vide sa jauge de sprint en courant peut avoir une crampe (8 % des fois par défaut). D'abord il ralentit et trottine quelques secondes (3 par défaut), le temps de passer le ballon ; puis il tombe et reste au sol comme un blessé. Il joue ensuite jusqu'à la fin du match, au trot : sortez-le vous-même si vous voulez. Les joueurs de l'ordinateur ont aussi des crampes. Le match suivant commence sans crampe.</value>
   </data>
 </root>

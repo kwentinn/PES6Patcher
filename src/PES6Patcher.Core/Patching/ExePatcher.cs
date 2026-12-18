@@ -159,8 +159,10 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	public const int DefaultBreathDrain = 200, MinBreathDrain = 100, MaxBreathDrain = 400, DefaultBreathResume = 20, MinBreathResume = 5, MaxBreathResume = 80;
 
 	/// <summary>Cramps: chance and energy threshold in %, warning in seconds. The pad tests of 2026-12-18 used 100 % and 100 % (about 1.3 cramps a match,
-	/// which the user found too many) and a 3 s warning, which the user asked for.</summary>
-	public const int DefaultCrampChance = 30, MinCrampChance = 1, MaxCrampChance = 100, DefaultCrampEnergy = 25, MinCrampEnergy = 5, MaxCrampEnergy = 100,
+	/// which the user found too many) and a 3 s warning, which the user asked for. Measured with the patcher's exe over full friendlies
+	/// (France - England, 2026-12-18): 25 % and 30 %, 5 cramps in 2 matches; 25 % and 8 %, 4 cramps in 9 matches, all late in the second half,
+	/// close to the one cramp every 2 or 3 matches the user aimed for.</summary>
+	public const int DefaultCrampChance = 8, MinCrampChance = 1, MaxCrampChance = 100, DefaultCrampEnergy = 25, MinCrampEnergy = 5, MaxCrampEnergy = 100,
 		DefaultCrampWarning = 3, MinCrampWarning = 0, MaxCrampWarning = 4;
 
 	/// <summary>Loose ball reach, in % of the game's (100 = unchanged): default (tested in game) and limits.</summary>
