@@ -435,6 +435,18 @@ internal sealed record BreathSites(int Meter, int Stats, int MaxByte, ShotGaugeS
 	int Table, int Panels, int BarWidth, int RectOf, int CreateIn, int Free, int FreeEntry, int SetTexture, int SetColour, int SetStrip, int GetPosition,
 	int SetPosition, int SetRect, int State);
 
+/// <summary>Cramps (#134): the two hooks in the sprint gauge update, what the caves call and write, and their state.</summary>
+/// <param name="Emptied">In the sprint gauge update, the clamp of an emptied gauge (0x4CD713 in the reference build): mov dword [edx],0, 6 bytes;
+/// EDX = the gauge, EDI = the new value, EAX = the delta, ESI = player + 0x12.</param>
+/// <param name="PerFrame">16 bytes before it, the read of the gauge (0x4CD703): mov edi,[edx+gauges], 6 bytes, run every frame for every player
+/// while the ball is in play; EDX = (team * 32 + slot) x 0x348, ESI = player + 0x12.</param>
+/// <param name="Breath">The breath's sites: the stats, the out-of-breath flags (its state), the players, the restart state and anim_start.</param>
+/// <param name="StartFall">start_fall(player, kind, side) (0x4ED310, see <see cref="BallHitSites"/>).</param>
+/// <param name="Pending">The injury-pending byte (0x3BDC7F0), then its player id, team and slot: a fall with it set leaves the player on the ground.</param>
+/// <param name="Random">random_below(n) (0x483EF0), cdecl, the draw ball_touch_player calls before its "hit by the ball" reaction.</param>
+/// <param name="State"><see cref="Cramps.StateSize"/> bytes of .rdata zero padding (End - 0x280), below the breath's (End - 0x200).</param>
+internal sealed record CrampsSites(int Emptied, int PerFrame, BreathSites Breath, int StartFall, int Pending, int Random, int State);
+
 /// <summary>Acceleration stat (<see cref="Stat"/>) and the shift count of each "sar edx,2" dividing its part of an acceleration time by 10.</summary>
 internal sealed record AccelerationSites(int Stat, int[] Shifts);
 
@@ -1523,6 +1535,28 @@ internal sealed class ExeLocator
 			table, image.ReadInt32(draw[0] + 0x52), image.ReadInt32(energy[0] + 2), image.Rel32Target(draw[0] + 0x60), image.Rel32Target(create[0] + 0x14),
 			image.Rel32Target(frees.Min() + 25), frees.Min(), image.Rel32Target(create[0] + 0x86), image.Rel32Target(colour[0] + 0x26), image.Rel32Target(draw[0] + 0x42),
 			image.Rel32Target(position[0] + 0x1A), image.Rel32Target(create[0] + 0x50), setRect, state);
+	}
+
+	/// <summary>In the sprint gauge update (0x4CD6F1 in the reference build): movzx edx,byte [esi] ; movzx edi,byte [esi-1] ; shl edx,5 ; add edx,edi ;
+	/// imul edx,edx,0x348 ; mov edi,[edx+gauges] ; test edi,edi ; lea edx,[edx+gauges] ; jge +6 ; mov dword [edx],0 ; test eax,eax.</summary>
+	private const string CrampsGauge = "0F B6 16 0F B6 7E FF C1 E2 05 03 D7 69 D2 48 03 00 00 8B BA ?? ?? ?? ?? 85 FF 8D 92 ?? ?? ?? ?? 7D 06 C7 02 00 00 00 00 85 C0";
+
+	/// <summary>The sites of the cramps. Null without the breath's or the ball hit's sites, when the gauge block is not found exactly once, when its
+	/// two gauge addresses are not the breath's, or when the state is not zero.</summary>
+	public static CrampsSites? LocateCramps(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var breath = LocateBreath(exe);
+		var ballHit = LocateBallHit(exe);
+		var rdata = image.Named(".rdata");
+		if (breath == null || ballHit == null || rdata == null) return null;
+		var gauge = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CrampsGauge).FindAll(image, s)).ToList();
+		if (gauge.Count != 1) return null;
+		int gauges = breath.Stats + 0x78;
+		if (image.ReadInt32(gauge[0] + 0x14) != gauges || image.ReadInt32(gauge[0] + 0x1C) != gauges) return null;
+		int state = rdata.End - 0x280;   // below the breath (End - 0x200)
+		if (!image.Matches(state, new byte[Cramps.StateSize])) return null;
+		return new CrampsSites(gauge[0] + 0x22, gauge[0] + 0x12, breath, ballHit.StartFall, ballHit.Pending, image.Rel32Target(ballHit.Hook - 0x22 + 5), state);
 	}
 
 	/// <summary>cdq ; sub eax,edx ; sar eax,1 ; mov edx,-0xA00 ; sub edx,eax.</summary>

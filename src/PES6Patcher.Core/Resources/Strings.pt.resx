@@ -1244,4 +1244,25 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Info.Breath" xml:space="preserve">
     <value>No jogo, os jogadores correm em sprint quase o tempo todo e nunca perdem o fôlego. Com esta opção, cada jogador tem fôlego: a barra de sprint esvazia mais rápido com menos energia ou pouca resistência, e recupera mais rápido com muita resistência. Um jogador que a esvazia fica sem fôlego: não pode correr até a barra voltar ao nível escolhido (20 % por omissão); os gestos L1 + R1, entre eles o super remate, continuam a funcionar. Durante uma paragem (canto, lançamento, livre) a barra recupera devagar (cerca de 28 s de vazia a cheia): uma equipa que gere o tempo recupera o fôlego. Uma barra sob a barra de energia mostra a do jogador que controla, azul claro, vermelha quando está sem fôlego. Jogadores humanos e do computador.</value>
   </data>
+  <data name="Hook.Cramps" xml:space="preserve">
+    <value>cramps (the sprint gauge clamp and read, the start of an animation)</value>
+  </data>
+  <data name="Gameplay.Cramps" xml:space="preserve">
+    <value>Cãibras: um jogador cansado que esvazia a barra de sprint pode ter uma cãibra</value>
+  </data>
+  <data name="Gameplay.CrampChance" xml:space="preserve">
+    <value>% de chance de cãibra</value>
+  </data>
+  <data name="Gameplay.CrampEnergy" xml:space="preserve">
+    <value>% de energia abaixo da qual pode vir uma cãibra</value>
+  </data>
+  <data name="Gameplay.CrampWarning" xml:space="preserve">
+    <value>s mais lento antes da queda</value>
+  </data>
+  <data name="Log.Cramps" xml:space="preserve">
+    <value>Cãibras: um jogador abaixo de {1} % de energia que esvazia a barra de sprint correndo tem uma cãibra {0} vezes em 100: trota, mais lento, durante {2} s, depois cai e fica um tempo no chão; depois joga mais lento até o fim da partida.</value>
+  </data>
+  <data name="Info.Cramps" xml:space="preserve">
+    <value>Precisa do fôlego. Um jogador cansado (abaixo da energia escolhida, 25 % por padrão) que esvazia a barra de sprint correndo pode ter uma cãibra (30 % das vezes por padrão). Primeiro ele desacelera e trota alguns segundos (3 por padrão), o tempo de passar a bola; depois cai e fica no chão como um lesionado. Depois joga até o fim da partida, trotando: substitua-o você mesmo se quiser. Os jogadores da máquina também têm cãibras. A partida seguinte começa sem cãibras.</value>
+  </data>
 </root>

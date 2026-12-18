@@ -1244,4 +1244,25 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Info.Breath" xml:space="preserve">
     <value>In the game, players sprint nearly all the time and never run out of breath. With this option, each player has a breath: his sprint gauge drains faster when he has less energy or a low stamina, and refills faster with a high stamina. A player who empties it is out of breath: he cannot sprint until the gauge is back to the chosen level (20 % by default); the L1 + R1 moves, the super shot among them, still work. During a dead ball (corner, throw-in, free kick) the gauge refills slowly (about 28 s from empty to full), so a team that takes its time gets its breath back. A bar under the energy bar shows the gauge of the player you control, light blue, red when he is out of breath. Human and computer players.</value>
   </data>
+  <data name="Hook.Cramps" xml:space="preserve">
+    <value>cramps (the sprint gauge clamp and read, the start of an animation)</value>
+  </data>
+  <data name="Gameplay.Cramps" xml:space="preserve">
+    <value>Cramps: a tired player who empties his sprint gauge may get a cramp</value>
+  </data>
+  <data name="Gameplay.CrampChance" xml:space="preserve">
+    <value>% chance of a cramp</value>
+  </data>
+  <data name="Gameplay.CrampEnergy" xml:space="preserve">
+    <value>% energy under which a cramp may come</value>
+  </data>
+  <data name="Gameplay.CrampWarning" xml:space="preserve">
+    <value>s slowed before the fall</value>
+  </data>
+  <data name="Log.Cramps" xml:space="preserve">
+    <value>Cramps: a player under {1} % of energy who empties his sprint gauge while running gets a cramp {0} times in 100: he jogs, slowed, for {2} s, then falls and stays on the ground for a while; he plays on slowed until the end of the match.</value>
+  </data>
+  <data name="Info.Cramps" xml:space="preserve">
+    <value>Needs the breath. A tired player (under the chosen energy, 25 % by default) who empties his sprint gauge while running may get a cramp (30 % of the time by default). First he slows down and jogs for a few seconds (3 by default), with time to pass the ball; then he falls and stays on the ground as an injured player. He plays on until the end of the match, at a jog: take him off yourself if you want. Computer players get cramps too. The next match starts without cramps.</value>
+  </data>
 </root>

@@ -84,6 +84,10 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="Breath">Breath (#131): a player who empties his sprint gauge cannot sprint until it is back to <paramref name="BreathResume"/> % (R1 cleared unless L1 is held, speed capped); the gauge drains <paramref name="BreathDrain"/> % as fast as the game's, more with less energy or stamina, refills slowly during a dead ball, and a bar under each energy bar shows the pad-controlled player's.</param>
 /// <param name="BreathDrain">Breath: how fast the sprint gauge drains, in % of the game's (<see cref="MinBreathDrain"/> to <see cref="MaxBreathDrain"/>), before the energy and stamina factors.</param>
 /// <param name="BreathResume">Breath: the gauge level, in % of its max, at which an out-of-breath player can sprint again (<see cref="MinBreathResume"/> to <see cref="MaxBreathResume"/>).</param>
+/// <param name="Cramps">Cramps (#134), with <paramref name="Breath"/>: a player under <paramref name="CrampEnergy"/> % of energy who empties his sprint gauge while running gets a cramp with a chance of <paramref name="CrampChance"/> %: slowed (the jog) for <paramref name="CrampWarning"/> s, then he falls, stays on the ground, and plays on slowed until the end of the match.</param>
+/// <param name="CrampChance">Cramps: the chance, in %, that an emptied gauge gives a cramp (<see cref="MinCrampChance"/> to <see cref="MaxCrampChance"/>).</param>
+/// <param name="CrampEnergy">Cramps: the energy, in % of its max, under which a player may get a cramp (<see cref="MinCrampEnergy"/> to <see cref="MaxCrampEnergy"/>).</param>
+/// <param name="CrampWarning">Cramps: the seconds a cramped player runs slowed before he falls (<see cref="MinCrampWarning"/> to <see cref="MaxCrampWarning"/>; 0 = he falls at once).</param>
 /// <param name="GroundPassCurve">Curved ground passes: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked (its curl and side are already written on every pass, but a rolling ball ignored them); a human's ground pass without R2 goes straight (the game bent the ones that lift off by a hair), L1 + triangle keeps the game's curve.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -95,7 +99,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -153,6 +157,11 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	/// <summary>Breath: drain in % of the game's and resume level in % of the gauge. Tuned in game on 2026-12-17: 200 % and 20 % gave out-of-breath
 	/// spells of about 5 s at x2 after a long sprint, which the user kept.</summary>
 	public const int DefaultBreathDrain = 200, MinBreathDrain = 100, MaxBreathDrain = 400, DefaultBreathResume = 20, MinBreathResume = 5, MaxBreathResume = 80;
+
+	/// <summary>Cramps: chance and energy threshold in %, warning in seconds. The pad tests of 2026-12-18 used 100 % and 100 % (about 1.3 cramps a match,
+	/// which the user found too many) and a 3 s warning, which the user asked for.</summary>
+	public const int DefaultCrampChance = 30, MinCrampChance = 1, MaxCrampChance = 100, DefaultCrampEnergy = 25, MinCrampEnergy = 5, MaxCrampEnergy = 100,
+		DefaultCrampWarning = 3, MinCrampWarning = 0, MaxCrampWarning = 4;
 
 	/// <summary>Loose ball reach, in % of the game's (100 = unchanged): default (tested in game) and limits.</summary>
 	public const int DefaultTackle = 180, MinTackle = 100, MaxTackle = 180;
@@ -349,6 +358,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The breath can be added (the sprint gauge update, the dispatch, the off-ball pace sites, the HUD update and the HUD sprite functions are found).</summary>
 	public bool Breath { get; init; }
 
+	/// <summary>The cramps can be added (the breath's and the ball hit's sites, and the sprint gauge's clamp, are found).</summary>
+	public bool Cramps { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -363,7 +375,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath;
+	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -432,6 +444,7 @@ public static class ExePatcher
 				KeeperExit = ExeLocator.LocateKeeperExit(exe) != null,
 				HandballLenient = ExeLocator.LocateHandball(exe) != null && ExeLocator.LocateHandballLenient(exe) != null,
 				Breath = ExeLocator.LocateBreath(exe) != null,
+				Cramps = ExeLocator.LocateCramps(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -1160,6 +1173,14 @@ public static class ExePatcher
 		{
 			var sites = ExeLocator.LocateBreath(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.Breath"), 0)]);
 			breath = (sites, Breath.Plan(sites, options.BreathDrain, options.BreathResume, plan, Cave));
+			image.MakeWritable(image.SectionOf(sites.State)!);
+		}
+
+		// cramps (allocated last): with the breath, whose flags they set; the animation hook goes on to the off-ball pace's
+		if (options.Cramps && options.Breath)
+		{
+			var sites = ExeLocator.LocateCramps(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.Cramps"), 0)]);
+			Cramps.Plan(sites, options.CrampChance, options.CrampEnergy, options.CrampWarning, plan, Cave);
 			image.MakeWritable(image.SectionOf(sites.State)!);
 		}
 
