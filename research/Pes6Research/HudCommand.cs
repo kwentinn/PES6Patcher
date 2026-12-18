@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility [-Trial a,b]] [-GuideDefend] [-GuideSubs] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility [-Trial a,b]] [-GuideDefend] [-GuideSubs] [-GuideCramp] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
@@ -56,10 +56,11 @@ static class HudCommand
         var trial = o.String("Trial")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var guideDefend = o.Flag("GuideDefend");
         var guideSubs = o.Flag("GuideSubs");
+        var guideCramp = o.Flag("GuideCramp");
         var guideStepOver = o.Flag("GuideStepOver");
         var guideStepOverRs = o.Flag("GuideStepOverRs");
         HudTracker.AnimLog = guideStepOver || guideStepOverRs;
-        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs || guideStepOver || guideStepOverRs;
+        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs || guideCramp || guideStepOver || guideStepOverRs;
         var log = Path.GetFullPath(o.String("Log") ?? Path.Combine(AppContext.BaseDirectory, "hud-events.log"));
         o.CheckAllUsed();
         using var game = GameProcess.Open(processName, write: guideAgility);
@@ -113,7 +114,7 @@ static class HudCommand
             }
             Application.EnableVisualStyles();
             Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass, guideLofted, guidePassTypes,
-                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record, trial) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
+                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record, trial) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guideCramp ? "cramp" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
             return 0;
         }
         finally { stop.Cancel(); debugger?.Join(); }   // the debugger must detach cleanly, or the game crashes on the leftover breakpoint
@@ -797,6 +798,32 @@ sealed class HudForm : Form
         tracker.Mark($"SUBS {subsLine} | etape: {guideText}", clock.ElapsedMilliseconds);
     }
 
+    // -GuideCramp (issue #134): a match played with the pad, research patch cramp4 (data at 0xBC3300); SampleCramp logs every change of
+    // the counters (cramps +8, forced substitutions +0x20, cramps with no substitute left +0x24) and of the cramped table 0xBC3340 (team*32+slot).
+    static readonly (string Label, int Seconds)[] CrampSteps =
+    [
+        ("Lance un match (amical, ligue ou coupe) et joue normalement", 240),
+        ("1re mi-temps : SPRINTE souvent, meme avec des joueurs fatigues", 600),
+        ("2e mi-temps : regarde le joueur crampe (chute, trot, remplacement)", 600),
+        ("FINI, merci", 5),
+    ];
+    readonly bool crampProbe;
+    string crampLine = "", crampLast = "";
+
+    void SampleCramp()
+    {
+        var data = game.ReadOrZero(0xBC3300, 0x80);
+        int I(int at) => BitConverter.ToInt32(data, at);
+        var cramped = string.Join(" ", Enumerable.Range(0, 64).Where(i => data[0x40 + i] != 0).Select(i => $"{(i < 32 ? "dom" : "ext")}{i % 32}"));
+        crampLine = $"CRAMPES {I(8)}  remplaces {I(0x20)}  sans remplacant {I(0x24)}  crampes: {(cramped == "" ? "-" : cramped)}";
+        if (crampLine == crampLast) return;
+        crampLast = crampLine;
+        var last = I(0xC);
+        var timer = BitConverter.ToInt32(game.ReadOrZero(0x3A87258, 4), 0);
+        var half = game.ReadOrZero(0x3BE148C, 1)[0];
+        tracker.Mark($"CRAMP {crampLine} | dernier joueur id {(last == 0 ? 0 : (last - 0x3BDC980) / 0x240)} energie {I(0x10)} % | mi-temps {half + 1} chrono {timer} | etape: {guideText}", clock.ElapsedMilliseconds);
+    }
+
     // -GuidePass (issue #49): ground passes held for set times, to find what the game counts while the pass button is down.
     static readonly (string Label, int Seconds)[] PassSteps =
     [
@@ -1158,9 +1185,9 @@ sealed class HudForm : Form
 
     public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false, bool loftedSteps = false, bool passTypeSteps = false, AgilityTrial? agility = null, bool shotTypeSteps = false, string? setPiece = null)
     {
-        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; passTypeProbe = passTypeSteps;
+        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; crampProbe = setPiece == "cramp"; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "stepover" ? StepOverSteps : setPiece == "stepoverrs" ? StepOverRsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "cramp" ? CrampSteps : setPiece == "stepover" ? StepOverSteps : setPiece == "stepoverrs" ? StepOverRsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
@@ -1206,6 +1233,7 @@ sealed class HudForm : Form
         if (crossProbe) SampleCross();
         if (steerProbe) SampleSteer();
         if (subsProbe) SampleSubs();
+        if (crampProbe) SampleCramp();
         if (passTypeProbe) SamplePassTypes();
         Guide();
         if (!shown) return;
@@ -1232,6 +1260,7 @@ sealed class HudForm : Form
             using var big = new Font("Consolas", 28f, FontStyle.Bold); using var bold14 = new Font("Consolas", 14f, FontStyle.Bold); using var lime = new SolidBrush(Color.LimeGreen);
             g.DrawString(guideText, big, lime, new RectangleF(4, y, ClientSize.Width - 8, 150)); y += 154;
             if (subsProbe) { g.DrawString(subsLine, bold14, Brushes.Gold, 4, y); y += 26; }
+            if (crampProbe) { g.DrawString(crampLine, bold14, Brushes.Gold, 4, y); y += 26; }
             else if (steerProbe)
                 foreach (var l in steerLines) { g.DrawString(l.Length > 95 ? l[..95] : l, font, Brushes.Gold, 4, y); y += 15; }
             else if (crossProbe)
