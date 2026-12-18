@@ -44,6 +44,17 @@ public class GameplayPresetsTests
     }
 
     [Fact]
+    public void The_breath_and_its_cramps_are_in_Pro_and_Hardcore_only()
+    {
+        var (normal, pro, hardcore) = (GameplayPresets.Apply(Start with { Breath = true, Cramps = true }, GameplayPreset.Normal),
+            GameplayPresets.Apply(Start, GameplayPreset.Pro), GameplayPresets.Apply(Start, GameplayPreset.Hardcore));
+        Assert.False(normal.Breath || normal.Cramps);
+        Assert.All(new[] { pro, hardcore }, s => Assert.True(s.Breath && s.Cramps));
+        Assert.Equal((PatchOptions.DefaultBreathDrain, PatchOptions.DefaultBreathResume, PatchOptions.DefaultCrampChance, PatchOptions.DefaultCrampEnergy, PatchOptions.DefaultCrampWarning),
+            (pro.BreathDrain, pro.BreathResume, pro.CrampChance, pro.CrampEnergy, pro.CrampWarning));
+    }
+
+    [Fact]
     public void A_preset_keeps_the_display_the_speed_the_physics_mod_and_the_test_keys()
     {
         var hardcore = GameplayPresets.Apply(Start, GameplayPreset.Hardcore);
