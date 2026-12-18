@@ -1715,6 +1715,12 @@
       { "address": "0x3BE12AC", "original": "00 00 80 43", "patched": "00 00 00 43" }
     ]
   },
+  "shot-f8-height": {
+    "about": "#79 (night 2026-12-18, PC 2): the shot function 0x5B9130 adds 8 to its 4th argument (the height spread) when the shooter's animation is 0xF8 (248, type 0x11, chosen by 0x548300 when the ball is far, distance >= 0x240000, and +0x221 & 2 is clear): ADD [ESP+0x34],8 at 0x5B9292, reached by the switch on [anim+0x30] (table 0x5BBE14, index 0xF8-0xCE = 42). The spread becomes random(spread x 16/10) + random((99 - stat)/10 + power >> 5), added to the height passed to 0x478020 (floor 10). In 2321 min of CPU logs, 248 shots that reach the goal line go over the bar 20 times in 37 (54 %), against 0-6 % for 241, 240, 247, 443. This entry drops the +8 (all players, humans too).",
+    "bytes": [
+      { "address": "0x5B9296", "original": "08", "patched": "00" }
+    ]
+  },
   "speed-x3": {
     "about": "FREEZES THE GAME (2026-11-27: froze 4 min 20 s after it was applied, main thread looping at 0x4BBB62-0x4BBBA2 in 0x4BBAB0, the same loop as the x4 freeze; putting the speed back did not unfreeze it). Do not use for long runs. Game speed x3 (2026-11-27 test): same three places as speed-x2 with X = 20: frame step 0x3BE1740 = 60 / 20 = 3.0, byte 0x3BE14B0 = 20, float 0x3BE12AC = 20 * 256 / 60 = 85.333. x4 froze the game after 21 s (2026-11-16), x2 works: watch for a freeze.",
     "bytes": [
