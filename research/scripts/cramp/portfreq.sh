@@ -3,6 +3,8 @@
 # settings overwritten (energy %, chance %), one line per match in <dir>/freq.log: cramps, gauges emptied in play, players cramped.
 # Usage: bash research/scripts/cramp/portfreq.sh <log dir> <energy %> <chance %> [matches, default 4]
 D=$1; en=$2; ch=$3; n=${4:-4}
+# Escape then Enter on state 7 also takes the end-of-match screen to "Rejouer ce match": one launch plays several matches, split them by the
+# match timer falling back near 0 in run.log.
 cd "$(dirname "$0")/../../.." || exit 1
 P=research/Pes6Research/bin/pes6r.exe; mkdir -p "$D"; L="$D/run.log"
 hex() { printf '%02X %02X %02X %02X' $(($1&255)) $((($1>>8)&255)) 0 0; }
@@ -14,7 +16,8 @@ for k in $(seq 1 $n); do
   echo "== match $k energy $en chance $ch $(date +%T)" >> "$L"
   closegame
   timeout 400 $P startmatch -Home France -Away England >> "$L" 2>&1
-  for i in 1 2 3; do [ "$(mode)" = "09" ] && { $P key -Scan 28 >> "$L" 2>&1; sleep 15; }; done
+  # mode 9 (black screen after the match settings) lasted more than 3 min in comp1 before the match: wait up to 8 min, Enter every 30 s
+  for i in $(seq 1 16); do [ "$(mode)" = "09" ] || break; $P key -Scan 28 >> "$L" 2>&1; sleep 30; done
   [ "$(mode)" = "08" ] || { echo "no match (mode $(mode))" >> "$L"; continue; }
   t0=$(date +%s); until [ "$(b 0x3BE0AA4)" = "00" ] && [ "$(i32 0x3A87258)" -gt 0 ] 2>/dev/null; do sleep 2; [ $(( $(date +%s) - t0 )) -gt 300 ] && break; done
   $P patch -Apply exe-cramps-port >> "$L" 2>&1

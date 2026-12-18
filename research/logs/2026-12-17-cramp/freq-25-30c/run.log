@@ -1,0 +1,184 @@
+== match 1 energy 25 chance 30 14:01:58
+Started C:\Program Files (x86)\MagiPacks\Pro Evolution Soccer 6\PES6.exe.
+  0.3 s  language             Down
+  2.2 s  language             Down (again, 2)
+  2.4 s  language             Enter
+  9.7 s  press a key          Enter
+ 10.8 s  main menu            Enter
+ 12.7 s  main menu            Enter (again, 2)
+ 12.9 s  Match menu           Enter
+ 13.5 s  player settings      Down
+ 13.7 s  player settings      Enter
+ 14.0 s  player settings      Right
+ 14.2 s  player settings      Enter
+ 14.5 s  player settings      Up
+ 14.7 s  player settings      Enter
+ 15.3 s  home team select     Enter
+ 15.6 s  home team select     Down
+ 15.8 s  home team select     Down
+ 16.1 s  home team select     Enter
+ 16.3 s  away team select     Enter
+ 16.6 s  away team select     Down
+ 16.8 s  away team select     Right
+ 17.1 s  away team select     Right
+ 17.3 s  away team select     Enter
+ 17.6 s  kits                 Enter
+ 17.9 s  match settings       Enter
+stopped on a screen startmatch does not know: 'mode 9' (mode 9: mode 9 lang 1 top 0 menu 3 level 1 screen 0 main 0 sub 0 pad row 8 state 6 side 0 grid 0 group 0 index 0 team - ready 0 restart 0 scenes 00000000 break menu 0 [])
+key 28 sent
+key 28 sent
+key 28 sent
+exe-cramps-port: applied
+speed-x2: applied
+0xBC3DC0: 19 00 00 00 1E 00 00 00 A8 00 00 00 00 00 00 00
+14:04:08 mode 08 state 00 half 00 timer 2601 cramps 0 emptied 0
+14:04:19 mode 08 state 00 half 00 timer 3244 cramps 0 emptied 0
+14:04:31 mode 08 state 00 half 00 timer 3891 cramps 0 emptied 0
+14:04:42 mode 08 state 00 half 00 timer 4535 cramps 0 emptied 0
+14:04:53 mode 08 state 06 half 00 timer 5026 cramps 0 emptied 0
+14:05:05 mode 08 state 00 half 00 timer 5670 cramps 0 emptied 0
+14:05:16 mode 08 state 00 half 00 timer 6204 cramps 0 emptied 0
+14:05:27 mode 08 state 00 half 00 timer 6847 cramps 0 emptied 0
+14:05:39 mode 08 state 01 half 00 timer 7392 cramps 0 emptied 0
+14:05:50 mode 08 state 00 half 00 timer 7966 cramps 0 emptied 0
+14:06:01 mode 08 state 00 half 00 timer 8613 cramps 0 emptied 0
+14:06:13 mode 08 state 00 half 00 timer 9139 cramps 0 emptied 0
+14:06:24 mode 08 state 00 half 00 timer 9781 cramps 0 emptied 0
+14:06:35 mode 08 state 00 half 00 timer 10428 cramps 0 emptied 0
+14:06:46 cramp team 0 slot 1 timer 11065 half 00
+14:06:47 mode 08 state 00 half 00 timer 11091 cramps 1 emptied 1
+14:06:58 mode 08 state 06 half 00 timer 11495 cramps 1 emptied 1
+14:07:09 mode 08 state 00 half 00 timer 11632 cramps 1 emptied 1
+14:07:21 mode 08 state 00 half 00 timer 12278 cramps 1 emptied 1
+14:07:32 mode 08 state 00 half 00 timer 12919 cramps 1 emptied 1
+14:07:43 mode 08 state 07 half 00 timer 12922 cramps 1 emptied 1
+key 1 sent
+key 28 sent
+14:07:57 mode 08 state 07 half 00 timer 12922 cramps 1 emptied 1
+key 1 sent
+key 28 sent
+14:08:11 mode 08 state 07 half 00 timer 12922 cramps 1 emptied 1
+key 1 sent
+key 28 sent
+14:08:25 mode 08 state 00 half 01 timer 13283 cramps 1 emptied 1
+14:08:36 mode 08 state 00 half 01 timer 13921 cramps 1 emptied 1
+14:08:48 cramp team 0 slot 4 timer 14315 half 01
+14:08:48 mode 08 state 06 half 01 timer 14315 cramps 2 emptied 2
+14:08:59 mode 08 state 00 half 01 timer 14434 cramps 2 emptied 2
+14:09:11 mode 08 state 00 half 01 timer 14920 cramps 2 emptied 2
+14:09:22 mode 08 state 00 half 01 timer 15562 cramps 2 emptied 2
+14:09:33 mode 08 state 00 half 01 timer 16113 cramps 2 emptied 2
+14:09:44 mode 08 state 06 half 01 timer 16754 cramps 2 emptied 2
+14:09:56 mode 08 state 06 half 01 timer 16765 cramps 2 emptied 2
+14:10:07 mode 08 state 00 half 01 timer 17087 cramps 2 emptied 2
+14:10:18 mode 08 state 00 half 01 timer 17730 cramps 2 emptied 2
+14:10:30 mode 08 state 00 half 01 timer 18374 cramps 2 emptied 2
+14:10:41 mode 08 state 01 half 01 timer 18551 cramps 2 emptied 2
+14:10:52 mode 08 state 00 half 01 timer 19168 cramps 2 emptied 2
+14:11:03 mode 08 state 00 half 01 timer 19812 cramps 2 emptied 2
+14:11:15 mode 08 state 06 half 01 timer 20007 cramps 2 emptied 2
+14:11:26 mode 08 state 00 half 01 timer 20433 cramps 2 emptied 2
+14:11:37 mode 08 state 03 half 01 timer 21044 cramps 2 emptied 2
+14:11:48 mode 08 state 00 half 01 timer 21297 cramps 2 emptied 2
+14:12:00 mode 08 state 07 half 01 timer 21297 cramps 2 emptied 2
+key 1 sent
+key 28 sent
+14:12:14 mode 08 state 07 half 01 timer 21297 cramps 2 emptied 2
+key 1 sent
+key 28 sent
+14:12:28 mode 08 state 00 half 01 timer 21877 cramps 2 emptied 2
+14:12:39 mode 08 state 00 half 01 timer 22514 cramps 2 emptied 2
+14:12:50 mode 08 state 00 half 01 timer 23159 cramps 2 emptied 2
+14:13:02 cramp team 0 slot 7 timer 23750 half 01
+14:13:02 cramp team 1 slot 4 timer 23750 half 01
+14:13:02 mode 08 state 07 half 01 timer 23750 cramps 4 emptied 4
+key 1 sent
+key 28 sent
+14:13:16 mode 08 state 07 half 01 timer 23750 cramps 4 emptied 4
+key 1 sent
+key 28 sent
+14:13:30 mode 08 state 07 half 01 timer 23750 cramps 4 emptied 4
+key 1 sent
+key 28 sent
+14:13:44 mode 09 state 07 half 00 timer 0 cramps 4 emptied 4
+key 1 sent
+key 28 sent
+14:13:58 mode 08 state 00 half 00 timer 427 cramps 4 emptied 4
+14:14:10 mode 08 state 00 half 00 timer 1070 cramps 4 emptied 4
+14:14:21 mode 08 state 00 half 00 timer 1716 cramps 4 emptied 4
+14:14:32 mode 08 state 02 half 00 timer 2272 cramps 4 emptied 4
+14:14:43 mode 08 state 00 half 00 timer 2835 cramps 4 emptied 4
+14:14:55 mode 08 state 00 half 00 timer 3248 cramps 4 emptied 4
+14:15:06 mode 08 state 00 half 00 timer 3895 cramps 4 emptied 4
+14:15:17 mode 08 state 00 half 00 timer 4380 cramps 4 emptied 4
+14:15:29 mode 08 state 01 half 00 timer 4864 cramps 4 emptied 4
+14:15:40 mode 08 state 00 half 00 timer 5510 cramps 4 emptied 4
+14:15:51 mode 08 state 06 half 00 timer 5842 cramps 4 emptied 4
+14:16:02 mode 08 state 01 half 00 timer 6246 cramps 4 emptied 4
+14:16:14 mode 08 state 00 half 00 timer 6747 cramps 4 emptied 4
+14:16:25 mode 08 state 00 half 00 timer 7387 cramps 4 emptied 5
+14:16:36 mode 08 state 00 half 00 timer 8029 cramps 4 emptied 5
+14:16:48 mode 08 state 00 half 00 timer 8572 cramps 4 emptied 6
+14:16:59 mode 08 state 00 half 00 timer 9213 cramps 4 emptied 6
+14:17:10 mode 08 state 00 half 00 timer 9852 cramps 4 emptied 7
+14:17:21 cramp team 0 slot 3 timer 10490 half 00
+14:17:22 mode 08 state 00 half 00 timer 10517 cramps 5 emptied 9
+14:17:33 mode 08 state 07 half 00 timer 10663 cramps 5 emptied 9
+key 1 sent
+key 28 sent
+14:17:47 mode 08 state 07 half 00 timer 10663 cramps 5 emptied 9
+key 1 sent
+key 28 sent
+14:18:01 mode 08 state 07 half 00 timer 10663 cramps 5 emptied 9
+key 1 sent
+key 28 sent
+14:18:15 mode 08 state 07 half 00 timer 10663 cramps 5 emptied 9
+key 1 sent
+key 28 sent
+14:18:29 mode 08 state 07 half 00 timer 10663 cramps 5 emptied 9
+key 1 sent
+key 28 sent
+14:18:43 mode 08 state 00 half 01 timer 11024 cramps 5 emptied 9
+14:18:54 mode 08 state 00 half 01 timer 11671 cramps 5 emptied 9
+14:19:05 mode 08 state 00 half 01 timer 12116 cramps 5 emptied 9
+14:19:17 mode 08 state 00 half 01 timer 12631 cramps 5 emptied 9
+14:19:28 mode 08 state 00 half 01 timer 13176 cramps 5 emptied 9
+14:19:39 mode 08 state 00 half 01 timer 13715 cramps 5 emptied 9
+14:19:51 mode 08 state 01 half 01 timer 13897 cramps 5 emptied 9
+14:20:02 mode 08 state 01 half 01 timer 14155 cramps 5 emptied 9
+14:20:13 mode 08 state 00 half 01 timer 14564 cramps 5 emptied 9
+14:20:24 mode 08 state 04 half 01 timer 14805 cramps 5 emptied 9
+14:20:36 mode 08 state 07 half 01 timer 14820 cramps 5 emptied 9
+key 1 sent
+key 28 sent
+14:20:50 mode 08 state 07 half 01 timer 14831 cramps 5 emptied 9
+key 1 sent
+key 28 sent
+14:21:04 mode 08 state 02 half 01 timer 15237 cramps 5 emptied 9
+14:21:15 mode 08 state 00 half 01 timer 15863 cramps 5 emptied 9
+14:21:26 mode 08 state 01 half 01 timer 16247 cramps 5 emptied 9
+14:21:37 mode 08 state 00 half 01 timer 16340 cramps 5 emptied 9
+14:21:49 mode 08 state 00 half 01 timer 16987 cramps 5 emptied 9
+14:22:00 mode 08 state 00 half 01 timer 17633 cramps 5 emptied 9
+14:22:11 mode 08 state 06 half 01 timer 18081 cramps 5 emptied 10
+14:22:23 mode 08 state 02 half 01 timer 18642 cramps 5 emptied 10
+14:22:34 mode 08 state 00 half 01 timer 19016 cramps 5 emptied 10
+14:22:45 mode 08 state 06 half 01 timer 19321 cramps 5 emptied 10
+14:22:57 mode 08 state 00 half 01 timer 19698 cramps 5 emptied 10
+14:23:08 mode 08 state 06 half 01 timer 20068 cramps 5 emptied 10
+14:23:19 mode 08 state 00 half 01 timer 20317 cramps 5 emptied 10
+14:23:31 mode 08 state 00 half 01 timer 20721 cramps 5 emptied 10
+14:23:42 mode 08 state 00 half 01 timer 21209 cramps 5 emptied 10
+14:23:53 mode 08 state 00 half 01 timer 21849 cramps 5 emptied 10
+14:24:04 mode 08 state 00 half 01 timer 22491 cramps 5 emptied 10
+14:24:16 mode 08 state 07 half 01 timer 22743 cramps 5 emptied 10
+key 1 sent
+key 28 sent
+14:24:29 mode 08 state 07 half 01 timer 22743 cramps 5 emptied 10
+key 1 sent
+key 28 sent
+14:24:43 mode 09 state 07 half 00 timer 0 cramps 5 emptied 10
+key 1 sent
+key 28 sent
+14:24:57 mode 08 state 00 half 00 timer 424 cramps 5 emptied 10
+14:25:09 mode 08 state 00 half 00 timer 1063 cramps 5 emptied 10
