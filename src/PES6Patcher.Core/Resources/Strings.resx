@@ -1263,6 +1263,6 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
     <value>Cramps: a player under {1} % of energy who empties his sprint gauge while running gets a cramp {0} times in 100: he jogs, slowed, for {2} s, then falls and stays on the ground for a while; he plays on slowed until the end of the match.</value>
   </data>
   <data name="Info.Cramps" xml:space="preserve">
-    <value>Needs the breath. A tired player (under the chosen energy, 25 % by default) who empties his sprint gauge while running may get a cramp (30 % of the time by default). First he slows down and jogs for a few seconds (3 by default), with time to pass the ball; then he falls and stays on the ground as an injured player. He plays on until the end of the match, at a jog: take him off yourself if you want. Computer players get cramps too. The next match starts without cramps.</value>
+    <value>Needs the breath. A tired player (under the chosen energy, 25 % by default) who empties his sprint gauge while running may get a cramp (8 % of the time by default). First he slows down and jogs for a few seconds (3 by default), with time to pass the ball; then he falls and stays on the ground as an injured player. He plays on until the end of the match, at a jog: take him off yourself if you want. Computer players get cramps too. The next match starts without cramps.</value>
   </data>
 </root>

@@ -827,7 +827,7 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(Hex("90"), image.Read(sites.Emptied + 5, 1));
         Assert.Equal(cave + probe.AddressOfLabel("frame"), image.Rel32Target(sites.PerFrame));
         Assert.Equal(cave + probe.AddressOfLabel("animation"), image.Rel32Target(sites.Breath.Pace.AnimStart));
-        Assert.Equal(Hex("19 00 00 00 1E 00 00 00 A8 00 00 00"), image.Read(sites.State + Cramps.Energy, 12));   // 25 %, 30 %, 3 s = 168 frames
+        Assert.Equal(Hex("19 00 00 00 08 00 00 00 A8 00 00 00"), image.Read(sites.State + Cramps.Energy, 12));   // 25 %, 8 %, 3 s = 168 frames
 
         // without the off-ball pace: the overwritten instruction is replayed
         var alone = new PeImage(ExePatcher.Build(original, new PatchOptions(398, FreeDirection: false, Display: false, Breath: true, Cramps: true,

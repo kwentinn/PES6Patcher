@@ -1263,6 +1263,6 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
     <value>Calambres: un jugador por debajo del {1} % de energía que vacía su barra de sprint corriendo tiene un calambre {0} veces de cada 100: trota, frenado, durante {2} s, luego cae y se queda un rato en el suelo; después juega frenado hasta el final del partido.</value>
   </data>
   <data name="Info.Cramps" xml:space="preserve">
-    <value>Necesita el aliento. Un jugador cansado (por debajo de la energía elegida, 25 % por defecto) que vacía su barra de sprint corriendo puede tener un calambre (30 % de las veces por defecto). Primero frena y trota unos segundos (3 por defecto), el tiempo de pasar el balón; luego cae y se queda en el suelo como un lesionado. Después juega hasta el final del partido, al trote: cámbielo usted si quiere. Los jugadores de la máquina también tienen calambres. El partido siguiente empieza sin calambres.</value>
+    <value>Necesita el aliento. Un jugador cansado (por debajo de la energía elegida, 25 % por defecto) que vacía su barra de sprint corriendo puede tener un calambre (8 % de las veces por defecto). Primero frena y trota unos segundos (3 por defecto), el tiempo de pasar el balón; luego cae y se queda en el suelo como un lesionado. Después juega hasta el final del partido, al trote: cámbielo usted si quiere. Los jugadores de la máquina también tienen calambres. El partido siguiente empieza sin calambres.</value>
   </data>
 </root>
