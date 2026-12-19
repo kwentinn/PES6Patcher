@@ -1169,11 +1169,14 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Gameplay.BallHit" xml:space="preserve">
     <value>Bola no rosto ou na virilha: o jogador cai, e fica no chão se atingido embaixo</value>
   </data>
+  <data name="Gameplay.BallHitTorso" xml:space="preserve">
+    <value>% de quedas com bola no peito ou no ombro</value>
+  </data>
   <data name="Info.BallHit" xml:space="preserve">
-    <value>No jogo, um jogador atingido por uma bola forte só se encolhe (uma reação curta em pé), e só por uma bola acima da cintura. Com esta opção, um jogador atingido por uma bola forte (um chute ou uma bicada fortes, não um passe) cai no chão como após um desarme. Atingido no rosto, ele se levanta após cerca de um segundo; o jogo pode lesioná-lo, como após um contato forte, se sua configuração de lesões estiver ativada. Atingido mais embaixo, na virilha, ele fica no chão se segurando por cerca de 8 segundos, com as animações de lesão do próprio jogo, e depois volta a jogar; sua lesão, se houver, continua leve. O jogo segue enquanto isso: o árbitro não para a partida, como no PES6 em toda lesão. Os dois times são afetados. Medido com bolas lançadas contra jogadores: 6 quedas em 6 bolas no rosto, 5 jogadores no chão por cerca de 8 s em 6 bolas na virilha, nada para bolas mais lentas.</value>
+    <value>No jogo, um jogador atingido por uma bola forte só se encolhe (uma reação curta em pé), e só por uma bola acima da cintura. Com esta opção, um jogador atingido por uma bola forte (um chute ou uma bicada fortes, não um passe) cai no chão como após um desarme. Atingido no rosto, ele se levanta após cerca de um segundo; o jogo pode lesioná-lo, como após um contato forte, se sua configuração de lesões estiver ativada. Atingido mais embaixo, na virilha, ele fica no chão se segurando por cerca de 8 segundos, com as animações de lesão do próprio jogo, e depois volta a jogar; sua lesão, se houver, continua leve. O jogo segue enquanto isso: o árbitro não para a partida, como no PES6 em toda lesão. Os dois times são afetados. Atingido no peito ou num ombro, ele cai tantas vezes quanto diz o ajuste abaixo (100 %: sempre; 0 %: nunca, só a reação do jogo), levanta-se após cerca de um segundo e não se lesiona; uma bola no braço ou na mão nunca o derruba. Com a opção Fôlego, uma bola em cheio no peito também lhe tira o fôlego, caia ou não: ele não pode correr em sprint até recuperar o fôlego. Medido com bolas lançadas contra jogadores: 6 quedas em 6 bolas no rosto, 5 jogadores no chão por cerca de 8 s em 6 bolas na virilha, nada para bolas mais lentas.</value>
   </data>
   <data name="Log.BallHit" xml:space="preserve">
-    <value>Bola no rosto ou na virilha: um jogador atingido por uma bola forte cai; atingido na virilha, ele fica no chão por cerca de 8 s.</value>
+    <value>Bola no rosto ou na virilha: um jogador atingido por uma bola forte cai; atingido na virilha, ele fica no chão por cerca de 8 s; atingido no peito ou num ombro, ele cai {0} vezes em 100 (no peito, com Fôlego, também fica sem fôlego).</value>
   </data>
   <data name="Gameplay.Handball" xml:space="preserve">
     <value>Faltas de mão na bola</value>

@@ -67,6 +67,7 @@ public static class GameplayPresets
 			BallPush = true,
 			AiDribble = true,
 			BallHit = true,
+			BallHitTorso = PatchOptions.DefaultBallHitTorso,
 			// a real press when the Pressing strategy is on: Pro and Hardcore only, Normal stays nearer the game's own
 			PressingStrategy = preset != GameplayPreset.Normal,
 			// the breath and its cramps: Pro and Hardcore only, at the defaults

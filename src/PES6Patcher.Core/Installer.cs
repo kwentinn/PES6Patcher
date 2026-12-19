@@ -51,6 +51,7 @@ namespace PES6Patcher.Core;
 /// <param name="BodyBalance">Wider Body Balance gaps: the game's balance checks get clamp(3 x balance - 175, 0, 100) instead of 2 x (balance - 50).</param>
 /// <param name="CounterLongBall">Counter-attack long ball: a computer team with the Counter attack strategy on plays its passes from its own half to a team-mate ahead and more than 25 m away as lofted passes (#115).</param>
 /// <param name="BallHit">Ball in the face or in the groin: a player hit by a powerful ball falls; in the groin he stays on the ground, lightly injured, for about 8 s while play goes on.</param>
+/// <param name="BallHitTorso">Ball hit: the chance, in %, that a powerful ball on the chest or a shoulder makes the player fall; on the chest, with Breath, it also takes his breath.</param>
 /// <param name="Handball">Handball: an elbow or wrist touch of the ball is a foul anywhere (the keeper only outside his box), a penalty in the player's own box, with no direct card.</param>
 /// <param name="KeeperExit">Keeper: comes out later, by <paramref name="KeeperExitFrames"/> frames of estimated reach time.</param>
 /// <param name="KeeperExitFrames">Frames taken off the keeper's estimated time to reach the ball.</param>
@@ -180,6 +181,7 @@ public sealed record InstallSettings(
     bool CloseDribbleMessage = true,
     bool CounterLongBall = false,
     bool BallHit = false,
+    int BallHitTorso = PatchOptions.DefaultBallHitTorso,
     bool Handball = false,
     bool PressingStrategy = false,
     bool KeeperExit = false,
@@ -406,6 +408,7 @@ public static class Installer
                         settings.CloseDribbleMessage,
                         counterLongBall,
                         ballHit,
+                        settings.BallHitTorso,
                         handball,
                         pressingStrategy,
                         keeperExit,
@@ -524,7 +527,7 @@ public static class Installer
         if (counterLongBall)
             log(Loc.T("Log.CounterLongBall"));
         if (ballHit)
-            log(Loc.T("Log.BallHit"));
+            log(Loc.T("Log.BallHit", settings.BallHitTorso));
         if (handball)
             log(Loc.T("Log.Handball"));
         if (keeperExit > 0)
