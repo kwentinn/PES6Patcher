@@ -445,3 +445,4 @@ f,5F8340,post_to_formation_slot,"(poste) identifiant de case `0x5CA`–`0x5DA` c
 f,65F3B0,d3d_set_frame_states,"règle l'état de rendu du périphérique Direct3D (`[0xF83E68]`, méthodes aux décalages `0xC8` et `0xFC` : états `0x1C`, `0x1D`, `0x23`–`0x25`, textures) avec les paramètres"
 f,667DF0,menu_grid_step,"(position, direction 0 à 3, colonnes, nombre) case suivante d'une grille de menu : monte, descend, gauche ou droite avec retour à l'autre bord, en sautant les cases vides"
 f,4CE600,choose_pass_receiver,"(joueur) choisit le receveur d'une passe (rend son identifiant, `0xFF` si personne) : pour un humain (`+0x24` = 0) part de la direction de la manette (`0x4B3050`), ou de "
+f,5C6DB0,ai_action_lofted_when_pressed,"(joueur) action de l'ordinateur « se dégager » : si le joueur n'est pas en état `4` ni `0x40` et qu'il porte le ballon avec l'adversaire le plus proche (`+0x110`) à moins"
