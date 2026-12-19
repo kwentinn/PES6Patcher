@@ -437,3 +437,5 @@ f,5C7F30,queue_player_action,"(joueur, type 0 ou 1) ajoute un enregistrement de 
 f,495E50,count_players_in_cone,"(joueur, angle, tolérance, distance² max, camp) nombre de joueurs sur le terrain d'un camp (autre que lui) dont la distance² est sous le maximum et dont l'angle, lu dans "
 f,4B3160,pad_button_bit,"(mots de manette, indice 0 à 0xC) bit de la manette numéro n dans les 4 mots (bit 23 ou 31 du mot 0, bits 7, 15, 23, 31 des mots suivants) ; 240 octets, 73 appelants. Cor"
 f,527F90,ai_press_direction,"(joueur, angle, drapeau) écrit les « boutons » du joueur `+0xB0` pour une direction de l'ordinateur : arrondit l'angle à 8 directions (`(angle + 0x1000) & 0xE000`), prend"
+f,462550,ball_control_error_size,"(joueur, valeur) taille d'erreur d'un contrôle ou d'une passe : part de `0x5800 − vitesse du joueur +0x1C` et de la vitesse du ballon `+0x50`, tire au hasard sous (99 − t"
+f,621BE0,placement_mode_condition,"(joueur, mode `0x11`, `0x16`, `0x17`, `0x1C`, `0x2B`…) rend 1 quand la condition propre à ce mode est remplie (par exemple mode `0x16` : joueur en zone 4, ou |z| > `[0xB8"
