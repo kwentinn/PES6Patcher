@@ -426,3 +426,8 @@ f,460A30,ball_arrival_frames,"(joueur, joueur choisi) nombre d'images avant que 
 f,469EB0,go_for_ball_decision,"(joueur) décision d'aller au ballon quand le jeu est arrêté ou la balle morte : refuse si `scene_is_stopped` rend 0, sinon oriente le joueur vers le point de chute prédit"
 f,4C27A0,aim_at_predicted_ball,"(joueur, …, images) fait viser au joueur le point de la trajectoire prédite du ballon à l'image demandée (tables `ballon+0x47C` / `+0xB7C`, plafond `frames_scaled(0xE0)`)"
 f,509340,anim_joint_world_pos,"(joueur, indice d'articulation) position dans le monde d'une articulation du squelette du joueur (matrices `0x42CBD6`, décalage du modèle `+0x30`) : écrit `0x3BE09EC` / `"
+f,513420,restart_ball_spot,"(sortie x, sortie z, octet) point où la balle est remise en jeu, d'après l'état de remise en jeu `0x3BE0AA4` : 1 et 5 → point fixe `0x3BE09D8` / `0x3BE09E0` ; 2 → `0x5131"
+f,460ED0,player_turn_towards,"(joueur, angle voulu, tourner sur place ?) fait pivoter le joueur vers l'angle : animations de pivot `0x381`–`0x383` (`+0x26` change de `+0x38` par image), rend 1 quand l"
+f,4651F0,anim_in_contact_list,"(identifiant d'animation) 1 si l'animation est dans une longue liste (0x17E, 0x193, 0x1A2, 0x1BA, 0x233, 0x2C6, 0x2D6, 0x2F5…), sinon 0 ; `0x4C27A0` l'appelle pour savoir"
+f,45AC30,noop_ret,"fonction vide (`ret`), 34 appelants ; relais laissé par le compilateur"
+f,666630,alloc_zeroed_tracked,"(taille) alloue un bloc rempli de zéros plus un maillon de 12 octets ajouté à la liste doublement chaînée `0x1033328`–`0x103332C` ; rend le pointeur du bloc ou 0 ; 194 oc"
