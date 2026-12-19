@@ -1169,11 +1169,14 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Gameplay.BallHit" xml:space="preserve">
     <value>Balón en la cara o en la ingle: el jugador cae, y se queda en el suelo si le da bajo</value>
   </data>
+  <data name="Gameplay.BallHitTorso" xml:space="preserve">
+    <value>% de caídas con un balón en el pecho o el hombro</value>
+  </data>
   <data name="Info.BallHit" xml:space="preserve">
-    <value>En el juego, un jugador golpeado por un balón potente solo se estremece (una reacción corta de pie), y solo con un balón por encima de la cintura. Con esta opción, un jugador golpeado por un balón potente (un tiro fuerte o un despeje, no un pase) cae al suelo como tras una entrada. Si le da en la cara, se levanta tras un segundo aproximadamente; el juego puede lesionarlo, como tras un contacto fuerte, si su ajuste de lesiones está activado. Si le da más abajo, en la ingle, se queda en el suelo agarrándose durante unos 8 segundos, con las animaciones de lesionado del propio juego, y luego sigue jugando; su lesión, si la hay, sigue siendo leve. El juego continúa mientras tanto: el árbitro no detiene el partido, como en PES6 con toda lesión. Afecta a ambos equipos. Medido con balones lanzados contra jugadores: 6 caídas en 6 balones a la cara, 5 jugadores en el suelo unos 8 s en 6 balones a la ingle, nada con balones más lentos.</value>
+    <value>En el juego, un jugador golpeado por un balón potente solo se estremece (una reacción corta de pie), y solo con un balón por encima de la cintura. Con esta opción, un jugador golpeado por un balón potente (un tiro fuerte o un despeje, no un pase) cae al suelo como tras una entrada. Si le da en la cara, se levanta tras un segundo aproximadamente; el juego puede lesionarlo, como tras un contacto fuerte, si su ajuste de lesiones está activado. Si le da más abajo, en la ingle, se queda en el suelo agarrándose durante unos 8 segundos, con las animaciones de lesionado del propio juego, y luego sigue jugando; su lesión, si la hay, sigue siendo leve. El juego continúa mientras tanto: el árbitro no detiene el partido, como en PES6 con toda lesión. Afecta a ambos equipos. Si le da en el pecho o en un hombro, cae tan a menudo como indica el ajuste de abajo (100 %: siempre; 0 %: nunca, solo la reacción del juego), se levanta tras un segundo aproximadamente y no se lesiona; un balón en el brazo o la mano nunca lo hace caer. Con la opción Aliento, un balón en pleno pecho también le corta la respiración, caiga o no: no puede esprintar hasta recuperar el aliento. Medido con balones lanzados contra jugadores: 6 caídas en 6 balones a la cara, 5 jugadores en el suelo unos 8 s en 6 balones a la ingle, nada con balones más lentos.</value>
   </data>
   <data name="Log.BallHit" xml:space="preserve">
-    <value>Balón en la cara o en la ingle: un jugador golpeado por un balón potente cae; si le da en la ingle, se queda en el suelo unos 8 s.</value>
+    <value>Balón en la cara o en la ingle: un jugador golpeado por un balón potente cae; si le da en la ingle, se queda en el suelo unos 8 s; si le da en el pecho o en un hombro, cae {0} veces de cada 100 (en el pecho, con Aliento, además se queda sin aliento).</value>
   </data>
   <data name="Gameplay.Handball" xml:space="preserve">
     <value>Faltas de mano</value>

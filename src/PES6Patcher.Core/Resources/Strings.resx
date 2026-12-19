@@ -1169,11 +1169,14 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Gameplay.BallHit" xml:space="preserve">
     <value>Ball in the face or in the groin: the player falls, and stays down if hit low</value>
   </data>
+  <data name="Gameplay.BallHitTorso" xml:space="preserve">
+    <value>% falls on a ball in the chest or a shoulder</value>
+  </data>
   <data name="Info.BallHit" xml:space="preserve">
-    <value>In the game, a player hit by a powerful ball only flinches (a short reaction while standing), and only for a ball above the waist. With this option, a player hit by a powerful ball (a hard shot or clearance, not a pass) falls to the ground as after a tackle. Hit in the face, he gets up after about a second; the game may injure him, as after a hard contact, if its injuries setting is on. Hit lower, in the groin, he stays on the ground holding himself for about 8 seconds, with the game's own injured animations, then plays on; his injury, if any, stays light. Play goes on meanwhile: the referee does not stop the game, as in PES6 for every injury. Both teams are concerned. Measured with balls fired at players: 6 falls in 6 balls at the face, 5 players on the ground for about 8 s in 6 balls at the groin, nothing for slower balls.</value>
+    <value>In the game, a player hit by a powerful ball only flinches (a short reaction while standing), and only for a ball above the waist. With this option, a player hit by a powerful ball (a hard shot or clearance, not a pass) falls to the ground as after a tackle. Hit in the face, he gets up after about a second; the game may injure him, as after a hard contact, if its injuries setting is on. Hit lower, in the groin, he stays on the ground holding himself for about 8 seconds, with the game's own injured animations, then plays on; his injury, if any, stays light. Play goes on meanwhile: the referee does not stop the game, as in PES6 for every injury. Both teams are concerned. Hit on the chest or a shoulder, he falls as often as the setting below says (100 %: every time; 0 %: never, only the game's reaction), gets up after about a second and is not injured; a ball on the arm or the hand never makes him fall. With the Breath option, a ball in the chest also takes his breath, whether he falls or not: he cannot sprint until his breath is back. Measured with balls fired at players: 6 falls in 6 balls at the face, 5 players on the ground for about 8 s in 6 balls at the groin, nothing for slower balls.</value>
   </data>
   <data name="Log.BallHit" xml:space="preserve">
-    <value>Ball in the face or in the groin: a player hit by a powerful ball falls; hit in the groin, he stays down for about 8 s.</value>
+    <value>Ball in the face or in the groin: a player hit by a powerful ball falls; hit in the groin, he stays down for about 8 s; hit on the chest or a shoulder, he falls {0} times in 100 (on the chest, with Breath, he is also out of breath).</value>
   </data>
   <data name="Gameplay.Handball" xml:space="preserve">
     <value>Handball fouls</value>

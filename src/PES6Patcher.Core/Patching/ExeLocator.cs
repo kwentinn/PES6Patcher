@@ -356,7 +356,9 @@ internal sealed record CounterLongBallSites(int Entry, int Carrier, int Ball, in
 /// <param name="ContactId">The two player ids of the last contact (0x3BDC7C1), read by injury_roll to pick its force word.</param>
 /// <param name="ContactForce">The two force words of the last contact (0x3BDC7D0): 0 keeps injury_roll's severity at 1 at most.</param>
 /// <param name="Knocks">The knocks-taken word of the match stats, at +0x80 of a player's 0x348-byte record (0x3BCF628 for team 0 slot 0).</param>
-internal sealed record BallHitSites(int Hook, int Ball, int After, int StartFall, int InjuryRoll, int InjuryNext, int Pending, int ContactId, int ContactForce, int Knocks);
+/// <param name="Random">random_below(n) (0x483EF0), cdecl, the draw of the reaction's speed threshold just before the hook; the torso's fall chance.</param>
+internal sealed record BallHitSites(int Hook, int Ball, int After, int StartFall, int InjuryRoll, int InjuryNext, int Pending, int ContactId, int ContactForce, int Knocks,
+	int Random);
 
 /// <summary>Handball (#107): the game's handball check, the bytes and functions the cave reads and calls, and the jump in the handball foul.</summary>
 /// <param name="Check">handball_check(player) (0x52FCC0 in the reference build), cdecl, called after each touch of the ball: sub esp,8 ; jmp (the protection).</param>
@@ -1315,7 +1317,7 @@ internal sealed class ExeLocator
 		if (image.ReadInt32(roll + 0xCA) != contactId + 1) return null;
 		int ball = image.ReadInt32(reactions[0] + 0xC), knocks = image.ReadInt32(nexts[0] + 0x1D) - 0x10;
 		if (!InData(ball, 4) || !InData(pending, 4) || !InData(contactId, 2) || !InData(contactForce, 4) || !InData(knocks, 0x348 * 64)) return null;
-		return new BallHitSites(hook, ball, after, falls[0], roll, nexts[0], pending, contactId, contactForce, knocks);
+		return new BallHitSites(hook, ball, after, falls[0], roll, nexts[0], pending, contactId, contactForce, knocks, image.Rel32Target(reactions[0] + 5));
 	}
 
 	/// <summary>The handball check's entry (0x52FCC0 in the reference build): sub esp,8 ; jmp (the protection) ; then, where the protection comes back,

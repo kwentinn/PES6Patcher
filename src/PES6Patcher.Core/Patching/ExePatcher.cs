@@ -75,7 +75,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="BodyBalance">Wider Body Balance gaps (#99): the game's balance checks (106 calls of the stat-to-chance function, and 3 in the protected section) get clamp(3 x balance - 175, 0, 100) instead of 2 x (balance - 50): 60 gives 5 instead of 20, 90 gives 95 instead of 80.</param>
 /// <param name="CloseDribbleMessage">With <paramref name="CloseDribble"/>: show the Kitserver message at kick-off and after an F1 switch (#65). Off: no message, F1 still switches.</param>
 /// <param name="CounterLongBall">Counter-attack long ball: a computer ball carrier whose team has the Counter attack strategy on, in his own half, turns his cross (ground pass) into a circle (lofted pass) when the receiver the game chose is a team-mate ahead of him and more than 25 m away (#115).</param>
-/// <param name="BallHit">Ball in the face or in the groin: a player hit by a ball of at least 22000 (previous-frame speed +0xFC) falls as after a tackle instead of the game's hit reaction, and the game's injury roll is called; hit between 150 and 300 high (the groin), the injury stays light and he stays on the ground, injured, for about 8 s while play goes on.</param>
+/// <param name="BallHit">Ball in the face or in the groin: a player hit by a ball of at least 22000 (previous-frame speed +0xFC) falls as after a tackle instead of the game's hit reaction, and the game's injury roll is called; hit on the pelvis or a hip (the groin), the injury stays light and he stays on the ground, injured, for about 8 s while play goes on; hit on the chest or a shoulder, he falls with a chance of <paramref name="BallHitTorso"/> %, with no injury, and on the chest, with <paramref name="Breath"/>, he is out of breath.</param>
+/// <param name="BallHitTorso">Ball hit: the chance, in %, that a hard ball on the chest or a shoulder makes the player fall (<see cref="MinBallHitTorso"/> to <see cref="MaxBallHitTorso"/>).</param>
 /// <param name="Handball">Handball: in running play, a touch of the ball with an elbow or a wrist calls the game's handball foul (type 1, placed where the player stands, score 2: no direct card) anywhere, the carrier included; the keeper only outside his own box; the foul's random bias and box cut are skipped, so a defender's handball in his own box is a penalty.</param>
 /// <param name="KeeperExit">Keeper: comes out later. The keeper's estimated time to reach the ball (frames) is lowered by this many frames, so he decides to leave his line later; 0 leaves the game's value. From 1 to <see cref="MaxKeeperExit"/>.</param>
 /// <param name="PressingStrategy">Pressing strategy: a team with the Pressing strategy on picks its extra chasers (who may press the carrier) up to twice the game's distance to the ball, so it presses with more players.</param>
@@ -99,7 +100,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -162,6 +163,10 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	/// which the user found too many) and a 3 s warning, which the user asked for. Measured with the patcher's exe over full friendlies
 	/// (France - England, 2026-12-18): 25 % and 30 %, 5 cramps in 2 matches; 25 % and 8 %, 4 cramps in 9 matches, all late in the second half,
 	/// close to the one cramp every 2 or 3 matches the user aimed for.</summary>
+	/// <summary>Ball hit: the chance, in %, that a hard ball on the chest or a shoulder makes the player fall (0 = the game's reaction, as since
+	/// the fix of #114; 100 = always, as in 1.46.0).</summary>
+	public const int DefaultBallHitTorso = 100, MinBallHitTorso = 0, MaxBallHitTorso = 100;
+
 	public const int DefaultCrampChance = 8, MinCrampChance = 1, MaxCrampChance = 100, DefaultCrampEnergy = 25, MinCrampEnergy = 5, MaxCrampEnergy = 100,
 		DefaultCrampWarning = 3, MinCrampWarning = 0, MaxCrampWarning = 4;
 
@@ -1136,7 +1141,7 @@ public static class ExePatcher
 		if (options.BallHit)
 		{
 			var sites = ExeLocator.LocateBallHit(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.BallHit"), 0)]);
-			BallHit.Plan(sites, plan, Cave);
+			BallHit.Plan(sites, options.BallHitTorso, options.Breath ? ExeLocator.LocateBreath(original) : null, plan, Cave);
 		}
 
 		// handball (allocated last): an elbow or wrist touch is a foul anywhere, a penalty in the own box
