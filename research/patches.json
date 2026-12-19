@@ -3132,5 +3132,25 @@
         "patched": "E8 4A 54 00 00"
       }
     ]
+  },
+  "pressing-reach-x2": {
+    "about": "PROTOTYPE 2026-12-13 (night): the real pressing reach. In the pressing state (15, 0x523A70) the take-ball attempt is asked at 0x524BE9 with push 0x20 (player, distance to the ball, 0x20); take_ball_attempt 0x461DC0 answers 'within reach' when distance < speed/80 + 0x20 + param (running animations) or speed/256 - 8 + param (others); the later cmp ebp,0x200 is far above. This doubles the param (0x20 -> 0x40). Not the patcher's Tackle option, which is in the loose ball state 27 (0x572AE8). For ab: A = game, B = pressing reach x2.",
+    "bytes": [
+      {
+        "address": "0x524BEA",
+        "original": "20",
+        "patched": "40"
+      }
+    ]
+  },
+  "pressing-reach-x2-undo": {
+    "about": "PROTOTYPE 2026-12-13: undoes pressing-reach-x2, for the swapped arms: PRE=pressing-reach-x2 ab-matches.sh pressing-reach-x2-undo gives A = pressing reach x2, B = game.",
+    "bytes": [
+      {
+        "address": "0x524BEA",
+        "original": "40",
+        "patched": "20"
+      }
+    ]
   }
 }
