@@ -191,3 +191,6 @@ f,62BC70,kick_direction_error,"(player, wished angle, base error, flag) returns 
 f,5E4F40,set_piece_phase_active,"returns 1 if [0x3BCD8C8] is 1 or 2 (a set piece in progress), else 0. Read 2026-12-16"
 f,585C90,ai_carrier_target_point,"(player) AI target point of the ball carrier: writes it as ints to +0x9C (x) and +0xA0 (z) at several sites; the last one 0x586DAD is the one that sets the AI corner cross target (watch 2026-12-16, x = 12116 and 12125). Branches mostly unread, medium confidence"
 f,5A2A50,ai_kick_execute,"(player) AI ground/cross kick: aims at the receiver (+0x48) or the target +0x9C/+0xA0, computes distance, aim error (pass_aim_adjust 0x5A04A0, 0x483F90), power and height, launches through 0x5A1570; if +0x4E bit 0 it ends in protected code jmp [0x44600D8]. Read 2026-12-16, medium confidence"
+f,4E82E0,pass_lane_clear,"(player, angle, tolerance, max dist2): 1 when none of the 11 on-pitch players of a side is inside the distance and the angle cone; per-frame distance cache 0x3BCDD73..0x3BCDDA4; medium confidence, 2026-12-19"
+f,5CCAB0,flag_bit_test_45,"(n) bit n of the 64-bit mask at 0x1017780/84, 0 above 45; meaning of the mask not read, 2026-12-19"
+f,67F490,record_pointer_by_id,"(16-bit id) pointer to a data record: id<5000 table+id*0x48; 6000.. 0x103E104+(id-6000)*0x7C; 0x7000-0x701F another table; 2026-12-19"
