@@ -271,7 +271,7 @@ private readonly CheckBox _offBallPace = new() { Text = Loc.T("Gameplay.OffBallP
 
     public MainForm(State? previous = null)
     {
-        Text = "PES6 Patcher";
+        Text = "PES6 Patcher " + typeof(MainForm).Assembly.GetName().Version?.ToString(3);
         Font = new Font("Segoe UI", 9.5f);
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
