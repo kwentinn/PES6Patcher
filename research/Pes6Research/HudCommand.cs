@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class HudCommand
 {
-    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility [-Trial a,b]] [-GuideDefend] [-GuideSubs] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
+    public const string Usage = "hud [-Text] [-Calls] [-Guide] [-GuideRun] [-GuideCross] [-GuideCrossRun] [-GuideSteer] [-GuidePass] [-GuideLofted] [-GuidePassTypes] [-GuideShotTypes] [-GuideFreeKicks] [-GuidePenalties] [-GuideCorners] [-GuideFirstTime] [-GuideSuper] [-GuideAim] [-GuideCurl] [-GuideGroundCurve] [-GuideGroundLift] [-GuideFinesse] [-GuideAgility [-Trial a,b]] [-GuideDefend] [-GuideSubs] [-GuideHeaders] [-GuideStepOver] [-GuideStepOverRs] [-CurlLog] [-BoxRush] [-At X,Y] [-Beside] [-Size W,H] [-Seconds N] [-Log hud-events.log] [-Every 15]\n" +
                                 "                                                 debug overlay over the game window (Insert = show/hide, Delete = clear); -Text prints the kicks in the console instead;\n" +
                                 "                                                 -Guide shows on screen, with a beep at each step, what to do with the pad (right stick, R1) and logs the raw pad changes;\n" +
                                 "                                                 -GuidePassTypes: one pass gesture per step (implies -Calls), logs each change of the passer's state, +0x1A, genre, receiver and gauge;\n" +
@@ -56,10 +56,11 @@ static class HudCommand
         var trial = o.String("Trial")?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var guideDefend = o.Flag("GuideDefend");
         var guideSubs = o.Flag("GuideSubs");
+        var guideHeaders = o.Flag("GuideHeaders");
         var guideStepOver = o.Flag("GuideStepOver");
         var guideStepOverRs = o.Flag("GuideStepOverRs");
         HudTracker.AnimLog = guideStepOver || guideStepOverRs;
-        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs || guideStepOver || guideStepOverRs;
+        var guide = o.Flag("Guide") || guideRun || guideCross || guideSteer || guidePass || guideLofted || guidePassTypes || guideAgility || guideDefend || guideSubs || guideHeaders || guideStepOver || guideStepOverRs;
         var log = Path.GetFullPath(o.String("Log") ?? Path.Combine(AppContext.BaseDirectory, "hud-events.log"));
         o.CheckAllUsed();
         using var game = GameProcess.Open(processName, write: guideAgility);
@@ -113,7 +114,7 @@ static class HudCommand
             }
             Application.EnableVisualStyles();
             Application.Run(new HudForm(game, tracker, clock, every, seconds, guide, guideRun, guideCross, guideSteer, guideCrossRun, guidePass, guideLofted, guidePassTypes,
-                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record, trial) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
+                guideAgility ? new AgilityTrial(PatchSet.Load(null), Record, trial) : null, guideShotTypes, guideDefend ? "defend" : guideSubs ? "subs" : guideHeaders ? "headers" : guideStepOver ? "stepover" : guideStepOverRs ? "stepoverrs" : setPiece));
             return 0;
         }
         finally { stop.Cancel(); debugger?.Join(); }   // the debugger must detach cleanly, or the game crashes on the leftover breakpoint
@@ -785,6 +786,27 @@ sealed class HudForm : Form
         ("FINI, merci", 5),
     ];
     readonly bool subsProbe;
+    // -GuideHeaders (issue #138): a match against the computer with the memory patch header-rise; SampleHeaders logs its counters (0x3D59C00:
+    // kicks, headers, headers at goal, capped, ..., +0x28 rise before, +0x2C rise after the cap, in game units, 256 per metre) at each new header.
+    static readonly (string Label, int Seconds)[] HeaderSteps =
+    [
+        ("Match contre l'ordinateur : CENTRES (ROND sur une aile) et TETES au but (CARRE) dans la surface", 600),
+        ("Continue : centres, corners, coups francs lobes, et TETES au but", 600),
+        ("FINI, merci", 5),
+    ];
+    readonly bool headersProbe;
+    string headersLine = "";
+    int headersLast = -1;
+
+    void SampleHeaders()
+    {
+        var b = game.ReadOrZero(0x3D59C00, 48);
+        int I(int k) => BitConverter.ToInt32(b, 4 * k);
+        headersLine = $"TETES {I(1)}  au but {I(2)}  montee plafonnee {I(3)}  derniere montee {I(10) / 256.0:0.00} m -> {I(11) / 256.0:0.00} m";
+        if (I(1) == headersLast) return;
+        headersLast = I(1);
+        tracker.Mark($"HEADER tetes={I(1)} au_but={I(2)} plafonnees={I(3)} montee_avant={I(10)} montee_apres={I(11)} | etape: {guideText}", clock.ElapsedMilliseconds);
+    }
     string subsLine = "", subsLast = "";
 
     void SampleSubs()
@@ -1158,9 +1180,9 @@ sealed class HudForm : Form
 
     public HudForm(GameProcess game, HudTracker tracker, System.Diagnostics.Stopwatch clock, int every, int seconds, bool guide = false, bool runSteps = false, bool crossSteps = false, bool steerSteps = false, bool crossRunSteps = false, bool passSteps = false, bool loftedSteps = false, bool passTypeSteps = false, AgilityTrial? agility = null, bool shotTypeSteps = false, string? setPiece = null)
     {
-        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; passTypeProbe = passTypeSteps;
+        this.game = game; this.tracker = tracker; this.clock = clock; this.guide = guide; crossProbe = crossSteps; steerProbe = steerSteps; subsProbe = setPiece == "subs"; headersProbe = setPiece == "headers"; passTypeProbe = passTypeSteps;
         this.agility = agility;
-        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "stepover" ? StepOverSteps : setPiece == "stepoverrs" ? StepOverRsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
+        steps = agility != null ? AgilitySteps : setPiece == "defend" ? DefendSteps : setPiece == "subs" ? SubsSteps : setPiece == "headers" ? HeaderSteps : setPiece == "stepover" ? StepOverSteps : setPiece == "stepoverrs" ? StepOverRsSteps : setPiece == "freekick" ? FreeKickSteps : setPiece == "penalty" ? PenaltySteps : setPiece == "corner" ? CornerSteps : setPiece == "firsttime" ? FirstTimeSteps : setPiece == "super" ? SuperSteps : setPiece == "aim" ? AimSteps : setPiece == "groundcurve" ? GroundCurveSteps : setPiece == "groundlift" ? GroundLiftSteps : setPiece == "curl" ? CurlSteps : setPiece == "finesse" ? FinesseSteps : shotTypeSteps ? ShotTypeSteps : passTypeSteps ? PassTypeSteps : loftedSteps ? LoftedSteps : passSteps ? PassSteps : steerSteps ? SteerSteps : crossRunSteps ? CrossRunSteps : crossSteps ? CrossSteps : runSteps ? RunSteps : StickSteps;
         until = seconds > 0 ? seconds * 1000L : long.MaxValue;
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
         BackColor = Color.FromArgb(16, 16, 20); Opacity = 0.86; DoubleBuffered = true;
@@ -1206,6 +1228,7 @@ sealed class HudForm : Form
         if (crossProbe) SampleCross();
         if (steerProbe) SampleSteer();
         if (subsProbe) SampleSubs();
+        if (headersProbe) SampleHeaders();
         if (passTypeProbe) SamplePassTypes();
         Guide();
         if (!shown) return;
@@ -1232,6 +1255,7 @@ sealed class HudForm : Form
             using var big = new Font("Consolas", 28f, FontStyle.Bold); using var bold14 = new Font("Consolas", 14f, FontStyle.Bold); using var lime = new SolidBrush(Color.LimeGreen);
             g.DrawString(guideText, big, lime, new RectangleF(4, y, ClientSize.Width - 8, 150)); y += 154;
             if (subsProbe) { g.DrawString(subsLine, bold14, Brushes.Gold, 4, y); y += 26; }
+            if (headersProbe) { g.DrawString(headersLine, bold14, Brushes.Gold, 4, y); y += 26; }
             else if (steerProbe)
                 foreach (var l in steerLines) { g.DrawString(l.Length > 95 ? l[..95] : l, font, Brushes.Gold, 4, y); y += 15; }
             else if (crossProbe)
