@@ -109,7 +109,7 @@ public class PatcherTests(ITestOutputHelper output)
             ShotPower: 80, ShotPowerDebug: true, ShotAccuracy: 50, ShotAccuracyDebug: true, Spread: 20, SpreadDebug: true,
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
-            CloseDribbleStrengthDebug: true, AccelerationGap: true, Headers: 70, HeadersDebug: true, DefenceLine: 50, SuperShot: 32,
+            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32,
             SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true, Cramps: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
@@ -530,7 +530,7 @@ public class PatcherTests(ITestOutputHelper output)
         // no other option touches the hook site
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
             Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
-            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
             ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
             FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
             FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
@@ -581,7 +581,7 @@ public class PatcherTests(ITestOutputHelper output)
         // no other option touches the hook site
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
             Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
-            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
             ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
             FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
             FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
@@ -621,7 +621,7 @@ public class PatcherTests(ITestOutputHelper output)
         // no other option touches the hook site
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
             Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
-            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
             ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
             FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
             FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
@@ -703,7 +703,7 @@ public class PatcherTests(ITestOutputHelper output)
         // no other option touches the check's entry or the foul's bias
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
             Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
-            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
             ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
             FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
             FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
@@ -763,7 +763,7 @@ public class PatcherTests(ITestOutputHelper output)
 
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
             Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
-            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
             ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
             FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
             FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
@@ -837,7 +837,7 @@ public class PatcherTests(ITestOutputHelper output)
         // start of a match) instead of the match timer, which only protected code reaches
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
             Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
-            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
             ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
             FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
             FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
@@ -896,7 +896,7 @@ public class PatcherTests(ITestOutputHelper output)
 
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
             Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
-            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
             ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
             FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
             FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
@@ -966,7 +966,7 @@ public class PatcherTests(ITestOutputHelper output)
         // no other option touches these sites
         var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
             Spread: 20, SpeedGap: 300, SprintTurn: 90, Tackle: 180, LobPower: 70, LoftedAim: true, PassLead: 60, StickDeadZone: 18, CarrierTurn: 22,
-            AccelerationGap: true, Headers: 70, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
+            AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true,
             ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true,
             FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true,
             FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true,
@@ -1611,32 +1611,47 @@ const string trotCode =
     }
 
     [Fact]
-    public void Headers_scale_the_height_of_a_human_team_at_the_kick_entry()
+    public void Gentler_headers_cap_the_rise_after_the_trajectory_prediction_of_the_kick()
     {
         var original = Load("PES6.orig.exe");
         if (original == null) return;
 
-        Assert.True(ExePatcher.Analyze(original).ShotPower);   // the same sites (human teams, kick function) as the shots
+        Assert.True(ExePatcher.Analyze(original).HeaderRise);
+        var sites = Assert.IsType<HeaderRiseSites>(ExeLocator.LocateHeaderRise(original));
+        Assert.Equal((0x4781B1, 0x4777A0, 0xBCCE94), (sites.Call, sites.Predict, sites.Ball));
         var options = new PatchOptions(398, FreeDirection: false, Display: false);
-        // mov esi,[esp+0x24] ; movzx eax,byte [esi+0x16] ; cmp al,30: the header states seen with the kick probe are 30 and 34 (48 is the corner kick)
-        byte[] states = [0x8B, 0x74, 0x24, 0x24, 0x0F, 0xB6, 0x46, 0x16, 0x3C, 30, 0x74];
-        byte[] scale = [0x0F, 0xAF, 0xC1, 0x99, 0xF7, 0xFB];   // imul eax,ecx ; cdq ; idiv ebx
-        Assert.True(ExePatcher.Build(original, options).AsSpan().IndexOf(states) < 0);
+        var image = new PeImage(ExePatcher.Build(original, options));
+        Assert.Equal(sites.Predict, image.Rel32Target(sites.Call));              // off: the game's call
 
-        var built = ExePatcher.Build(original, options with { Headers = 70 });
-        int at = built.AsSpan().IndexOf(states);
-        Assert.True(at > 0);
-        var body = built.AsSpan(at, 100);
-        Assert.True(body.IndexOf(new byte[] { 0x3C, 34, 0x75 }) > 0);                   // cmp al,34 ; jne
-        Assert.True(body.IndexOf(new byte[] { 0x3C, 48 }) < 0);                         // corners (state 48) are left alone
-        Assert.True(body.IndexOf(new byte[] { 0xB9, 70, 0, 0, 0 }) > 0);                // mov ecx,70
-        Assert.Equal(1, body.Count(scale));                                             // the height only: the speed keeps the game's power
-        Assert.Equal(0xE9, built[new PeImage(built).Offset(0x478020)]);                 // the kick function's entry jumps to the cave
+        var built = new PeImage(ExePatcher.Build(original, options with { HeaderRise = 100 }));
+        int cave = built.Rel32Target(sites.Call);
+        Assert.Equal(0xE8, built.Read(sites.Call, 1)[0]);
+        var expected = HeaderRise.Code(cave, sites, 100, 0);
+        Assert.Equal(expected, built.Read(cave, expected.Length));
+        // the logic validated in game on 2026-12-19 (research/patches.json: header-rise): the prediction runs first, the header states
+        // 30 / 33 / 34, the limit (224 units for 1 m), the vertical speed scaled by sqrt(limit / rise), the prediction runs again
+        var body = expected.AsSpan();
+        Assert.Equal(0x60, body[0]);                                               // pushad
+        Assert.True(body.IndexOf(new byte[] { 0x3C, 30, 0x74 }) > 0 && body.IndexOf(new byte[] { 0x3C, 33, 0x74 }) > 0 && body.IndexOf(new byte[] { 0x3C, 34, 0x0F, 0x85 }) > 0);
+        Assert.True(body.IndexOf(new byte[] { 0x3D, 224, 0, 0, 0 }) > 0);         // cmp eax,224
+        Assert.True(body.IndexOf(new byte[] { 0xDE, 0xF9, 0xD9, 0xFA, 0xD8, 0x4B, 0x30, 0xD9, 0x5B, 0x30 }) > 0);   // fdivp ; fsqrt ; fmul [ebx+0x30] ; fstp [ebx+0x30]
+        Assert.True(body.IndexOf(new byte[] { 0x80, 0x7E, 0x47 }) < 0);           // every player: no pad test
+        Assert.Equal(new byte[] { 0x83, 0xC4, 0x10, 0x61, 0xC3 }, body[^5..].ToArray());   // add esp,0x10 ; popad ; ret
+        int calls = 0;
+        for (int i = 0; i + 5 <= expected.Length; i++)
+            if (expected[i] == 0xE8 && cave + i + 5 + BitConverter.ToInt32(expected, i + 1) == sites.Predict) calls++;
+        Assert.Equal(2, calls);
 
-        // with F11 (VK_F11 = 0x7A): the percent comes from the test keys' state (+6) and the key is read
-        var debug = ExePatcher.Build(original, options with { Headers = 70, HeadersDebug = true });
-        Assert.True(debug.AsSpan().IndexOf(new byte[] { 0x6A, CodeCaves.HeadersKey, 0xFF, 0x15 }) > 0);
-        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { Headers = 20 }));
+        // the teams and the rise change the cave; out of range throws
+        Assert.True(HeaderRise.Code(cave, sites, 150, 1).AsSpan().IndexOf(new byte[] { 0x80, 0x7E, 0x47, 0x08, 0x0F, 0x83 }) > 0);   // jae: humans only
+        Assert.True(HeaderRise.Code(cave, sites, 50, 2).AsSpan().IndexOf(new byte[] { 0x80, 0x7E, 0x47, 0x08, 0x0F, 0x82 }) > 0);    // jb: the computer only
+        Assert.True(HeaderRise.Code(cave, sites, 50, 0).AsSpan().IndexOf(new byte[] { 0x3D, 112, 0, 0, 0 }) > 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { HeaderRise = 40 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { HeaderRise = 100, HeaderRiseTeams = 3 }));
+
+        // with every option (the kick entry is hooked too), the call is still the cave's
+        var every = new PeImage(ExePatcher.Build(original, options with { FreeKick = true, ShotPower = 80, ShotAccuracy = 50, SuperShot = 32, PassPowerGauges = true, HeaderRise = 100 }));
+        Assert.Equal(HeaderRise.Code(every.Rel32Target(sites.Call), sites, 100, 0), every.Read(every.Rel32Target(sites.Call), expected.Length));
     }
 
     [Fact]
@@ -2970,7 +2985,7 @@ public class EveryPresetBuildsTests(ITestOutputHelper output)
             var options = new PatchOptions(s.Half, s.FreeDirection, true, s.CloseDribble, true, s.FreeKick, s.FreeKickWeight, true, s.ShotPower, true,
                 s.ShotAccuracy, true, s.Spread, true, s.SpeedGap, true, s.SprintTurn, true, s.Tackle, true, s.LobPower, s.LoftedAim,
                 s.PassLead, true, s.StickDeadZone, s.CarrierTurn, s.CloseDribbleStrength, true, s.AccelerationGap, s.Headers, true, s.DefenceLine,
-                s.SuperShot, true, s.SuperShotSpeed, s.SuperShotWeight, s.SuperShotStar, s.OffBallPace);
+                s.SuperShot, true, s.SuperShotSpeed, s.SuperShotWeight, s.SuperShotStar, s.OffBallPace, HeaderRise: s.HeaderRise);
             var built = ExePatcher.Build(original, options);
             Assert.True(ExePatcher.Analyze(built).AlreadyPatched, preset.ToString());
 

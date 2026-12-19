@@ -343,6 +343,13 @@ internal sealed record BodyBalanceSites(int Function, int Balance, int[] Calls, 
 /// <param name="Immediates">The virtual addresses of the four bytes, each holding the game's constant (0x14, 0x14, 0x12, 6).</param>
 internal sealed record KeeperExitSites(int[] Immediates);
 
+/// <summary>Headers: the call of the trajectory prediction at the end of the kick function (#138).</summary>
+/// <param name="Call">The <c>call ball_trajectory_predict</c> of kick_ball (0x4781B1 in the reference build), 5 bytes, after <c>push 1 ; push ebx(0)</c>.</param>
+/// <param name="Predict">ball_trajectory_predict(target height, mode) (0x4777A0): with mode 1 it fills the ball's trajectory table, frame by frame,
+/// and returns the frame where the ball reaches the ground.</param>
+/// <param name="Ball">The ball pointer (0xBCCE94).</param>
+internal sealed record HeaderRiseSites(int Call, int Predict, int Ball);
+
 internal sealed record CounterLongBallSites(int Entry, int Carrier, int Ball, int ActiveStrategies, int Players);
 
 /// <summary>Ball in the face or in the groin: the game's "hit by the ball" reaction, and what the cave calls and writes.</summary>
@@ -1253,6 +1260,25 @@ internal sealed class ExeLocator
 	/// and the constant added to it (0x14 with the ball height term, 0x14 alone, 0x12 with it, 6). The four constants sit at +0x27, +0x31, +0x53, +0x5D.
 	/// </summary>
 	private const string KeeperExitCode = "48 74 31 83 E8 07 74 22 E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 8B C8 8B 42 50 99 81 E2 FF ?? ?? ?? ?? C2 C1 F8 ?? ?? ?? ?? 14 EB 34 E8 ?? ?? ?? ?? 83 C0 14 EB 2A E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 8B C8 8B 42 50 99 81 E2 FF ?? ?? ?? ?? C2 C1 F8 ?? ?? ?? ?? 12 EB 08 E8 ?? ?? ?? ?? 83 C0 06 50 E8";
+
+	/// <summary>The trajectory prediction call of the kick function. Null when the signature is not found exactly once, when the call does not
+	/// land in code, or when the ball pointer is not in a data section.</summary>
+	public static HeaderRiseSites? LocateHeaderRise(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(HeaderRiseCall).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		int call = hits[0] + 7, predict = image.Rel32Target(call), ball = image.ReadInt32(hits[0] + 0xE);
+		if (image.SectionOf(predict) is not { IsCode: true }) return null;
+		if (!image.Sections.Any(s => !s.IsCode && ball >= s.Va && (long)ball + 4 <= (long)s.Va + s.VirtualSize)) return null;
+		return new HeaderRiseSites(call, predict, ball);
+	}
+
+	/// <summary>
+	/// The end of kick_ball for a ball in flight: <c>push 1 ; push ebx ; mov byte [ecx+0x62],1 ; call ball_trajectory_predict ;
+	/// mov esi,[ball] ; fld [esi+0x1454]</c> (the landing point read from the flight block).
+	/// </summary>
+	private const string HeaderRiseCall = "6A 01 53 C6 41 62 01 E8 ?? ?? ?? ?? 8B 35 ?? ?? ?? ?? D9 86 54 14 00 00";
 
 	public static CounterLongBallSites? LocateCounterLongBall(byte[] exe)
 	{

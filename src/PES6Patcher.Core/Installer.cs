@@ -65,6 +65,8 @@ namespace PES6Patcher.Core;
 /// <param name="CrampChance">Cramps: the chance, in %, that an emptied gauge gives a cramp.</param>
 /// <param name="CrampEnergy">Cramps: the energy, in %, under which a player may get a cramp.</param>
 /// <param name="CrampWarning">Cramps: the seconds a cramped player runs slowed before he falls.</param>
+/// <param name="HeaderRise">Gentler headers: a header at goal rises at most this many cm above the contact (0 = off).</param>
+/// <param name="HeaderRiseTeams">Gentler headers: 0 = every player, 1 = the humans only, 2 = the computer only.</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -76,8 +78,8 @@ namespace PES6Patcher.Core;
 /// <param name="CloseDribbleStrength">With close dribbling, how much the touches are shortened, in % of the first version's reduction.</param>
 /// <param name="CloseDribbleStrengthDebug">Test key: F10 in a match changes the close dribbling strength.</param>
 /// <param name="AccelerationGap">Acceleration gap between players: the acceleration stat weighs twice as much.</param>
-/// <param name="Headers">Height of the human teams' headers, in % of the game's (100 = unchanged).</param>
-/// <param name="HeadersDebug">Test key: F11 in a match changes the headers share.</param>
+/// <param name="Headers">Ignored since the gentler headers became <paramref name="HeaderRise"/> (#138); kept in its place (the parameters are positional).</param>
+/// <param name="HeadersDebug">Ignored (it was the F11 test key of the old gentler headers).</param>
 /// <param name="DefenceLine">Higher defensive line: share of the game's fixed drop taken off, in % (0 = unchanged).</param>
 /// <param name="ForwardRuns">The forwards can be picked as the runner of the run beyond the last line (the game only picked defenders and midfielders): more runs into the box.</param>
 /// <param name="ShotGaugeSpeed">Speed at which the shot gauge fills, in % of the game's (100 = unchanged).</param>
@@ -194,7 +196,9 @@ public sealed record InstallSettings(
     bool Cramps = false,
     int CrampChance = PatchOptions.DefaultCrampChance,
     int CrampEnergy = PatchOptions.DefaultCrampEnergy,
-    int CrampWarning = PatchOptions.DefaultCrampWarning
+    int CrampWarning = PatchOptions.DefaultCrampWarning,
+    int HeaderRise = 0,
+    int HeaderRiseTeams = 0
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -233,7 +237,6 @@ public static class Installer
                 ? settings.StickDeadZone
                 : PatchOptions.GameStickDeadZone,
             carrierTurn = settings.Gameplay ? settings.CarrierTurn : 0,
-            headers = settings.Gameplay ? settings.Headers : 100,
             defenceLine = settings.Gameplay ? settings.DefenceLine : 0,
             offBallPace = settings.Gameplay ? settings.OffBallPace : 0,
             superShot = settings.Gameplay ? settings.SuperShot : 0;
@@ -266,6 +269,7 @@ public static class Installer
         int keeperExit = settings.Gameplay && settings.KeeperExit ? settings.KeeperExitFrames : 0;
         bool breath = settings.Gameplay && settings.Breath;
         bool cramps = breath && settings.Cramps;
+        int headerRise = settings.Gameplay ? settings.HeaderRise : 0;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -288,7 +292,7 @@ public static class Installer
             || tackle != 100
             || (settings.Gameplay && settings.LoftedAim)
             || passLead < 100
-            || headers < 100
+            || headerRise != 0
             || superShot > 0
             || stickDeadZone != PatchOptions.GameStickDeadZone
             || carrierTurn > 0
@@ -357,8 +361,8 @@ public static class Installer
                         settings.CloseDribbleStrength,
                         closeDribble && settings.CloseDribbleStrengthDebug,
                         accelerationGap,
-                        headers,
-                        headers < 100 && settings.HeadersDebug,
+                        100,
+                        false,
                         defenceLine,
                         superShot,
                         superShot > 0 && settings.SuperShotDebug,
@@ -420,7 +424,9 @@ public static class Installer
                         cramps,
                         settings.CrampChance,
                         settings.CrampEnergy,
-                        settings.CrampWarning
+                        settings.CrampWarning,
+                        headerRise,
+                        settings.HeaderRiseTeams
                     )
                 )
                 : original;
@@ -550,10 +556,8 @@ public static class Installer
             log(Loc.T("Log.PassLead", passLead));
         if (passLead < 100 && settings.PassLeadDebug)
             log(Loc.T("Log.PassLeadDebug"));
-        if (headers < 100)
-            log(Loc.T("Log.Headers", headers));
-        if (headers < 100 && settings.HeadersDebug)
-            log(Loc.T("Log.HeadersDebug"));
+        if (headerRise != 0)
+            log(Loc.T("Log.HeaderRise", headerRise / 100.0, Loc.T("Gameplay.HeaderRiseTeams" + settings.HeaderRiseTeams)));
         if (superShot > 0)
             log(Loc.T("Log.SuperShot", settings.SuperShotSpeed, superShot));
         if (superShot > 0 && settings.SuperShotWeight > 0)

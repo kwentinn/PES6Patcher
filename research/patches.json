@@ -3117,5 +3117,20 @@
         "patched": "E8 4A 54 00 00"
       }
     ]
+  },
+  "header-rise-patcher": {
+    "about": "2026-12-19, check of the gentler headers port (#138, branch feat/header-rise): the patcher's cave HeaderRise.Code (rise 100 cm = 224 units, every player; 216 bytes, no counters) placed at 0x47D600 with its call for that address, and its hook CALL at 0x4781B1. Same logic as header-rise, the player read at [esp+0x4C] (16 bytes of locals). Do not apply with header-cap or header-rise.",
+    "bytes": [
+      {
+        "address": "0x47D600",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "60 83 EC 10 6A 01 6A 00 E8 93 A1 FF FF 83 C4 08 89 44 24 08 8B 74 24 4C 0F B6 46 16 3C 1E 74 0C 3C 21 74 08 3C 22 0F 85 A7 00 00 00 8B 1D 94 CE BC 00 D9 43 10 DB 5C 24 0C D9 83 80 04 00 00 D8 63 10 DB 5C 24 04 0F BE 46 14 8B 4C 24 04 31 C1 0F 88 7D 00 00 00 8B 4C 24 0C 85 C0 79 02 F7 D9 81 F9 80 16 00 00 0F 8C 67 00 00 00 BA FF FF FF 7F BF 01 00 00 00 3B 7C 24 08 7F 1B 83 FF 64 7F 16 D9 84 BB FC 07 00 00 DB 1C 24 8B 04 24 39 D0 7D 02 89 C2 47 EB DF D9 43 14 DB 1C 24 8B 04 24 29 D0 3D E0 00 00 00 7E 2A 89 44 24 04 C7 44 24 0C E0 00 00 00 DB 44 24 0C DB 44 24 04 DE F9 D9 FA D8 4B 30 D9 5B 30 6A 01 6A 00 E8 D0 A0 FF FF 83 C4 08 83 C4 10 61 C3"
+      },
+      {
+        "address": "0x4781B1",
+        "original": "E8 EA F5 FF FF",
+        "patched": "E8 4A 54 00 00"
+      }
+    ]
   }
 }

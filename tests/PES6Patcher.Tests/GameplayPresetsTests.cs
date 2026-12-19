@@ -16,7 +16,7 @@ public class GameplayPresetsTests
         Assert.Equal(PatchOptions.DefaultCloseDribbleStrength, pro.CloseDribbleStrength);
         Assert.Equal(PatchOptions.DefaultShotAccuracy, pro.ShotAccuracy);
         Assert.Equal(PatchOptions.DefaultPassLead, pro.PassLead);
-        Assert.Equal(PatchOptions.DefaultHeaders, pro.Headers);
+        Assert.Equal((PatchOptions.DefaultHeaderRise, 0), (pro.HeaderRise, pro.HeaderRiseTeams));
         Assert.Equal(PatchOptions.DefaultTackle, pro.Tackle);
         Assert.Equal(PatchOptions.DefaultDefenceLine, pro.DefenceLine);
         Assert.Equal(PatchOptions.DefaultOffBallPace, pro.OffBallPace);
@@ -83,7 +83,7 @@ public class GameplayPresetsTests
             Assert.InRange(s.ShotPower, PatchOptions.MinShotPower, PatchOptions.MaxShotPower - 1);
             Assert.InRange(s.ShotAccuracy, PatchOptions.MinShotAccuracy, PatchOptions.MaxShotAccuracy - 1);
             Assert.InRange(s.PassLead, PatchOptions.MinPassLead, PatchOptions.MaxPassLead - 1);
-            Assert.InRange(s.Headers, PatchOptions.MinHeaders, PatchOptions.MaxHeaders - 1);
+            Assert.InRange(s.HeaderRise, PatchOptions.MinHeaderRise, PatchOptions.MaxHeaderRise);
             Assert.InRange(s.SuperShot, PatchOptions.MinSuperShot, PatchOptions.MaxSuperShot);
             Assert.InRange(s.SuperShotSpeed, PatchOptions.MinSuperShotSpeed, PatchOptions.MaxSuperShotSpeed);
             Assert.InRange(s.SuperShotWeight, PatchOptions.MinSuperShotWeight, PatchOptions.MaxSuperShotWeight);

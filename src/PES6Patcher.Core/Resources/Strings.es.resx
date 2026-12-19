@@ -471,21 +471,6 @@
   <data name="Gameplay.Headers" xml:space="preserve">
     <value>Remates de cabeza más suaves</value>
   </data>
-  <data name="Gameplay.HeadersPercent" xml:space="preserve">
-    <value>% de la altura del juego</value>
-  </data>
-  <data name="Gameplay.HeadersDebug" xml:space="preserve">
-    <value>Prueba: F11 en un partido lo cambia (+10 %)</value>
-  </data>
-  <data name="Log.HeadersDebug" xml:space="preserve">
-    <value>Tecla de prueba de los remates de cabeza: F11 en un partido suma 10 % (vuelve al 30 % tras el 100 %), se muestra en pantalla.</value>
-  </data>
-  <data name="Overlay.Headers" xml:space="preserve">
-    <value>REMATES DE CABEZA: {0} % (F11)</value>
-  </data>
-  <data name="Log.Headers" xml:space="preserve">
-    <value>Remates de cabeza: los de los equipos humanos salen al {0} % de la altura del juego (se mantiene la velocidad), así que ya no pasan por encima del larguero.</value>
-  </data>
   <data name="Gameplay.SuperShot" xml:space="preserve">
     <value>Supertiro: mantén L1 + R1 al disparar (un tiro, no un globo, por encima de la velocidad máxima del juego)</value>
   </data>
@@ -790,7 +775,7 @@
     <value>Reduce el error de puntería (dirección y altura) de los tiros de tus jugadores. Los tiros de la IA no cambian. Los globos (L1) son más planos (75 % de su altura), con el porcentaje de potencia indicado.</value>
   </data>
   <data name="Info.Headers" xml:space="preserve">
-    <value>Los remates de cabeza de tus jugadores salen más bajos (se mantiene la velocidad), así que dejan de pasar por encima del larguero.</value>
+    <value>Los remates de cabeza a puerta ya no salen en globo: el balón sube como máximo la altura elegida por encima del contacto (1 m por defecto), así que dejan de pasar varios metros por encima del larguero. Los remates planos o hacia abajo quedan como los hace el juego.</value>
   </data>
   <data name="Info.SuperShot" xml:space="preserve">
     <value>Un tiro lanzado manteniendo L1 y R1 deja de ser un globo: es un disparo raso, más rápido que los del juego. Tú eliges la altura y la velocidad del balón, el peso añadido en vuelo para una estrella y el atributo mínimo de tiro. Experimental.</value>
@@ -1267,5 +1252,23 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   </data>
   <data name="Info.Cramps" xml:space="preserve">
     <value>Necesita el aliento. Un jugador cansado (por debajo de la energía elegida, 25 % por defecto) que vacía su barra de sprint corriendo puede tener un calambre (8 % de las veces por defecto). Primero frena y trota unos segundos (3 por defecto), el tiempo de pasar el balón; luego cae y se queda en el suelo como un lesionado. Después juega hasta el final del partido, al trote: cámbielo usted si quiere. Los jugadores de la máquina también tienen calambres. El partido siguiente empieza sin calambres.</value>
+  </data>
+  <data name="Hook.HeaderRise" xml:space="preserve">
+    <value>gentler headers (the trajectory prediction call of the kick function)</value>
+  </data>
+  <data name="Log.HeaderRise" xml:space="preserve">
+    <value>Remates de cabeza más suaves: un remate de cabeza a puerta sube como máximo {0:0.00} m por encima del contacto ({1}), así que ya no pasa en globo por encima del larguero.</value>
+  </data>
+  <data name="Gameplay.HeaderRise" xml:space="preserve">
+    <value>m de subida como máximo</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams0" xml:space="preserve">
+    <value>Todos los jugadores</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams1" xml:space="preserve">
+    <value>Solo jugadores humanos</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams2" xml:space="preserve">
+    <value>Solo la CPU</value>
   </data>
 </root>

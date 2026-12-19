@@ -471,21 +471,6 @@
   <data name="Gameplay.Headers" xml:space="preserve">
     <value>Cabeceios mais suaves</value>
   </data>
-  <data name="Gameplay.HeadersPercent" xml:space="preserve">
-    <value>% da altura do jogo</value>
-  </data>
-  <data name="Gameplay.HeadersDebug" xml:space="preserve">
-    <value>Teste: F11 na partida altera (+10%)</value>
-  </data>
-  <data name="Log.HeadersDebug" xml:space="preserve">
-    <value>Tecla de teste dos cabeceios: F11 na partida soma 10% (volta a 30% depois de 100%), exibido na tela.</value>
-  </data>
-  <data name="Overlay.Headers" xml:space="preserve">
-    <value>CABECEIOS: {0}% (F11)</value>
-  </data>
-  <data name="Log.Headers" xml:space="preserve">
-    <value>Cabeceios: os dos times dos jogadores saem a {0}% da altura do jogo (a velocidade é mantida), para não passarem mais por cima do travessão.</value>
-  </data>
   <data name="Gameplay.SuperShot" xml:space="preserve">
     <value>Super chute: segure L1 + R1 ao chutar (um chute, não uma cobertura, acima da velocidade máxima do jogo)</value>
   </data>
@@ -790,7 +775,7 @@
     <value>Reduz o erro de mira (direção e altura) dos chutes dos seus jogadores. Os chutes da IA não mudam. As coberturas (L1) ficam mais rasas (75% da altura), com a porcentagem de força indicada.</value>
   </data>
   <data name="Info.Headers" xml:space="preserve">
-    <value>Os cabeceios dos seus jogadores saem mais baixos (a velocidade é mantida), para não passarem mais por cima do travessão.</value>
+    <value>Os cabeceios ao gol não saem mais em balão: a bola sobe no máximo a altura escolhida acima do contato (1 m por padrão), para não passarem mais vários metros por cima do travessão. Os cabeceios retos ou para baixo ficam como o jogo os faz.</value>
   </data>
   <data name="Info.SuperShot" xml:space="preserve">
     <value>Um chute dado segurando L1 e R1 deixa de ser uma cobertura: vira uma finalização rasteira e mais rápida que as do jogo. Você define a altura e a velocidade da bola, o peso adicionado no voo para um craque e o atributo de chute mínimo. Experimental.</value>
@@ -1267,5 +1252,23 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   </data>
   <data name="Info.Cramps" xml:space="preserve">
     <value>Precisa do fôlego. Um jogador cansado (abaixo da energia escolhida, 25 % por padrão) que esvazia a barra de sprint correndo pode ter uma cãibra (8 % das vezes por padrão). Primeiro ele desacelera e trota alguns segundos (3 por padrão), o tempo de passar a bola; depois cai e fica no chão como um lesionado. Depois joga até o fim da partida, trotando: substitua-o você mesmo se quiser. Os jogadores da máquina também têm cãibras. A partida seguinte começa sem cãibras.</value>
+  </data>
+  <data name="Hook.HeaderRise" xml:space="preserve">
+    <value>gentler headers (the trajectory prediction call of the kick function)</value>
+  </data>
+  <data name="Log.HeaderRise" xml:space="preserve">
+    <value>Cabeceios mais suaves: um cabeceio ao gol sobe no máximo {0:0.00} m acima do contato ({1}), para não passar mais por cima do travessão em balão.</value>
+  </data>
+  <data name="Gameplay.HeaderRise" xml:space="preserve">
+    <value>m de subida no máximo</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams0" xml:space="preserve">
+    <value>Todos os jogadores</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams1" xml:space="preserve">
+    <value>Só jogadores humanos</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams2" xml:space="preserve">
+    <value>Só o computador</value>
   </data>
 </root>

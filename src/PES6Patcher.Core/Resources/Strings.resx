@@ -471,21 +471,6 @@
   <data name="Gameplay.Headers" xml:space="preserve">
     <value>Gentler headers</value>
   </data>
-  <data name="Gameplay.HeadersPercent" xml:space="preserve">
-    <value>% of the game's height</value>
-  </data>
-  <data name="Gameplay.HeadersDebug" xml:space="preserve">
-    <value>Test: F11 in a match changes it (+10 %)</value>
-  </data>
-  <data name="Log.HeadersDebug" xml:space="preserve">
-    <value>Headers test key: F11 in a match adds 10 % (back to 30 % after 100 %), shown on screen.</value>
-  </data>
-  <data name="Overlay.Headers" xml:space="preserve">
-    <value>HEADERS: {0} % (F11)</value>
-  </data>
-  <data name="Log.Headers" xml:space="preserve">
-    <value>Headers: the human teams' headers leave at {0} % of the game's height (the speed is kept), so they stop flying over the bar.</value>
-  </data>
   <data name="Gameplay.SuperShot" xml:space="preserve">
     <value>Super shot: hold L1 + R1 when shooting (a shot, not a lob, above the game's top speed)</value>
   </data>
@@ -790,7 +775,7 @@
     <value>Reduces the aiming error (direction and height) of your players' shots. The AI's shots do not change. Lobs (L1) are flatter (75 % of their height), with the power percentage given.</value>
   </data>
   <data name="Info.Headers" xml:space="preserve">
-    <value>Your players' headers leave lower (the speed is kept), so they stop going over the bar.</value>
+    <value>Headers at goal no longer loop up: the ball rises at most the height set above the contact (1 m by default), so headers stop flying metres over the bar. Flat and downward headers stay as the game makes them.</value>
   </data>
   <data name="Info.SuperShot" xml:space="preserve">
     <value>A shot taken holding L1 and R1 is no longer a lob: it is a flat strike, faster than the game's. You set the ball height and speed, the weight added in flight for a star, and the minimum shooting stat. Experimental.</value>
@@ -1267,5 +1252,23 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   </data>
   <data name="Info.Cramps" xml:space="preserve">
     <value>Needs the breath. A tired player (under the chosen energy, 25 % by default) who empties his sprint gauge while running may get a cramp (8 % of the time by default). First he slows down and jogs for a few seconds (3 by default), with time to pass the ball; then he falls and stays on the ground as an injured player. He plays on until the end of the match, at a jog: take him off yourself if you want. Computer players get cramps too. The next match starts without cramps.</value>
+  </data>
+  <data name="Hook.HeaderRise" xml:space="preserve">
+    <value>gentler headers (the trajectory prediction call of the kick function)</value>
+  </data>
+  <data name="Log.HeaderRise" xml:space="preserve">
+    <value>Gentler headers: a header at goal rises {0:0.00} m at most above the contact ({1}), so it no longer loops over the bar.</value>
+  </data>
+  <data name="Gameplay.HeaderRise" xml:space="preserve">
+    <value>m of rise at most</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams0" xml:space="preserve">
+    <value>Every player</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams1" xml:space="preserve">
+    <value>Human players only</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams2" xml:space="preserve">
+    <value>The computer only</value>
   </data>
 </root>
