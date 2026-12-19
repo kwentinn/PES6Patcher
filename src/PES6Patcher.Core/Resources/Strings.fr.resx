@@ -471,21 +471,6 @@
   <data name="Gameplay.Headers" xml:space="preserve">
     <value>Têtes plus douces</value>
   </data>
-  <data name="Gameplay.HeadersPercent" xml:space="preserve">
-    <value>% de la hauteur du jeu</value>
-  </data>
-  <data name="Gameplay.HeadersDebug" xml:space="preserve">
-    <value>Test : F11 en match la change (+10 %)</value>
-  </data>
-  <data name="Log.HeadersDebug" xml:space="preserve">
-    <value>Touche de test des têtes : F11 en match ajoute 10 % (retour à 30 % après 100 %), affiché à l'écran.</value>
-  </data>
-  <data name="Overlay.Headers" xml:space="preserve">
-    <value>TÊTES : {0} % (F11)</value>
-  </data>
-  <data name="Log.Headers" xml:space="preserve">
-    <value>Têtes : celles des équipes des joueurs partent à {0} % de la hauteur du jeu (la vitesse est gardée), pour ne plus passer au-dessus de la barre.</value>
-  </data>
   <data name="Gameplay.SuperShot" xml:space="preserve">
     <value>Super frappe : L1 + R1 en tirant (une frappe, pas un lob, plus rapide que le jeu)</value>
   </data>
@@ -790,7 +775,7 @@
     <value>Réduit l'écart de visée (direction et hauteur) des tirs de tes joueurs. Ceux de l'IA ne changent pas. Les lobs (L1) sont plus tendus (75 % de leur hauteur), avec le pourcentage de puissance indiqué.</value>
   </data>
   <data name="Info.Headers" xml:space="preserve">
-    <value>Les têtes de tes joueurs partent moins haut (la vitesse est gardée), pour ne plus passer au-dessus de la barre.</value>
+    <value>Les têtes au but ne partent plus en cloche : le ballon monte au plus de la hauteur réglée au-dessus du contact (1 m par défaut), pour que les têtes ne passent plus à plusieurs mètres au-dessus de la barre. Les têtes à plat ou piquées restent comme le jeu les fait.</value>
   </data>
   <data name="Info.SuperShot" xml:space="preserve">
     <value>Un tir pris en maintenant L1 et R1 n'est plus un lob : c'est une frappe tendue, plus rapide que celles du jeu. Tu règles la hauteur et la vitesse du ballon, le poids ajouté en vol pour une star, et la précision de tir minimale. Expérimental.</value>
@@ -1267,5 +1252,23 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   </data>
   <data name="Info.Cramps" xml:space="preserve">
     <value>Demande le souffle. Un joueur fatigué (sous l'énergie choisie, 25 % par défaut) qui vide sa jauge de sprint en courant peut avoir une crampe (8 % des fois par défaut). D'abord il ralentit et trottine quelques secondes (3 par défaut), le temps de passer le ballon ; puis il tombe et reste au sol comme un blessé. Il joue ensuite jusqu'à la fin du match, au trot : sortez-le vous-même si vous voulez. Les joueurs de l'ordinateur ont aussi des crampes. Le match suivant commence sans crampe.</value>
+  </data>
+  <data name="Hook.HeaderRise" xml:space="preserve">
+    <value>têtes plus douces (l'appel de la prédiction de trajectoire de la frappe)</value>
+  </data>
+  <data name="Log.HeaderRise" xml:space="preserve">
+    <value>Têtes plus douces : une tête au but monte de {0:0.00} m au plus au-dessus du contact ({1}), pour ne plus passer en cloche au-dessus de la barre.</value>
+  </data>
+  <data name="Gameplay.HeaderRise" xml:space="preserve">
+    <value>m de montée au plus</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams0" xml:space="preserve">
+    <value>Tous les joueurs</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams1" xml:space="preserve">
+    <value>Joueurs humains seulement</value>
+  </data>
+  <data name="Gameplay.HeaderRiseTeams2" xml:space="preserve">
+    <value>L'ordinateur seulement</value>
   </data>
 </root>

@@ -19,8 +19,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="LoftedAim">Lofted passes follow the press and the stick more: the distance wanted grows with the square of the gauge (same maximum), and the receiver must be within 22.5 degrees of the stick (45 in the game).</param>
 /// <param name="PassLead">How far ahead of the receiver a pass is aimed, in % of the game's lead (100 = unchanged): through passes no longer run out of play.</param>
 /// <param name="PassLeadDebug">Test key: F9 in game changes <paramref name="PassLead"/> by 10 % and shows it (through Kitserver).</param>
-/// <param name="Headers">Height of the human teams' headers, in % of the game's (100 = unchanged): headers no longer fly over the bar.</param>
-/// <param name="HeadersDebug">Test key: F11 in game changes <paramref name="Headers"/> by 10 % and shows it (through Kitserver).</param>
+/// <param name="Headers">Ignored since the gentler headers became <paramref name="HeaderRise"/> (#138): it was the height of the human teams' headers, in % of the game's.</param>
+/// <param name="HeadersDebug">Ignored (it was the F11 test key of <paramref name="Headers"/>).</param>
 /// <param name="SuperShot">Height of a human team's shot taken with L1 and R1 held (the super shot: a shot, not a lob), in the kick function's units (the game's shots: 13 to 35; 0 = off).</param>
 /// <param name="SuperShotDebug">Test key: F12 in game changes <paramref name="SuperShot"/> by 2 and shows it (through Kitserver).</param>
 /// <param name="SuperShotSpeed">Speed of a super shot, in the kick function's units (the game's shots peak around 30 700).</param>
@@ -89,6 +89,8 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="CrampChance">Cramps: the chance, in %, that an emptied gauge gives a cramp (<see cref="MinCrampChance"/> to <see cref="MaxCrampChance"/>).</param>
 /// <param name="CrampEnergy">Cramps: the energy, in % of its max, under which a player may get a cramp (<see cref="MinCrampEnergy"/> to <see cref="MaxCrampEnergy"/>).</param>
 /// <param name="CrampWarning">Cramps: the seconds a cramped player runs slowed before he falls (<see cref="MinCrampWarning"/> to <see cref="MaxCrampWarning"/>; 0 = he falls at once).</param>
+/// <param name="HeaderRise">Gentler headers (#138): a header at goal rises at most this many cm above the contact (<see cref="MinHeaderRise"/> to <see cref="MaxHeaderRise"/>; 0 = off).</param>
+/// <param name="HeaderRiseTeams">Gentler headers: 0 = every player, 1 = the humans only, 2 = the computer only.</param>
 /// <param name="GroundPassCurve">Curved ground passes: R2 held with the pass button (cross or triangle) bends the pass, with the side the game picked (its curl and side are already written on every pass, but a rolling ball ignored them); a human's ground pass without R2 goes straight (the game bent the ones that lift off by a hair), L1 + triangle keeps the game's curve.</param>
 public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = true, bool CloseDribble = false, bool SkipIntro = false, bool FreeKick = false,
 	int FreeKickWeight = PatchOptions.DefaultFreeKickWeight, bool FreeKickDebug = false, int ShotPower = 100, bool ShotPowerDebug = false,
@@ -100,7 +102,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning, int HeaderRise = 0, int HeaderRiseTeams = 0)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -185,8 +187,6 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	/// <summary>Pass lead, in % of the game's (100 = unchanged): default (tested in game) and limits.</summary>
 	public const int DefaultPassLead = 60, MinPassLead = 30, MaxPassLead = 100;
 
-	/// <summary>Headers of the human teams: height, in % of the game's (100 = unchanged): default and limits.</summary>
-	public const int DefaultHeaders = 70, MinHeaders = 30, MaxHeaders = 100;
 
 	/// <summary>
 	/// Super shot (L1 + R1 held on a shot of a human team): the height it leaves at, in the kick function's units
@@ -225,6 +225,9 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 
 	/// <summary>Keeper: comes out later, in frames taken off his estimated time to reach the ball (CPU A/B over 8 matches, 2026-12-14: 12 frames, on-target shots became goals 32 % of the time against 12 % without).</summary>
 	public const int DefaultKeeperExit = 8, MinKeeperExit = 1, MaxKeeperExit = 20;
+
+	/// <summary>Gentler headers: highest rise of a header at goal, in cm (pad test 2026-12-19: 1 m, "they leave well"), limits and step.</summary>
+	public const int DefaultHeaderRise = 100, MinHeaderRise = 50, MaxHeaderRise = 150, HeaderRiseStep = 25;
 
 	/// <summary>Team spread across the pitch, in % away from the centre of the team: default and limits (tuned in game).</summary>
 	public const int DefaultSpread = 20, MinSpread = 10, MaxSpread = 40;
@@ -368,6 +371,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The cramps can be added (the breath's and the ball hit's sites, and the sprint gauge's clamp, are found).</summary>
 	public bool Cramps { get; init; }
 
+	/// <summary>The gentler headers can be added (the trajectory prediction call of the kick function is found).</summary>
+	public bool HeaderRise { get; init; }
+
 	/// <summary>The cross gauge can be added (the cross start, its three calls and the power computation are found).</summary>
 	public bool CrossGauge { get; init; }
 
@@ -382,7 +388,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps;
+	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps || HeaderRise;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -452,6 +458,7 @@ public static class ExePatcher
 				HandballLenient = ExeLocator.LocateHandball(exe) != null && ExeLocator.LocateHandballLenient(exe) != null,
 				Breath = ExeLocator.LocateBreath(exe) != null,
 				Cramps = ExeLocator.LocateCramps(exe) != null,
+				HeaderRise = ExeLocator.LocateHeaderRise(exe) != null,
 				AccelerationGap = ExeLocator.LocateAcceleration(exe) != null,
 				PassPowerGauges = ExeLocator.LocatePassGauges(exe) != null,
 				DefenceLine = ExeLocator.LocateDefenceLine(exe) != null,
@@ -493,7 +500,7 @@ public static class ExePatcher
 			throw new PatchException(dribble == null ? problems : [Loc.T("Check.Location", Loc.T("Hook.AiDribble"), 0)]);
 		if (options.SkipIntro && intro == null) throw new PatchException(problems);
 		if (options.FreeKick && freeKick == null) throw new PatchException(problems);
-		if ((options.ShotPower < 100 || options.ShotAccuracy < 100 || options.Headers < 100 || options.SuperShot > 0 || options.BallPush) && shot == null) throw new PatchException(problems);
+		if ((options.ShotPower < 100 || options.ShotAccuracy < 100 || options.SuperShot > 0 || options.BallPush) && shot == null) throw new PatchException(problems);
 		if (options.SuperShot != 0 && options.SuperShot is < PatchOptions.MinSuperShot or > PatchOptions.MaxSuperShot)
 			throw new ArgumentOutOfRangeException(nameof(options), options.SuperShot, null);
 		if (options.SuperShot != 0 && options.SuperShotSpeed is < PatchOptions.MinSuperShotSpeed or > PatchOptions.MaxSuperShotSpeed)
@@ -503,8 +510,6 @@ public static class ExePatcher
 		if (options.SuperShot != 0 && options.SuperShotWeight > 0 && options.SuperShotStar is < PatchOptions.MinSuperShotStar or > PatchOptions.MaxSuperShotStar)
 			throw new ArgumentOutOfRangeException(nameof(options), options.SuperShotStar, null);
 		if (options.SuperShot != 0 && options.SuperShotWeight > 0 && freeKick == null) throw new PatchException(problems);
-		if (options.Headers is < PatchOptions.MinHeaders or > PatchOptions.MaxHeaders)
-			throw new ArgumentOutOfRangeException(nameof(options), options.Headers, null);
 		if (options.ShotPower is < PatchOptions.MinShotPower or > PatchOptions.MaxShotPower)
 			throw new ArgumentOutOfRangeException(nameof(options), options.ShotPower, null);
 		if (options.ShotAccuracy is < PatchOptions.MinShotAccuracy or > PatchOptions.MaxShotAccuracy)
@@ -575,9 +580,8 @@ public static class ExePatcher
 			speedKey = options.SpeedGap != 100 && options.SpeedGapDebug, sprintKey = options.SprintTurn > 0 && options.SprintTurnDebug,
 			tackleKey = options.Tackle != 100 && options.TackleDebug,
 			passLeadKey = options.PassLead < 100 && options.PassLeadDebug,
-			headersKey = options.Headers < 100 && options.HeadersDebug,
 			superShotKey = options.SuperShot > 0 && options.SuperShotDebug;
-		if ((freeKickKey || shotKey || accuracyKey || spreadKey || speedKey || sprintKey || tackleKey || passLeadKey || strengthKey || headersKey || superShotKey) && freeKick == null) throw new PatchException(problems);
+		if ((freeKickKey || shotKey || accuracyKey || spreadKey || speedKey || sprintKey || tackleKey || passLeadKey || strengthKey || superShotKey) && freeKick == null) throw new PatchException(problems);
 		var keys = new List<CodeCaves.TestKey>();
 		(int Texts, int Stride) KeyTexts(int max, string key, int step = CodeCaves.TestKeyStep)
 		{
@@ -632,11 +636,6 @@ public static class ExePatcher
 			var (texts, stride) = KeyTexts(PatchOptions.MaxCloseDribbleStrength, "Overlay.CloseDribbleStrength", CodeCaves.CloseDribbleStrengthStep);
 			keys.Add(CodeCaves.CloseDribbleStrengthTestKey(options.CloseDribbleStrength, texts, stride));
 		}
-		if (headersKey)
-		{
-			var (texts, stride) = KeyTexts(PatchOptions.MaxHeaders, "Overlay.Headers");
-			keys.Add(CodeCaves.HeadersTestKey(options.Headers, texts, stride));
-		}
 		if (superShotKey)
 		{
 			var (texts, stride) = KeyTexts(PatchOptions.MaxSuperShot, "Overlay.SuperShot", CodeCaves.SuperShotStep);
@@ -652,27 +651,24 @@ public static class ExePatcher
 
 		// free kicks: heavier ball after a free kick shot; its state lives in the end of .rdata
 		bool shots = options.ShotPower < 100 || options.ShotAccuracy < 100 || options.FreeKickPower;   // the free kick power needs the set piece flag these hooks write
-		bool headers = options.Headers < 100;
 		bool superShot = options.SuperShot > 0;
 		bool tackle = options.Tackle != 100;
-		var humans = shots || headers || superShot || tackle || options.BallPush ? shot : null;   // human teams learnt at the kick function's entry
+		var humans = shots || superShot || tackle || options.BallPush ? shot : null;   // human teams learnt at the kick function's entry
 		bool superWeight = superShot && options.SuperShotWeight > 0;
 		var superFix = superShot
 			? new CodeCaves.SuperShotFix(options.SuperShotSpeed, options.SuperShot, superShotKey ? CodeCaves.SuperShotStateAddress(freeKick!) : 0,
 				superWeight ? options.SuperShotWeight : 0, options.SuperShotStar, superWeight ? CodeCaves.SuperShotHeavyAddress(freeKick!) : 0)
 			: null;
-		// headers of the human teams: height scaled at the kick function's entry (state word of the F11 key, when set)
-		var headerFix = headers ? new CodeCaves.HeaderFix(options.Headers, headersKey ? CodeCaves.HeadersStateAddress(freeKick!) : 0) : null;
-		if (headers || superShot) image.MakeWritable(image.SectionOf(shot!.HumanScores)!);
+		if (superShot) image.MakeWritable(image.SectionOf(shot!.HumanScores)!);
 		int freeKickShotReturn = 0;
 		if (options.FreeKick)
 		{
 			if (options.FreeKickWeight is < PatchOptions.MinFreeKickWeight or > PatchOptions.MaxFreeKickWeight)
 				throw new ArgumentOutOfRangeException(nameof(options), options.FreeKickWeight, null);
 			float unit = image.ReadFloat(freeKick!.Weight) / 100f;
-			int size = CodeCaves.FreeKick(0, freeKick, unit, options.FreeKickWeight, testKeysSetUp, humans, headerFix, superFix).Cave.Length;
+			int size = CodeCaves.FreeKick(0, freeKick, unit, options.FreeKickWeight, testKeysSetUp, humans, superFix).Cave.Length;
 			int at = Cave(size);
-			var (cave, entries, shotReturn) = CodeCaves.FreeKick(at, freeKick, unit, options.FreeKickWeight, testKeysSetUp, humans, headerFix, superFix);
+			var (cave, entries, shotReturn) = CodeCaves.FreeKick(at, freeKick, unit, options.FreeKickWeight, testKeysSetUp, humans, superFix);
 			plan.Add((at, cave));
 			plan.AddRange(entries);
 			image.MakeWritable(image.SectionOf(freeKick.State)!);
@@ -683,8 +679,8 @@ public static class ExePatcher
 			// without the free kick hook at the kick function's entry, the test keys and human teams get one of their own
 			int kickEntry = humans?.KickEntry ?? freeKick!.KickEntry;
 			var testKeys = keys.Count > 0 ? freeKick : null;
-			var hook = CodeCaves.KickEntryExtras(0, kickEntry, testKeys, testKeysSetUp, humans, headerFix, superFix);
-			hook = CodeCaves.KickEntryExtras(Cave(hook.CaveBytes.Length), kickEntry, testKeys, testKeysSetUp, humans, headerFix, superFix);
+			var hook = CodeCaves.KickEntryExtras(0, kickEntry, testKeys, testKeysSetUp, humans, superFix);
+			hook = CodeCaves.KickEntryExtras(Cave(hook.CaveBytes.Length), kickEntry, testKeys, testKeysSetUp, humans, superFix);
 			plan.Add((hook.Cave, hook.CaveBytes));
 			plan.Add((hook.Entry, hook.EntryBytes));
 		}
@@ -1189,6 +1185,13 @@ public static class ExePatcher
 			var sites = ExeLocator.LocateCramps(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.Cramps"), 0)]);
 			Cramps.Plan(sites, options.CrampChance, options.CrampEnergy, options.CrampWarning, plan, Cave);
 			image.MakeWritable(image.SectionOf(sites.State)!);
+		}
+
+		// gentler headers (#138, allocated last): the trajectory prediction call of the kick function goes to a cave that caps the rise
+		if (options.HeaderRise != 0)
+		{
+			var sites = ExeLocator.LocateHeaderRise(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.HeaderRise"), 0)]);
+			HeaderRise.Plan(sites, options.HeaderRise, options.HeaderRiseTeams, plan, Cave);
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);
