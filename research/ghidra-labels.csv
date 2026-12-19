@@ -422,3 +422,7 @@ f,508FE0,penalty_area_side,"(x, z) +-1 (sign of x) inside a penalty area (|z|<51
 f,8D7200,injured_lie_time,"(player) minimum lying time of an injured player in units of 0x3BE12A4: in play x7/x12/x17 by injury class 0/1/2, stopped x4/x6/x12; 2026-12-19"
 f,903710,player_state_70_phase3,"state 70 phase 3: waits clock - fall time >= injured_lie_time then gets up (class<2, phase 6) or stays down (class 2, phase 5); 2026-12-19"
 f,47D5A0,injury_duration_class,"(stats+0x630, type) 0 none, 1 <=20, 2 >20; 2026-12-19"
+f,460A30,ball_arrival_frames,"(joueur, joueur choisi) nombre d'images avant que ce joueur puisse jouer le ballon, d'après la table de prédiction par joueur `0x3BE0AC4` (enregistrements de `0x24` octet"
+f,469EB0,go_for_ball_decision,"(joueur) décision d'aller au ballon quand le jeu est arrêté ou la balle morte : refuse si `scene_is_stopped` rend 0, sinon oriente le joueur vers le point de chute prédit"
+f,4C27A0,aim_at_predicted_ball,"(joueur, …, images) fait viser au joueur le point de la trajectoire prédite du ballon à l'image demandée (tables `ballon+0x47C` / `+0xB7C`, plafond `frames_scaled(0xE0)`)"
+f,509340,anim_joint_world_pos,"(joueur, indice d'articulation) position dans le monde d'une articulation du squelette du joueur (matrices `0x42CBD6`, décalage du modèle `+0x30`) : écrit `0x3BE09EC` / `"
