@@ -439,3 +439,8 @@ f,4B3160,pad_button_bit,"(mots de manette, indice 0 à 0xC) bit de la manette nu
 f,527F90,ai_press_direction,"(joueur, angle, drapeau) écrit les « boutons » du joueur `+0xB0` pour une direction de l'ordinateur : arrondit l'angle à 8 directions (`(angle + 0x1000) & 0xE000`), prend"
 f,462550,ball_control_error_size,"(joueur, valeur) taille d'erreur d'un contrôle ou d'une passe : part de `0x5800 − vitesse du joueur +0x1C` et de la vitesse du ballon `+0x50`, tire au hasard sous (99 − t"
 f,621BE0,placement_mode_condition,"(joueur, mode `0x11`, `0x16`, `0x17`, `0x1C`, `0x2B`…) rend 1 quand la condition propre à ce mode est remplie (par exemple mode `0x16` : joueur en zone 4, ou |z| > `[0xB8"
+f,65E980,anim_loop_wrap,"(modèle d'animation) quand l'animation est arrivée à sa fin (`+0x34` = `0x7FFF` ou phase `+0x38` au-delà de `+0x28` / taux) : si le bit 0 du descripteur est posé, la phas"
+f,512B00,formation_slot_to_post,"(identifiant de case `0x5CA`–`0x5DA`) valeur de poste 0 à `0x4D` correspondante, selon la valeur de `0x65E4D0(0x8B0430(4))` (`0x6B` à `0x75` et plus : sans doute la forma"
+f,5F8340,post_to_formation_slot,"(poste) identifiant de case `0x5CA`–`0x5DA` correspondant, `0xFFFF` s'il n'y en a pas, selon la même clé que `formation_slot_to_post` `0x512B00` (`0x6B` à `0x70` et plus)"
+f,65F3B0,d3d_set_frame_states,"règle l'état de rendu du périphérique Direct3D (`[0xF83E68]`, méthodes aux décalages `0xC8` et `0xFC` : états `0x1C`, `0x1D`, `0x23`–`0x25`, textures) avec les paramètres"
+f,667DF0,menu_grid_step,"(position, direction 0 à 3, colonnes, nombre) case suivante d'une grille de menu : monte, descend, gauche ou droite avec retour à l'autre bord, en sautant les cases vides"
