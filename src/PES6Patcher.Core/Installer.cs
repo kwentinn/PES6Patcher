@@ -67,6 +67,8 @@ namespace PES6Patcher.Core;
 /// <param name="CrampWarning">Cramps: the seconds a cramped player runs slowed before he falls.</param>
 /// <param name="HeaderRise">Gentler headers: a header at goal rises at most this many cm above the contact (0 = off).</param>
 /// <param name="HeaderRiseTeams">Gentler headers: 0 = every player, 1 = the humans only, 2 = the computer only.</param>
+/// <param name="PressSpeed">Pressing speed: a human player who presses with the pressing button alone runs at most at <paramref name="PressSpeedPercent"/> of the sprint speed.</param>
+/// <param name="PressSpeedPercent">Pressing speed: the top speed, in % of the sprint (<see cref="PatchOptions.MinPressSpeed"/> to <see cref="PatchOptions.MaxPressSpeed"/>).</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -198,7 +200,9 @@ public sealed record InstallSettings(
     int CrampEnergy = PatchOptions.DefaultCrampEnergy,
     int CrampWarning = PatchOptions.DefaultCrampWarning,
     int HeaderRise = 0,
-    int HeaderRiseTeams = 0
+    int HeaderRiseTeams = 0,
+    bool PressSpeed = false,
+    int PressSpeedPercent = PatchOptions.DefaultPressSpeed
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -270,6 +274,7 @@ public static class Installer
         bool breath = settings.Gameplay && settings.Breath;
         bool cramps = breath && settings.Cramps;
         int headerRise = settings.Gameplay ? settings.HeaderRise : 0;
+        int pressSpeed = settings.Gameplay && settings.PressSpeed ? settings.PressSpeedPercent : 0;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -293,6 +298,7 @@ public static class Installer
             || (settings.Gameplay && settings.LoftedAim)
             || passLead < 100
             || headerRise != 0
+            || pressSpeed != 0
             || superShot > 0
             || stickDeadZone != PatchOptions.GameStickDeadZone
             || carrierTurn > 0
@@ -426,7 +432,8 @@ public static class Installer
                         settings.CrampEnergy,
                         settings.CrampWarning,
                         headerRise,
-                        settings.HeaderRiseTeams
+                        settings.HeaderRiseTeams,
+                        pressSpeed
                     )
                 )
                 : original;
@@ -556,6 +563,8 @@ public static class Installer
             log(Loc.T("Log.PassLead", passLead));
         if (passLead < 100 && settings.PassLeadDebug)
             log(Loc.T("Log.PassLeadDebug"));
+        if (pressSpeed != 0)
+            log(Loc.T("Log.PressSpeed", pressSpeed));
         if (headerRise != 0)
             log(Loc.T("Log.HeaderRise", headerRise / 100.0, Loc.T("Gameplay.HeaderRiseTeams" + settings.HeaderRiseTeams)));
         if (superShot > 0)

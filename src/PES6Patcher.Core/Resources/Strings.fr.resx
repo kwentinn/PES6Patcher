@@ -1271,4 +1271,19 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Gameplay.HeaderRiseTeams2" xml:space="preserve">
     <value>L'ordinateur seulement</value>
   </data>
+  <data name="Info.PressSpeed" xml:space="preserve">
+    <value>Dans le jeu, un joueur que vous contrôlez et qui presse avec le bouton de pressing seul (sans R1) court toujours à la vitesse maximale du sprint, quoi que dise le stick : il dépasse le porteur et se fait battre sur une feinte. Avec cette option, sa vitesse maximale dans cet état est limitée à la part choisie du sprint (80 % par défaut ; 100 % est la valeur du jeu). Les joueurs de l'ordinateur gardent la vitesse du jeu, et avec R1 tenu vous sprintez toujours à fond.</value>
+  </data>
+  <data name="Gameplay.PressSpeed" xml:space="preserve">
+    <value>Vitesse de pressing : un joueur qui presse avec le bouton seul est plus lent</value>
+  </data>
+  <data name="Gameplay.PressSpeedPercent" xml:space="preserve">
+    <value>% de la vitesse de sprint au plus</value>
+  </data>
+  <data name="Hook.PressSpeed" xml:space="preserve">
+    <value>vitesse de pressing (la vitesse visée de l'état de pressing)</value>
+  </data>
+  <data name="Log.PressSpeed" xml:space="preserve">
+    <value>Vitesse de pressing : un joueur que vous contrôlez et qui presse avec le bouton seul court à {0} % de la vitesse de sprint au plus.</value>
+  </data>
 </root>

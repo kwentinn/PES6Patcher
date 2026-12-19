@@ -109,7 +109,7 @@ public class PatcherTests(ITestOutputHelper output)
             ShotPower: 80, ShotPowerDebug: true, ShotAccuracy: 50, ShotAccuracyDebug: true, Spread: 20, SpreadDebug: true,
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
-            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, DefenceLine: 50, SuperShot: 32,
+            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, PressSpeed: 80, DefenceLine: 50, SuperShot: 32,
             SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true, Cramps: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
@@ -1652,6 +1652,42 @@ const string trotCode =
         // with every option (the kick entry is hooked too), the call is still the cave's
         var every = new PeImage(ExePatcher.Build(original, options with { FreeKick = true, ShotPower = 80, ShotAccuracy = 50, SuperShot = 32, PassPowerGauges = true, HeaderRise = 100 }));
         Assert.Equal(HeaderRise.Code(every.Rel32Target(sites.Call), sites, 100, 0), every.Read(every.Rel32Target(sites.Call), expected.Length));
+    }
+
+    [Fact]
+    public void Pressing_speed_caps_the_target_speed_of_the_pressing_state_for_the_human_player()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).PressSpeed);
+        var sites = Assert.IsType<PressSpeedSites>(ExeLocator.LocatePressSpeed(original));
+        Assert.Equal((0x523F70, 0x523FBF), (sites.Hook, sites.Continue));
+        var options = new PatchOptions(398, FreeDirection: false, Display: false);
+        byte[] game = [0xB8, 0x00, 0x19, 0x00, 0x00, 0xEB, 0x48];                // mov eax,0x1900 ; jmp 0x523FBF
+        Assert.Equal(game, new PeImage(ExePatcher.Build(original, options)).Read(sites.Hook, 7));   // off: the game's code
+
+        var built = new PeImage(ExePatcher.Build(original, options with { PressSpeed = 80 }));
+        Assert.Equal(0xE9, built.Read(sites.Hook, 1)[0]);
+        Assert.Equal(new byte[] { 0x90, 0x90 }, built.Read(sites.Hook + 5, 2));
+        int cave = built.Rel32Target(sites.Hook);
+        // validated in game on 2026-12-19 (research/patches.json: press-speed-human), there at 0x5E2A00 with 80 % = 0x1400
+        byte[] validated = [
+            0x80, 0x7E, 0x24, 0x00, 0x75, 0x07, 0xB8, 0x00, 0x14, 0x00, 0x00, 0xEB, 0x05, 0xB8, 0x00, 0x19, 0x00, 0x00, 0xE9, 0x00, 0x00, 0x00, 0x00,
+        ];
+        BitConverter.GetBytes(sites.Continue - (cave + 23)).CopyTo(validated, 19);
+        Assert.Equal(validated, built.Read(cave, validated.Length));
+
+        // the setting changes the human's speed only: 50 % = 0xC80, 100 % = the game's 0x1900; out of range throws
+        Assert.True(PressSpeed.Code(cave, sites, 50).AsSpan().IndexOf(new byte[] { 0xB8, 0x80, 0x0C, 0x00, 0x00 }) > 0);
+        Assert.True(PressSpeed.Code(cave, sites, 100).AsSpan().IndexOf(new byte[] { 0xB8, 0x00, 0x19, 0x00, 0x00, 0xEB }) > 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { PressSpeed = 49 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { PressSpeed = 101 }));
+
+        // with the options that hook the pressing and the kick, the hook is still the cave's
+        var every = new PeImage(ExePatcher.Build(original, options with { PressingStrategy = true, FreeKick = true, ShotPower = 80, SuperShot = 32, HeaderRise = 100, PressSpeed = 80 }));
+        Assert.Equal(validated.Length, PressSpeed.Code(0, sites, 80).Length);
+        Assert.Equal(0xE9, every.Read(sites.Hook, 1)[0]);
     }
 
     [Fact]

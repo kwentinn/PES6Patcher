@@ -1271,4 +1271,19 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Gameplay.HeaderRiseTeams2" xml:space="preserve">
     <value>The computer only</value>
   </data>
+  <data name="Info.PressSpeed" xml:space="preserve">
+    <value>In the game, a player you control who presses with the pressing button alone (without R1) always runs at the sprint's top speed, whatever the stick says, so he rushes past the carrier and is beaten by a feint. With this option his top speed in that state is capped to the chosen share of the sprint (80 % by default; 100 % is the game's). The computer's players keep the game's speed, and with R1 held you still sprint at full speed.</value>
+  </data>
+  <data name="Gameplay.PressSpeed" xml:space="preserve">
+    <value>Pressing speed: a player pressing with the button alone is slower</value>
+  </data>
+  <data name="Gameplay.PressSpeedPercent" xml:space="preserve">
+    <value>% of the sprint speed at most</value>
+  </data>
+  <data name="Hook.PressSpeed" xml:space="preserve">
+    <value>pressing speed (the target speed of the pressing state)</value>
+  </data>
+  <data name="Log.PressSpeed" xml:space="preserve">
+    <value>Pressing speed: a player you control who presses with the button alone runs at {0} % of the sprint speed at most.</value>
+  </data>
 </root>

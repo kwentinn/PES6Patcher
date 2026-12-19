@@ -1271,4 +1271,19 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Gameplay.HeaderRiseTeams2" xml:space="preserve">
     <value>Solo la CPU</value>
   </data>
+  <data name="Info.PressSpeed" xml:space="preserve">
+    <value>En el juego, un jugador que controlas y que presiona solo con el botón de presión (sin R1) corre siempre a la velocidad máxima del sprint, diga lo que diga el stick, así que pasa de largo al portador y lo vencen con una finta. Con esta opción su velocidad máxima en ese estado se limita a la parte elegida del sprint (80 % por defecto; 100 % es la del juego). Los jugadores de la CPU mantienen la velocidad del juego, y con R1 pulsado sigues esprintando a fondo.</value>
+  </data>
+  <data name="Gameplay.PressSpeed" xml:space="preserve">
+    <value>Velocidad de presión: un jugador que presiona solo con el botón es más lento</value>
+  </data>
+  <data name="Gameplay.PressSpeedPercent" xml:space="preserve">
+    <value>% de la velocidad de sprint como máximo</value>
+  </data>
+  <data name="Hook.PressSpeed" xml:space="preserve">
+    <value>velocidad de presión (la velocidad objetivo del estado de presión)</value>
+  </data>
+  <data name="Log.PressSpeed" xml:space="preserve">
+    <value>Velocidad de presión: un jugador que controlas y que presiona solo con el botón corre como máximo al {0} % de la velocidad de sprint.</value>
+  </data>
 </root>

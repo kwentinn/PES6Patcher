@@ -395,6 +395,12 @@ internal sealed record HandballLenientSites(int Frame, int Counter, int Step, in
 /// <param name="ActiveStrategies">The 4 bytes per team of the active strategies (see <see cref="CounterLongBallSites"/>; 7 is Pressing).</param>
 internal sealed record PressingStrategySites(int Threshold, int Skip, int ActiveStrategies);
 
+/// <summary>Pressing speed: the target speed of the pressing state when the player holds the pressing button alone.</summary>
+/// <param name="Hook">The target speed of pressing_state (0x523F70 in the reference build): mov eax,0x1900 ; jmp, 7 bytes, with ESI the player.
+/// The state sets 0x1900 (the sprint maximum) whatever the stick says when R1 is not held.</param>
+/// <param name="Continue">The target of that jmp (0x523FBF): the code that blends the current speed towards EAX.</param>
+internal sealed record PressSpeedSites(int Hook, int Continue);
+
 /// <summary>Step-overs and roulettes on the right stick: the ball push's sites, the ball carrier's id byte, the player array, the human team scores and a state.</summary>
 /// <param name="Push">The ball push (its pad cave goes on to the gesture cave; its state is read and set).</param>
 /// <param name="Carrier">The byte of the ball carrier's id (see <see cref="CarrierTurnSites"/>).</param>
@@ -1442,6 +1448,21 @@ internal sealed class ExeLocator
 		int active = image.ReadInt32(actives[0] + 9);
 		if (!InData(active, 8)) return null;
 		return new PressingStrategySites(threshold, skip, active);
+	}
+
+	/// <summary>The target speed of the pressing state (0x523F70 in the reference build): test of the held buttons (+0x50) ; jnz ; mov eax,0x1900 ; jmp ;
+	/// then mov ecx,[the ball's global].</summary>
+	private const string PressSpeedTarget = "84 C0 75 0E 8A 46 50 84 C0 75 07 B8 00 19 00 00 EB ?? 8B 0D ?? ?? ?? ??";
+
+	/// <summary>The site of the pressing speed. Null when the signature is not found exactly once or when the jump does not go forward.</summary>
+	public static PressSpeedSites? LocatePressSpeed(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var found = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(PressSpeedTarget).FindAll(image, s)).ToList();
+		if (found.Count != 1) return null;
+		int hook = found[0] + 11;
+		int jump = (sbyte)image.Bytes[image.Offset(hook + 6)];
+		return jump > 0 ? new PressSpeedSites(hook, hook + 7 + jump) : null;
 	}
 
 	/// <summary>The sites of the step-overs and roulettes on the right stick. Null when the ball push, the carrier byte, the player array or the

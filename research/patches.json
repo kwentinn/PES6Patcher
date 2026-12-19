@@ -3132,5 +3132,35 @@
         "patched": "E8 4A 54 00 00"
       }
     ]
+  },
+  "press-speed-human": {
+    "about": "PROTOTYPE 2026-12-19 (night, PC 1, block 5, vault Sujets/Pressing et tacles): the pad player pressing with X alone (R1 not held, +0xB0 & 0x800 = 0) runs at the fixed target speed 0x1900 (sprint maximum) in pressing_state 0x523A70: 'mov eax,0x1900 ; jmp 0x523FBF' at 0x523F70, blended (3 * target + current) / 4 each frame, whatever the stick says. This caps it at 0x1400 (80 %) for the human player only ([esi+0x24] == 0; the CPU keeps 0x1900). Cave in free padding 0x5E2A00 (23 bytes, CC in the installed exe of 2026-12-19, checked live), hook = 7 bytes at 0x523F70 (jmp + 2 nops). To feel at the pad: X held against a carrier, then release; the speed is meant to make the pressing 'leave' a marking less far. CPU check only (no crash); the human branch is not run in a demo.",
+    "bytes": [
+      {
+        "address": "0x5E2A00",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "80 7E 24 00 75 07 B8 00 14 00 00 EB 05 B8 00 19 00 00 E9 A8 15 F4 FF"
+      },
+      {
+        "address": "0x523F70",
+        "original": "B8 00 19 00 00 EB 48",
+        "patched": "E9 8B EA 0B 00 90 90"
+      }
+    ]
+  },
+  "press-speed-human-undo": {
+    "about": "PROTOTYPE 2026-12-19: undoes press-speed-human (hook first, cave last).",
+    "bytes": [
+      {
+        "address": "0x523F70",
+        "original": "E9 8B EA 0B 00 90 90",
+        "patched": "B8 00 19 00 00 EB 48"
+      },
+      {
+        "address": "0x5E2A00",
+        "original": "80 7E 24 00 75 07 B8 00 14 00 00 EB 05 B8 00 19 00 00 E9 A8 15 F4 FF",
+        "patched": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC"
+      }
+    ]
   }
 }
