@@ -378,3 +378,4 @@ f,619980,mode0A_overlap_run,"mode 0x0A : même corps que le mode 9, coureur en 0
 f,619B60,mode0B_overlap_run,"mode 0x0B : coureur en 0x3BCDCA3 ; x juste derrière 0x5E3470(camp ^ 1, 0x32), z modulé par play_zone plus +0x1D0"
 f,61A070,mode0D_positioning,"mode 0x0D (rôle flou) : joueur 0x3BCDC54, appelle les aides de saisie de course 0x54B4A0 / 0x54B590 / 0x54B6B0, reset_mode si ce n'est plus lui"
 f,61A710,mode1B_support_teammate,"mode 0x1B : glisse x et z vers le coéquipier choisi par 0x618D50 (+0x1E0, 0 = aucun), sans dépasser le ballon"
+f,4B5E50,angle_per_anim_frame,"(current anim, degrees): 16-bit angle per frame to turn that many degrees over the animation (deg*0xB6/duration); medium confidence, 2026-12-19"
