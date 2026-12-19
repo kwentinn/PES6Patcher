@@ -269,9 +269,12 @@ private readonly CheckBox _offBallPace = new() { Text = Loc.T("Gameplay.OffBallP
     private readonly TextBox _log = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill };
     private bool _exeReady;
 
+    /// <summary>The patcher's version (Major.Minor.Build), as set by Version in the csproj.</summary>
+    private static string? AppVersion() => typeof(MainForm).Assembly.GetName().Version?.ToString(3);
+
     public MainForm(State? previous = null)
     {
-        Text = "PES6 Patcher " + typeof(MainForm).Assembly.GetName().Version?.ToString(3);
+        Text = "PES6 Patcher " + AppVersion();
         Font = new Font("Segoe UI", 9.5f);
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
