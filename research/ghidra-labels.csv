@@ -468,3 +468,4 @@ f,4E8190,pick_direction_min_cost,"(angle) arrondit l'angle au pas de `0x2000` (4
 f,4C93C0,sprint_dir_step_for_anim,"(joueur, animation) rend le pas de direction de la course pour certaines animations (`0xF8` → `0x87`, `0xAC`, `0xB2`, `0xCA`, `0x246` → `0x2D`, `0x106` → `0x5A`, `0xD0`, "
 f,4DA8E0,pending_action_hold_init,"(joueur) une seule fois par action (bit `0x200` de `+0x238`) selon `pending_action` : état 4 : si le bit de signe de `+0xB0`>>8 est posé, `+0x4D` += 0x10 (jauge) ; états "
 f,5A9B10,kick_distance_error_with_stat,"(distance voulue) ajoute à la distance une erreur tirée au hasard : `random_below(99 − stat 0x3BCF5C0 & 0x7F plancher 0x28) × |écart| / 200`, range le résultat en `0x3BE0"
+f,557D30,keeper_throw_receiver,"(gardien) choisit le receveur d'une relance à la main : coéquipiers de champ à 10–34 m (`0xA00`–`0x2200`), sans adversaire proche (`opposing_selected_player_value` ≥ `0x4"
