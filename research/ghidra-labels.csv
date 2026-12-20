@@ -459,3 +459,4 @@ f,4B4080,opposing_selected_player_value,"(joueur) copie les octets de sélection
 f,47AF20,player_pos_get,"(joueur, sortie) copie les 4 flottants `+0xE0`…`+0xEC` du joueur en sortie, ou, quand `0x1011A74` est non nul (rediffusion), les 4 mots de la table `0x1012C90 + id × 0x30"
 f,5DFE70,set_player_flag_1e4,"(joueur, valeur) range la valeur en `+0x1E4` et, si `+0xB0` vaut 0, met à 1 l'octet `0x3BCDD3C + équipe` ; 40 octets. Confiance basse"
 f,5DF650,team_slot_lookup,"(joueur, type) cherche parmi 3 cases de la table `0x3BCDA34 + équipe × 0x168` celle dont l'index joueur vaut `+0x11` et le type `type`, rend l'octet `+0x9` de cette case "
+f,4E3A2B,action_decision_switch,"aiguilleur des décisions d'action selon l'état `+0x16` (5, 6, `0x24`, `0x26` passes au sol ; 8 passe en hauteur ; 9 centre ; 10…), compteur d'appui `+0x221` du bouton de "
