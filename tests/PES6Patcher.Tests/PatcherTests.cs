@@ -109,7 +109,7 @@ public class PatcherTests(ITestOutputHelper output)
             ShotPower: 80, ShotPowerDebug: true, ShotAccuracy: 50, ShotAccuracyDebug: true, Spread: 20, SpreadDebug: true,
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
-            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, PressSpeed: 80, DefenceLine: 50, SuperShot: 32,
+            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, PressSpeed: 80, HeaderPass: 50, DefenceLine: 50, SuperShot: 32,
             SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true, Cramps: true, CornerBox: true, CornerKeeper: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
@@ -1697,6 +1697,43 @@ const string trotCode =
         // with every option (the kick entry is hooked too), the call is still the cave's
         var every = new PeImage(ExePatcher.Build(original, options with { FreeKick = true, ShotPower = 80, ShotAccuracy = 50, SuperShot = 32, PassPowerGauges = true, HeaderRise = 100 }));
         Assert.Equal(HeaderRise.Code(every.Rel32Target(sites.Call), sites, 100, 0), every.Read(every.Rel32Target(sites.Call), expected.Length));
+    }
+
+    [Fact]
+    public void Header_passes_are_lowered_by_scaling_the_height_given_to_the_kick_function()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).HeaderPass);
+        var sites = Assert.IsType<HeaderPassSites>(ExeLocator.LocateHeaderPass(original));
+        Assert.Equal((0x62A1D5, 0x478020), (sites.Call, sites.Kick));
+        var options = new PatchOptions(398, FreeDirection: false, Display: false);
+        byte[] game = [0xE8, 0x46, 0xDE, 0xE4, 0xFF];                              // call kick_ball
+        Assert.Equal(game, new PeImage(ExePatcher.Build(original, options)).Read(sites.Call, 5));   // off: the game's code
+
+        var built = new PeImage(ExePatcher.Build(original, options with { HeaderPass = 50 }));
+        Assert.Equal(0xE8, built.Read(sites.Call, 1)[0]);
+        int cave = built.Rel32Target(sites.Call);
+        // validated in game on 2026-12-21 (research/patches.json: header-pass-patcher), there at 0x47D710 with 50 % = 0x32
+        byte[] validated = [
+            0x51, 0x52, 0x8B, 0x44, 0x24, 0x18, 0x69, 0xC0, 0x32, 0x00, 0x00, 0x00, 0x99, 0xB9, 0x64, 0x00, 0x00, 0x00, 0xF7, 0xF9,
+            0x89, 0x44, 0x24, 0x18, 0x5A, 0x59, 0xE9, 0x00, 0x00, 0x00, 0x00,
+        ];
+        BitConverter.GetBytes(sites.Kick - (cave + validated.Length)).CopyTo(validated, 27);
+        Assert.Equal(validated, built.Read(cave, validated.Length));
+
+        // the setting is the multiplier; out of range throws
+        Assert.True(HeaderPass.Code(cave, sites, 30).AsSpan().IndexOf(new byte[] { 0x69, 0xC0, 0x1E, 0x00, 0x00, 0x00 }) > 0);
+        Assert.True(HeaderPass.Code(cave, sites, 100).AsSpan().IndexOf(new byte[] { 0x69, 0xC0, 0x64, 0x00, 0x00, 0x00 }) > 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { HeaderPass = 29 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { HeaderPass = 101 }));
+
+        // with the options that hook the kick, the call is still the cave's and the kick function's own entry is the other options'
+        var every = new PeImage(ExePatcher.Build(original, options with { FreeKick = true, ShotPower = 80, SuperShot = 32, HeaderRise = 100, PressSpeed = 80, HeaderPass = 50 }));
+        Assert.Equal(validated.Length, HeaderPass.Code(0, sites, 50).Length);
+        Assert.Equal(0xE8, every.Read(sites.Call, 1)[0]);
+        Assert.NotEqual(game, every.Read(sites.Call, 5));
     }
 
     [Fact]

@@ -1310,4 +1310,19 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Info.CornerKeeper" xml:space="preserve">
     <value>Al final del partido, un equipo que pierde y saca un córner manda a su portero arriba (a partir del minuto 85 del reloj, solo en la segunda parte): se queda cerca del punto de penalti rival mientras se saca el córner, y luego el juego lo devuelve a su portería. El juego ya adelanta al portero unos 26 m en cada córner: aquí va al otro extremo. Úsala con la opción de defensa de los córners: un equipo que gana al final tiene entonces un defensa más en su área.</value>
   </data>
+  <data name="Info.HeaderPass" xml:space="preserve">
+    <value>En el juego, un pase de cabeza suele salir en parábola: el balón sube de 3 a 4,5 m antes de bajar. Con esta opción, la altura que el juego da a un pase de cabeza se reduce a la parte elegida (50 % por defecto; 100 % es la del juego), así que el balón sale más raso. La velocidad no cambia. Vale para todos los jugadores, los tuyos y los del ordenador. Un pase de cabeza es el botón de pase con una dirección mientras el balón está en el aire; los remates de cabeza a puerta no se tocan.</value>
+  </data>
+  <data name="Gameplay.HeaderPass" xml:space="preserve">
+    <value>Pases de cabeza más bajos: un pase de cabeza sube menos</value>
+  </data>
+  <data name="Gameplay.HeaderPassPercent" xml:space="preserve">
+    <value>% de la altura del juego</value>
+  </data>
+  <data name="Hook.HeaderPass" xml:space="preserve">
+    <value>pases de cabeza (la llamada de la función de golpeo para un pase de cabeza)</value>
+  </data>
+  <data name="Log.HeaderPass" xml:space="preserve">
+    <value>Pases de cabeza más bajos: un pase de cabeza sube al {0} % de la altura del juego.</value>
+  </data>
 </root>

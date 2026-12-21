@@ -354,6 +354,11 @@ internal sealed record BodyBalanceSites(int Function, int Balance, int[] Calls, 
 /// <param name="Immediates">The virtual addresses of the four bytes, each holding the game's constant (0x14, 0x14, 0x12, 6).</param>
 internal sealed record KeeperExitSites(int[] Immediates);
 
+/// <summary>Header passes: the call of the kick function from the header pass code (the one place a player in state 36 or 38 kicks).</summary>
+/// <param name="Call">The <c>call kick_ball</c> (0x62A1D5 in the reference build), 5 bytes, after <c>push 0 ; push ebx ; push edi ; push ebp ; push esi</c>: the arguments are the player, the direction, the speed, the height and a flag.</param>
+/// <param name="Kick">kick_ball (0x478020).</param>
+internal sealed record HeaderPassSites(int Call, int Kick);
+
 /// <summary>Headers: the call of the trajectory prediction at the end of the kick function (#138).</summary>
 /// <param name="Call">The <c>call ball_trajectory_predict</c> of kick_ball (0x4781B1 in the reference build), 5 bytes, after <c>push 1 ; push ebx(0)</c>.</param>
 /// <param name="Predict">ball_trajectory_predict(target height, mode) (0x4777A0): with mode 1 it fills the ball's trajectory table, frame by frame,
@@ -1493,6 +1498,19 @@ internal sealed class ExeLocator
 	/// <summary>The target speed of the pressing state (0x523F70 in the reference build): test of the held buttons (+0x50) ; jnz ; mov eax,0x1900 ; jmp ;
 	/// then mov ecx,[the ball's global].</summary>
 	private const string PressSpeedTarget = "84 C0 75 0E 8A 46 50 84 C0 75 07 B8 00 19 00 00 EB ?? 8B 0D ?? ?? ?? ??";
+
+	/// <summary>The call of the kick function made for a header pass (0x62A1D5 in the reference build): <c>push ebp ; push esi ; mov [edx+0x6A],ax ; call kick_ball ; mov eax,[esp+0x3C]</c>.</summary>
+	private const string HeaderPassCall = "55 56 66 89 42 6A E8 ?? ?? ?? ?? 8B";
+
+	/// <summary>The call of a header pass. Null when the signature is not found exactly once or when the call does not land in code.</summary>
+	public static HeaderPassSites? LocateHeaderPass(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(HeaderPassCall).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		int call = hits[0] + 6, kick = image.Rel32Target(call);
+		return image.SectionOf(kick) is { IsCode: true } ? new HeaderPassSites(call, kick) : null;
+	}
 
 	/// <summary>The site of the pressing speed. Null when the signature is not found exactly once or when the jump does not go forward.</summary>
 	public static PressSpeedSites? LocatePressSpeed(byte[] exe)

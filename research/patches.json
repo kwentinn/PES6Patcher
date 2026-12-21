@@ -3271,5 +3271,65 @@
      "patched": "00"
     }
   ]
- }
+ },
+  "header-pass-lower": {
+    "about": "PROTOTYPE 2026-12-21 (user, vault T\u00eates): header PASSES (player state 36 / 38, called from 0x62A1DA) go up in a bell (peaks 1.5-4.5 m, kick height arg -12..45). Hook: the CALL of kick_ball (0x478020) at 0x62A1D5 -> cave 0x47D710, which scales the height argument (4th, [esp+0x10] at entry) to percent/100, then caps it, and tail-jumps to 0x478020 (the call's return address 0x62A1DA stays on the stack, the patcher's kick-entry hook still runs). Data at 0x47D700: +0 percent (dword, 50), +4 cap (dword, 25); tune live: pes6r code -Address 0x47D700 -Hex \"32 00 00 00 19 00 00 00\". Every player (not only humans); the speed is untouched. Revert with header-pass-lower-undo.",
+    "bytes": [
+      {
+        "address": "0x47D700",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "32 00 00 00 19 00 00 00 CC CC CC CC CC CC CC CC 51 52 8B 44 24 18 8B 0D 00 D7 47 00 0F AF C1 99 B9 64 00 00 00 F7 F9 8B 0D 04 D7 47 00 3B C1 7E 02 8B C1 89 44 24 18 5A 59 E9 E2 A8 FF FF"
+      },
+      {
+        "address": "0x62A1D5",
+        "original": "E8 46 DE E4 FF",
+        "patched": "E8 36 35 E5 FF"
+      }
+    ]
+  },
+  "header-pass-lower-undo": {
+    "about": "PROTOTYPE 2026-12-21: undoes header-pass-lower (hook first, cave last).",
+    "bytes": [
+      {
+        "address": "0x62A1D5",
+        "original": "E8 36 35 E5 FF",
+        "patched": "E8 46 DE E4 FF"
+      },
+      {
+        "address": "0x47D700",
+        "original": "32 00 00 00 19 00 00 00 CC CC CC CC CC CC CC CC 51 52 8B 44 24 18 8B 0D 00 D7 47 00 0F AF C1 99 B9 64 00 00 00 F7 F9 8B 0D 04 D7 47 00 3B C1 7E 02 8B C1 89 44 24 18 5A 59 E9 E2 A8 FF FF",
+        "patched": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC"
+      }
+    ]
+  },
+  "header-pass-patcher": {
+    "about": "2026-12-21, check of the lower header passes port (branch feat/header-pass): the patcher's cave HeaderPass.Code (50 %, 31 bytes) placed at 0x47D710 and its call at 0x62A1D5 (replacing the call to kick_ball). Same logic as header-pass-lower with the percent as an immediate instead of the data block, and no cap. Undo with header-pass-patcher-undo. Do not apply with header-pass-lower.",
+    "bytes": [
+      {
+        "address": "0x47D710",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "51 52 8B 44 24 18 69 C0 32 00 00 00 99 B9 64 00 00 00 F7 F9 89 44 24 18 5A 59 E9 F1 A8 FF FF"
+      },
+      {
+        "address": "0x62A1D5",
+        "original": "E8 46 DE E4 FF",
+        "patched": "E8 36 35 E5 FF"
+      }
+    ]
+  },
+  "header-pass-patcher-undo": {
+    "about": "2026-12-21: undoes header-pass-patcher (hook first, cave last).",
+    "bytes": [
+      {
+        "address": "0x62A1D5",
+        "original": "E8 36 35 E5 FF",
+        "patched": "E8 46 DE E4 FF"
+      },
+      {
+        "address": "0x47D710",
+        "original": "51 52 8B 44 24 18 69 C0 32 00 00 00 99 B9 64 00 00 00 F7 F9 89 44 24 18 5A 59 E9 F1 A8 FF FF",
+        "patched": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC"
+      }
+    ]
+  }
 }
