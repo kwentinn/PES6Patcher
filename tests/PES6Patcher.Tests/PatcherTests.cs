@@ -451,6 +451,7 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0x54F8A5, image.Rel32Target(cave + popad + 6));
         var body = image.Read(cave, popad);
         Assert.True(body.AsSpan().IndexOf(BitConverter.GetBytes(8040)) > 0);                 // the last minutes
+        Assert.True(body.AsSpan().IndexOf(new byte[] { 0x8B, 0x86, 0xE0, 0x00, 0x00, 0x00, 0x89, 0x46, 0x6C }) > 0);   // a player in the box whose target is outside gets his place as target (no walking out and being sent back)
 
         // the number of players wanted is an immediate; the keeper part goes with its option
         var nine = ExePatcher.Build(original, options with { CornerBoxPlayers = 9 });

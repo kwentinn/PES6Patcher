@@ -87,7 +87,14 @@ internal static class CornerBox
 				code.Bytes(0x80, 0x7E, 0x10, 0x00);                                         // cmp byte [esi+0x10], 0   (the keeper)
 				code.JumpNear(0x84, "doneD");                                               // je .doneD
 				InBox(code, Esi, "pnb");
-				code.JumpTo("doneD");                                                       // already in the box
+				InBox(code, Esi, "hold", 0x6C, 0x70);                                       // in the box: is his target (the game rewrites it) in the box too?
+				code.JumpTo("doneD");                                                       // yes: nothing to do
+				code.Mark("hold");
+				code.Bytes(0x8B, 0x86, 0xE0, 0x00, 0x00, 0x00);                             // mov eax, [esi+0xE0]   (no: he would walk out and be sent back every second: his place is his target)
+				code.Bytes(0x89, 0x46, 0x6C);                                               // mov [esi+0x6C], eax
+				code.Bytes(0x8B, 0x86, 0xE8, 0x00, 0x00, 0x00);                             // mov eax, [esi+0xE8]
+				code.Bytes(0x89, 0x46, 0x70);                                               // mov [esi+0x70], eax
+				code.JumpTo("doneD");
 				code.Mark("pnb");
 				Height(code, Esi, sites.Stats);
 				code.Bytes(0x89, 0x44, 0x24, 0x08);                                         // mov [esp+8], eax   (his height)
@@ -170,15 +177,15 @@ internal static class CornerBox
 		plan.Add((sites.FrameEntry, CodeBuilder.JumpPatch(sites.FrameEntry, at, 5)));
 	}
 
-	/// <summary>Jumps to <paramref name="notInBox"/> when the player in <paramref name="reg"/> (esi or ebp) is not in the box he defends (x towards his attack below -9216, |z| below 5161); falls through when he is.</summary>
-	private static void InBox(CodeBuilder code, int reg, string notInBox)
+	/// <summary>Jumps to <paramref name="notInBox"/> when the point (x at <paramref name="xAt"/>, z at <paramref name="zAt"/>) of the player in <paramref name="reg"/> (esi or ebp) is not in the box he defends (x towards his attack below -9216, |z| below 5161); falls through when he is.</summary>
+	private static void InBox(CodeBuilder code, int reg, string notInBox, int xAt = 0xE0, int zAt = 0xE8)
 	{
-		code.Bytes(0xD9, (byte)(0x80 | reg)).Bytes(BitConverter.GetBytes(0xE0));            // fld dword [reg+0xE0]   (x)
+		code.Bytes(0xD9, (byte)(0x80 | reg)).Bytes(BitConverter.GetBytes(xAt));             // fld dword [reg+xAt]   (x: his place +0xE0, or his target +0x6C)
 		code.Bytes(0xDE, (byte)(0x48 | reg), 0x14);                                         // fimul word [reg+0x14]   (his attacking direction: own half negative)
 		code.Bytes(0xDB, 0x1C, 0x24);                                                       // fistp dword [esp]
 		code.Bytes([0x81, 0x3C, 0x24], BoxEdge);                                            // cmp dword [esp], box edge
 		code.JumpNear(0x8D, notInBox);                                                      // jge .notInBox
-		code.Bytes(0xD9, (byte)(0x80 | reg)).Bytes(BitConverter.GetBytes(0xE8));            // fld dword [reg+0xE8]   (z)
+		code.Bytes(0xD9, (byte)(0x80 | reg)).Bytes(BitConverter.GetBytes(zAt));             // fld dword [reg+zAt]   (z)
 		code.Bytes(0xDB, 0x5C, 0x24, 0x04);                                                 // fistp dword [esp+4]
 		code.Bytes(0x8B, 0x44, 0x24, 0x04);                                                 // mov eax, [esp+4]
 		code.Bytes(0x99, 0x31, 0xD0, 0x29, 0xD0);                                           // cdq ; xor eax, edx ; sub eax, edx   (|z|)
