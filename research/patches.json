@@ -1,4 +1,14 @@
 {
+  "frame-limit-120": {
+    "about": "PROTOTYPE 2026-12-21: the frame limiter is FUN_00408d20 (waits with Sleep then a Sleep(0) spin before Present); its default target when [0xF83FE8] is 0 is the immediate 0x3C at 0x408D78 (60), here 0x78 (120). Measured in a CPU-vs-CPU demo: 57 -> 110 frames per second (counter 0x3BE1484), but the game clock (0x3A87258) also advances 1 per frame, so the match runs 1.9 times faster. Setting the frame step 0x3BE1740 to 0.5 to compensate crashed the game twice. Not a playable option yet. The constant 0xB7DE50 (16.667 ms) has no effect on the rate.",
+    "bytes": [
+      {
+        "address": "0x408D78",
+        "original": "3C 00 00 00",
+        "patched": "78 00 00 00"
+      }
+    ]
+  },
   "body-balance-wide": {
     "about": "PROTOTYPE 2026-12-08 (#99, from Gureen's comment): Body Balance spreads 1.5x wider. The game turns Body Balance (stats +0x04) into a 0-100 chance with 0x483E10(stat, 50) = 2 x (b - 50); this sends the 109 calls that pass Body Balance with floor 50 (106 call sites in .text, checked in PES6.orig.exe and the installed exe: read of 0x3BCF5AC, and 7f, push 32, call; 3 in .rld: push 0x483E10 at 0x4492642 and the jmps at 0x4492FC4 / 0x4492FF5) to a 16-byte function in free padding at 0x4122C0 (Gureen's 0x40AD80 is Nemesis padding) that returns table[stat & 0x7F]; table at 0x4122D0 = clamp(3 x b - 175, 0, 100): 75 stays 50, 60 -> 5 (game 20), 70 -> 35 (40), 80 -> 65 (60), 90 -> 95 (80), 92+ -> 100. Other stats keep 0x483E10. For ab: A = game, B = wider Body Balance.",
     "bytes": [
