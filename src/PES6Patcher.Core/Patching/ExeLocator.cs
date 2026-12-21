@@ -403,6 +403,16 @@ internal sealed record HandballSites(int Check, int Bone, int Restart, int InBox
 /// the counter as it was before this frame's +1, times the frame step (game time, in frames of normal speed).</param>
 internal sealed record HandballLenientSites(int Frame, int Counter, int Step, int State);
 
+/// <summary>Controller vibration on the woodwork (#129): the per-frame update the cave hooks, the ball's slot, the KERNEL32 imports and the state.</summary>
+/// <param name="Frame">In the per-frame update (0x4CDCBC in the reference build): fld [counter], 6 bytes, the same site as <see cref="HandballLenientSites"/>.</param>
+/// <param name="Counter">frames_since_ball_event (0x3BE1258): the operand of the hooked fld, replayed by the cave.</param>
+/// <param name="Ball">The slot holding the pointer to the ball (0xBCCE94 in the reference build): position floats at +0x10, speed at +0x50, direction at +0x58.</param>
+/// <param name="State">0x18 bytes of .rdata zero padding (see <see cref="Vibration.StateSize"/>), below the lenient handball's state (End - 0x144).</param>
+/// <param name="TickCount">The import slot of KERNEL32 GetTickCount.</param>
+/// <param name="LoadLibrary">The import slot of KERNEL32 LoadLibraryA (loads xinput1_4.dll).</param>
+/// <param name="ProcAddress">The import slot of KERNEL32 GetProcAddress (finds XInputSetState).</param>
+internal sealed record VibrationSites(int Frame, int Counter, int Ball, int State, int TickCount, int LoadLibrary, int ProcAddress);
+
 /// <summary>Pressing strategy: the extra chasers' distance test, and the active strategies the cave reads.</summary>
 /// <param name="Threshold">The distance test of pick_extra_chasers (0x4CA715 in the reference build): cmp ebp,0x40000 ; jnc, 8 bytes, with EDI the player
 /// and EBP his squared distance to the ball (+0x110). A player closer than this can be one of the side's two extra chasers, who may enter the
@@ -1448,6 +1458,30 @@ internal sealed class ExeLocator
 		int state = rdata.End - 0x144;   // below the stick skills' state (End - 0x140)
 		if (!image.Matches(state, new byte[HandballLenient.StateSize])) return null;
 		return new HandballLenientSites(frame, counter, step, state);
+	}
+
+	/// <summary>The sites of the controller vibration. Null when the per-frame update or the ball's reaction is not found exactly once, when the
+	/// three uses of the counter disagree, when the counter or the ball's slot is not in a data section, when one of the three KERNEL32 imports
+	/// is missing, or when the state's padding is not zero.</summary>
+	public static VibrationSites? LocateVibration(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var rdata = image.Named(".rdata");
+		List<int> Find(string signature) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(signature).FindAll(image, s))];
+		var frames = Find(HandballLenientFrame);
+		var reactions = Find(BallHitReaction);
+		if (frames.Count != 1 || reactions.Count != 1 || rdata == null) return null;
+		int frame = frames[0], counter = image.ReadInt32(frame + 2), ball = image.ReadInt32(reactions[0] + 0xC);
+		if (image.ReadInt32(frame + 0x19) != counter || image.ReadInt32(frame + 0x25) != counter) return null;
+		bool InData(int va) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + 4 <= (long)s.Va + s.VirtualSize);
+		if (!InData(counter) || !InData(ball)) return null;
+		int tick = image.ImportSlot("KERNEL32.dll", "GetTickCount");
+		int load = image.ImportSlot("KERNEL32.dll", "LoadLibraryA");
+		int proc = image.ImportSlot("KERNEL32.dll", "GetProcAddress");
+		if (tick == 0 || load == 0 || proc == 0) return null;
+		int state = rdata.End - 0x144 - Vibration.StateSize;   // below the lenient handball's state (End - 0x144)
+		if (!image.Matches(state, new byte[Vibration.StateSize])) return null;
+		return new VibrationSites(frame, counter, ball, state, tick, load, proc);
 	}
 
 	/// <summary>The sites of the handball. Null when the check, its reads and calls, the foul function or the restart state are not where they are

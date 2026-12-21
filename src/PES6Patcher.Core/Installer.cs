@@ -74,6 +74,7 @@ namespace PES6Patcher.Core;
 /// <param name="CornerKeeper">Corners: the keeper of the team that attacks the corner goes up to the opponents' penalty spot when his team is behind from the 85th minute.</param>
 /// <param name="HeaderPass">Lower header passes: the height of a header pass is scaled to <paramref name="HeaderPassPercent"/> of the game's.</param>
 /// <param name="HeaderPassPercent">Lower header passes: the height, in % of the game's (<see cref="PatchOptions.MinHeaderPass"/> to <see cref="PatchOptions.MaxHeaderPass"/>).</param>
+/// <param name="Vibration">Controller vibration: the pad shakes for 250 ms when the ball hits a post or the crossbar (XInput).</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -212,7 +213,8 @@ public sealed record InstallSettings(
     int CornerBoxPlayers = PatchOptions.DefaultCornerBoxPlayers,
     bool CornerKeeper = false,
     bool HeaderPass = false,
-    int HeaderPassPercent = PatchOptions.DefaultHeaderPass
+    int HeaderPassPercent = PatchOptions.DefaultHeaderPass,
+    bool Vibration = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -280,6 +282,7 @@ public static class Installer
         bool ballHit = settings.Gameplay && settings.BallHit;
         bool handball = settings.Gameplay && settings.Handball;
         bool pressingStrategy = settings.Gameplay && settings.PressingStrategy;
+        bool vibration = settings.Gameplay && settings.Vibration;
         int keeperExit = settings.Gameplay && settings.KeeperExit ? settings.KeeperExitFrames : 0;
         bool breath = settings.Gameplay && settings.Breath;
         bool cramps = breath && settings.Cramps;
@@ -349,6 +352,7 @@ public static class Installer
             || breath
             || cornerBox
             || cornerKeeper
+            || vibration
             || spacing
             || settings.SkipIntro
                 ? ExePatcher.Build(
@@ -453,7 +457,8 @@ public static class Installer
                         cornerBox,
                         settings.CornerBoxPlayers,
                         cornerKeeper,
-                        headerPass
+                        headerPass,
+                        vibration
                     )
                 )
                 : original;
@@ -577,6 +582,8 @@ public static class Installer
             log(Loc.T("Log.CornerBox", settings.CornerBoxPlayers));
         if (cornerKeeper)
             log(Loc.T("Log.CornerKeeper"));
+        if (vibration)
+            log(Loc.T("Log.Vibration"));
         if (tackle != 100 && settings.TackleDebug)
             log(Loc.T("Log.TackleDebug"));
         if (settings.Gameplay && settings.LoftedAim)
