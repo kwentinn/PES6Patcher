@@ -1310,4 +1310,31 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Info.CornerKeeper" xml:space="preserve">
     <value>Al final del partido, un equipo que pierde y saca un córner manda a su portero arriba (a partir del minuto 85 del reloj, solo en la segunda parte): se queda cerca del punto de penalti rival mientras se saca el córner, y luego el juego lo devuelve a su portería. El juego ya adelanta al portero unos 26 m en cada córner: aquí va al otro extremo. Úsala con la opción de defensa de los córners: un equipo que gana al final tiene entonces un defensa más en su área.</value>
   </data>
+  <data name="Info.HeaderPass" xml:space="preserve">
+    <value>En el juego, un pase de cabeza suele salir en parábola: el balón sube de 3 a 4,5 m antes de bajar. Con esta opción, la altura que el juego da a un pase de cabeza se reduce a la parte elegida (50 % por defecto; 100 % es la del juego), así que el balón sale más raso. La velocidad no cambia. Vale para todos los jugadores, los tuyos y los del ordenador. Un pase de cabeza es el botón de pase con una dirección mientras el balón está en el aire; los remates de cabeza a puerta no se tocan.</value>
+  </data>
+  <data name="Gameplay.HeaderPass" xml:space="preserve">
+    <value>Pases de cabeza más bajos: un pase de cabeza sube menos</value>
+  </data>
+  <data name="Gameplay.HeaderPassPercent" xml:space="preserve">
+    <value>% de la altura del juego</value>
+  </data>
+  <data name="Hook.HeaderPass" xml:space="preserve">
+    <value>pases de cabeza (la llamada de la función de golpeo para un pase de cabeza)</value>
+  </data>
+  <data name="Log.HeaderPass" xml:space="preserve">
+    <value>Pases de cabeza más bajos: un pase de cabeza sube al {0} % de la altura del juego.</value>
+  </data>
+  <data name="Gameplay.Vibration" xml:space="preserve">
+    <value>Vibración del mando en los postes y el larguero</value>
+  </data>
+  <data name="Info.Vibration" xml:space="preserve">
+    <value>El juego no tiene ninguna vibración del mando. Con esta opción, el mando vibra un cuarto de segundo cuando el balón golpea un poste o el larguero (una velocidad que cae o una dirección que gira justo en el marco de la portería, con un balón lo bastante rápido). Funciona con un mando Xbox, o un mando PS4 a través de DS4Windows o Steam Input (el juego habla con XInput); con otro mando, o sin mando, no pasa nada. Medido en partidos ordenador contra ordenador y en tiros lanzados a la madera: cada golpe hizo vibrar el mando, ninguna falsa alerta en 12 partidos.</value>
+  </data>
+  <data name="Hook.Vibration" xml:space="preserve">
+    <value>controller vibration (the per-frame update and the ball)</value>
+  </data>
+  <data name="Log.Vibration" xml:space="preserve">
+    <value>Vibración del mando: el mando vibra cuando el balón golpea un poste o el larguero.</value>
+  </data>
 </root>

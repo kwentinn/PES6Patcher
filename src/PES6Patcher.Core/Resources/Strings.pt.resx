@@ -1310,4 +1310,31 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Info.CornerKeeper" xml:space="preserve">
     <value>No fim do jogo, uma equipa que perde e marca um canto manda o guarda-redes para a frente (a partir do minuto 85 do relógio, só na segunda parte): fica perto da marca de grande penalidade adversária enquanto o canto é marcado, e depois o jogo leva-o de volta à baliza. O jogo já adianta o guarda-redes cerca de 26 m em cada canto: aqui ele vai para o outro extremo. Use-a com a opção de defesa dos cantos: uma equipa que ganha no fim tem então mais um defesa na sua área.</value>
   </data>
+  <data name="Info.HeaderPass" xml:space="preserve">
+    <value>No jogo, um passe de cabeça costuma sair em parábola: a bola sobe de 3 a 4,5 m antes de descer. Com esta opção, a altura que o jogo dá a um passe de cabeça é reduzida à parte escolhida (50 % por padrão; 100 % é a do jogo), e a bola sai mais rasteira. A velocidade não muda. Vale para todos os jogadores, os seus e os do computador. Um passe de cabeça é o botão de passe com uma direção enquanto a bola está no ar; as cabeçadas ao gol não são alteradas.</value>
+  </data>
+  <data name="Gameplay.HeaderPass" xml:space="preserve">
+    <value>Passes de cabeça mais baixos: um passe de cabeça sobe menos</value>
+  </data>
+  <data name="Gameplay.HeaderPassPercent" xml:space="preserve">
+    <value>% da altura do jogo</value>
+  </data>
+  <data name="Hook.HeaderPass" xml:space="preserve">
+    <value>passes de cabeça (a chamada da função de chute para um passe de cabeça)</value>
+  </data>
+  <data name="Log.HeaderPass" xml:space="preserve">
+    <value>Passes de cabeça mais baixos: um passe de cabeça sobe a {0} % da altura do jogo.</value>
+  </data>
+  <data name="Gameplay.Vibration" xml:space="preserve">
+    <value>Vibração do comando nos postes e na barra</value>
+  </data>
+  <data name="Info.Vibration" xml:space="preserve">
+    <value>O jogo não tem nenhuma vibração do comando. Com esta opção, o comando vibra um quarto de segundo quando a bola bate num poste ou na barra (uma velocidade que cai ou uma direção que gira mesmo na moldura da baliza, com uma bola suficientemente rápida). Funciona com um comando Xbox, ou um comando PS4 através do DS4Windows ou do Steam Input (o jogo fala com o XInput); com outro comando, ou sem comando, nada acontece. Medido em jogos computador contra computador e em remates lançados à madeira: cada pancada fez vibrar o comando, nenhum falso alarme em 12 jogos.</value>
+  </data>
+  <data name="Hook.Vibration" xml:space="preserve">
+    <value>controller vibration (the per-frame update and the ball)</value>
+  </data>
+  <data name="Log.Vibration" xml:space="preserve">
+    <value>Vibração do comando: o comando vibra quando a bola bate num poste ou na barra.</value>
+  </data>
 </root>

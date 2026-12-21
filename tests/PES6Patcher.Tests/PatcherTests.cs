@@ -109,7 +109,7 @@ public class PatcherTests(ITestOutputHelper output)
             ShotPower: 80, ShotPowerDebug: true, ShotAccuracy: 50, ShotAccuracyDebug: true, Spread: 20, SpreadDebug: true,
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
-            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, PressSpeed: 80, DefenceLine: 50, SuperShot: 32,
+            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, PressSpeed: 80, HeaderPass: 50, DefenceLine: 50, SuperShot: 32,
             SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true, Cramps: true, CornerBox: true, CornerKeeper: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
@@ -118,7 +118,7 @@ public class PatcherTests(ITestOutputHelper output)
             foreach (var culture in Loc.Languages)   // the test key texts are in the UI language
             {
                 System.Globalization.CultureInfo.CurrentUICulture = culture;
-                foreach (var built in new[] { ExePatcher.Build(original, options), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
+                foreach (var built in new[] { ExePatcher.Build(original, options with { Vibration = true }), ExePatcher.Build(original, new PatchOptions(398, FreeDirection: true)) })
                     foreach (var (start, length) in CaveAllocator.Nemesis)
                         Assert.True(original.AsSpan(image.Offset(start), length).SequenceEqual(built.AsSpan(image.Offset(start), length)),
                             $"{culture.Name}: 0x{start:X} changed");
@@ -982,6 +982,79 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Vibration_hooks_the_per_frame_update_and_shakes_the_pad_on_the_woodwork()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).Vibration);
+        var sites = ExeLocator.LocateVibration(original)!;
+        Assert.Equal((0x4CDCBC, 0x3BE1258, 0xBCCE94), (sites.Frame, sites.Counter, sites.Ball));
+        Assert.Equal(new PeImage(original).Named(".rdata")!.End - 0x144 - Vibration.StateSize, sites.State);
+        Assert.NotEqual(0, sites.TickCount);
+        Assert.NotEqual(0, sites.LoadLibrary);
+        Assert.NotEqual(0, sites.ProcAddress);
+
+        // the floats of the ball are compared as integers: the ordered form sorts like the float
+        Assert.True(Vibration.Ordered(-700f) < Vibration.Ordered(-660f));
+        Assert.True(Vibration.Ordered(-660f) < Vibration.Ordered(-1f));
+        Assert.True(Vibration.Ordered(-1f) < Vibration.Ordered(-0.5f));
+        Assert.True(Vibration.Ordered(-0.5f) < Vibration.Ordered(0.5f));
+        Assert.True(Vibration.Ordered(0.5f) < Vibration.Ordered(560f));
+
+        var every = new PatchOptions(398, FreeDirection: true, CloseDribble: true, SkipIntro: true, FreeKick: true, ShotPower: 80, ShotAccuracy: 50,
+            BallHit: true, Handball: true, PressingStrategy: true);
+        // without the option the per-frame update is the game's
+        var plain = new PeImage(ExePatcher.Build(original, every));
+        Assert.Equal([0xD9, 0x05, 0x58, 0x12, 0xBE, 0x03], plain.Read(0x4CDCBC, 6));
+
+        // alone: the hook goes to the cave, which replays the fld and jumps back
+        var image = new PeImage(ExePatcher.Build(original, every with { Vibration = true }));
+        Assert.Equal([0xE9], image.Read(0x4CDCBC, 1));
+        Assert.Equal(0x90, image.Read(0x4CDCC1, 1)[0]);
+        int cave = image.Rel32Target(0x4CDCBC);
+        var code = image.Read(cave, 0x200);
+        // pushfd ; pushad ; mov esi,[ball] ; test esi,esi ; jz
+        byte[] start = [0x9C, 0x60, 0x8B, 0x35, 0, 0, 0, 0, 0x85, 0xF6, 0x0F, 0x84];
+        BitConverter.GetBytes(sites.Ball).CopyTo(start, 4);
+        Assert.Equal(start, code[..start.Length]);
+        // the rule validated in game on 2026-12-15 (research/patches.json: woodwork-rumble, research/scripts/vibration/rumble.py): the speed above
+        // 6000, a fall of more than 20 % or a turn of 0x1000, |x| from 13380 to 13480, a post from |z| 870 to 1010 under 6.6 m, the bar from
+        // -700 to -560 under |z| 1010, 250 ms of the pad at 65535 / 45000 then 500 ms of silence
+        int At(byte[] bytes) => code.AsSpan().IndexOf(bytes);
+        Assert.True(At([0x81, 0xFB, .. BitConverter.GetBytes(6000)]) > 0);
+        Assert.True(At([0x81, 0xF9, .. BitConverter.GetBytes(0xE000)]) > 0);
+        Assert.True(At([0x3D, .. BitConverter.GetBytes(13380f)]) > 0);
+        Assert.True(At([0x3D, .. BitConverter.GetBytes(13480f)]) > 0);
+        Assert.True(At([0x81, 0xF9, .. BitConverter.GetBytes(870f)]) > 0);
+        Assert.True(At([0x81, 0xF9, .. BitConverter.GetBytes(1010f)]) > 0);
+        Assert.True(At([0x81, 0xFA, .. BitConverter.GetBytes(Vibration.Ordered(-660f))]) > 0);
+        Assert.True(At([0x81, 0xFA, .. BitConverter.GetBytes(Vibration.Ordered(-700f))]) > 0);
+        Assert.True(At([0x81, 0xFA, .. BitConverter.GetBytes(Vibration.Ordered(-560f))]) > 0);
+        Assert.True(At([0x8D, 0x90, .. BitConverter.GetBytes(500)]) > 0);
+        Assert.True(At([0x8D, 0x90, .. BitConverter.GetBytes(250)]) > 0);
+        Assert.True(At([0xB8, 0xFF, 0xFF, 0xC8, 0xAF]) > 0);
+        Assert.True(At("xinput1_4.dll"u8.ToArray()) > 0);
+        Assert.True(At("XInputSetState"u8.ToArray()) > 0);
+        // the end of the cave: popad ; popfd ; the overwritten fld [counter] ; jmp back
+        int end = At([0x61, 0x9D, 0xD9, 0x05, .. BitConverter.GetBytes(sites.Counter), 0xE9]);
+        Assert.True(end > 0);
+        Assert.Equal(0x4CDCC2, cave + end + 2 + 6 + 5 + BitConverter.ToInt32(code, end + 9));
+
+        // with the lenient handball: the hook goes to the vibration cave, which jumps to the lenient copy that replays the fld
+        var lenient = new PeImage(ExePatcher.Build(original, every with { HandballLenient = true }));
+        var both = new PeImage(ExePatcher.Build(original, every with { HandballLenient = true, Vibration = true }));
+        int copy = lenient.Rel32Target(0x4CDCBC);
+        int caveBoth = both.Rel32Target(0x4CDCBC);
+        Assert.NotEqual(copy, caveBoth);
+        Assert.Equal(lenient.Read(copy, 28), both.Read(copy, 28));
+        var codeBoth = both.Read(caveBoth, 0x200);
+        int endBoth = codeBoth.AsSpan().IndexOf<byte>([0x61, 0x9D, 0xE9]);
+        Assert.True(endBoth > 0);
+        Assert.Equal(copy, caveBoth + endBoth + 2 + 5 + BitConverter.ToInt32(codeBoth, endBoth + 3));
+    }
+
+    [Fact]
     public void Body_balance_calls_go_to_a_steeper_table()
     {
         var original = Load("PES6.orig.exe");
@@ -1697,6 +1770,43 @@ const string trotCode =
         // with every option (the kick entry is hooked too), the call is still the cave's
         var every = new PeImage(ExePatcher.Build(original, options with { FreeKick = true, ShotPower = 80, ShotAccuracy = 50, SuperShot = 32, PassPowerGauges = true, HeaderRise = 100 }));
         Assert.Equal(HeaderRise.Code(every.Rel32Target(sites.Call), sites, 100, 0), every.Read(every.Rel32Target(sites.Call), expected.Length));
+    }
+
+    [Fact]
+    public void Header_passes_are_lowered_by_scaling_the_height_given_to_the_kick_function()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).HeaderPass);
+        var sites = Assert.IsType<HeaderPassSites>(ExeLocator.LocateHeaderPass(original));
+        Assert.Equal((0x62A1D5, 0x478020), (sites.Call, sites.Kick));
+        var options = new PatchOptions(398, FreeDirection: false, Display: false);
+        byte[] game = [0xE8, 0x46, 0xDE, 0xE4, 0xFF];                              // call kick_ball
+        Assert.Equal(game, new PeImage(ExePatcher.Build(original, options)).Read(sites.Call, 5));   // off: the game's code
+
+        var built = new PeImage(ExePatcher.Build(original, options with { HeaderPass = 50 }));
+        Assert.Equal(0xE8, built.Read(sites.Call, 1)[0]);
+        int cave = built.Rel32Target(sites.Call);
+        // validated in game on 2026-12-21 (research/patches.json: header-pass-patcher), there at 0x47D710 with 50 % = 0x32
+        byte[] validated = [
+            0x51, 0x52, 0x8B, 0x44, 0x24, 0x18, 0x69, 0xC0, 0x32, 0x00, 0x00, 0x00, 0x99, 0xB9, 0x64, 0x00, 0x00, 0x00, 0xF7, 0xF9,
+            0x89, 0x44, 0x24, 0x18, 0x5A, 0x59, 0xE9, 0x00, 0x00, 0x00, 0x00,
+        ];
+        BitConverter.GetBytes(sites.Kick - (cave + validated.Length)).CopyTo(validated, 27);
+        Assert.Equal(validated, built.Read(cave, validated.Length));
+
+        // the setting is the multiplier; out of range throws
+        Assert.True(HeaderPass.Code(cave, sites, 30).AsSpan().IndexOf(new byte[] { 0x69, 0xC0, 0x1E, 0x00, 0x00, 0x00 }) > 0);
+        Assert.True(HeaderPass.Code(cave, sites, 100).AsSpan().IndexOf(new byte[] { 0x69, 0xC0, 0x64, 0x00, 0x00, 0x00 }) > 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { HeaderPass = 29 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { HeaderPass = 101 }));
+
+        // with the options that hook the kick, the call is still the cave's and the kick function's own entry is the other options'
+        var every = new PeImage(ExePatcher.Build(original, options with { FreeKick = true, ShotPower = 80, SuperShot = 32, HeaderRise = 100, PressSpeed = 80, HeaderPass = 50 }));
+        Assert.Equal(validated.Length, HeaderPass.Code(0, sites, 50).Length);
+        Assert.Equal(0xE8, every.Read(sites.Call, 1)[0]);
+        Assert.NotEqual(game, every.Read(sites.Call, 5));
     }
 
     [Fact]

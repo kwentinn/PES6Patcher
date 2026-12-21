@@ -354,6 +354,11 @@ internal sealed record BodyBalanceSites(int Function, int Balance, int[] Calls, 
 /// <param name="Immediates">The virtual addresses of the four bytes, each holding the game's constant (0x14, 0x14, 0x12, 6).</param>
 internal sealed record KeeperExitSites(int[] Immediates);
 
+/// <summary>Header passes: the call of the kick function from the header pass code (the one place a player in state 36 or 38 kicks).</summary>
+/// <param name="Call">The <c>call kick_ball</c> (0x62A1D5 in the reference build), 5 bytes, after <c>push 0 ; push ebx ; push edi ; push ebp ; push esi</c>: the arguments are the player, the direction, the speed, the height and a flag.</param>
+/// <param name="Kick">kick_ball (0x478020).</param>
+internal sealed record HeaderPassSites(int Call, int Kick);
+
 /// <summary>Headers: the call of the trajectory prediction at the end of the kick function (#138).</summary>
 /// <param name="Call">The <c>call ball_trajectory_predict</c> of kick_ball (0x4781B1 in the reference build), 5 bytes, after <c>push 1 ; push ebx(0)</c>.</param>
 /// <param name="Predict">ball_trajectory_predict(target height, mode) (0x4777A0): with mode 1 it fills the ball's trajectory table, frame by frame,
@@ -397,6 +402,16 @@ internal sealed record HandballSites(int Check, int Bone, int Restart, int InBox
 /// <param name="State">4 bytes of .rdata zero padding (see <see cref="HandballLenient.StateSize"/>), below the stick skills' state (End - 0x140):
 /// the counter as it was before this frame's +1, times the frame step (game time, in frames of normal speed).</param>
 internal sealed record HandballLenientSites(int Frame, int Counter, int Step, int State);
+
+/// <summary>Controller vibration on the woodwork (#129): the per-frame update the cave hooks, the ball's slot, the KERNEL32 imports and the state.</summary>
+/// <param name="Frame">In the per-frame update (0x4CDCBC in the reference build): fld [counter], 6 bytes, the same site as <see cref="HandballLenientSites"/>.</param>
+/// <param name="Counter">frames_since_ball_event (0x3BE1258): the operand of the hooked fld, replayed by the cave.</param>
+/// <param name="Ball">The slot holding the pointer to the ball (0xBCCE94 in the reference build): position floats at +0x10, speed at +0x50, direction at +0x58.</param>
+/// <param name="State">0x18 bytes of .rdata zero padding (see <see cref="Vibration.StateSize"/>), below the lenient handball's state (End - 0x144).</param>
+/// <param name="TickCount">The import slot of KERNEL32 GetTickCount.</param>
+/// <param name="LoadLibrary">The import slot of KERNEL32 LoadLibraryA (loads xinput1_4.dll).</param>
+/// <param name="ProcAddress">The import slot of KERNEL32 GetProcAddress (finds XInputSetState).</param>
+internal sealed record VibrationSites(int Frame, int Counter, int Ball, int State, int TickCount, int LoadLibrary, int ProcAddress);
 
 /// <summary>Pressing strategy: the extra chasers' distance test, and the active strategies the cave reads.</summary>
 /// <param name="Threshold">The distance test of pick_extra_chasers (0x4CA715 in the reference build): cmp ebp,0x40000 ; jnc, 8 bytes, with EDI the player
@@ -1445,6 +1460,30 @@ internal sealed class ExeLocator
 		return new HandballLenientSites(frame, counter, step, state);
 	}
 
+	/// <summary>The sites of the controller vibration. Null when the per-frame update or the ball's reaction is not found exactly once, when the
+	/// three uses of the counter disagree, when the counter or the ball's slot is not in a data section, when one of the three KERNEL32 imports
+	/// is missing, or when the state's padding is not zero.</summary>
+	public static VibrationSites? LocateVibration(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var rdata = image.Named(".rdata");
+		List<int> Find(string signature) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(signature).FindAll(image, s))];
+		var frames = Find(HandballLenientFrame);
+		var reactions = Find(BallHitReaction);
+		if (frames.Count != 1 || reactions.Count != 1 || rdata == null) return null;
+		int frame = frames[0], counter = image.ReadInt32(frame + 2), ball = image.ReadInt32(reactions[0] + 0xC);
+		if (image.ReadInt32(frame + 0x19) != counter || image.ReadInt32(frame + 0x25) != counter) return null;
+		bool InData(int va) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + 4 <= (long)s.Va + s.VirtualSize);
+		if (!InData(counter) || !InData(ball)) return null;
+		int tick = image.ImportSlot("KERNEL32.dll", "GetTickCount");
+		int load = image.ImportSlot("KERNEL32.dll", "LoadLibraryA");
+		int proc = image.ImportSlot("KERNEL32.dll", "GetProcAddress");
+		if (tick == 0 || load == 0 || proc == 0) return null;
+		int state = rdata.End - 0x144 - Vibration.StateSize;   // below the lenient handball's state (End - 0x144)
+		if (!image.Matches(state, new byte[Vibration.StateSize])) return null;
+		return new VibrationSites(frame, counter, ball, state, tick, load, proc);
+	}
+
 	/// <summary>The sites of the handball. Null when the check, its reads and calls, the foul function or the restart state are not where they are
 	/// in the reference build, when the two calls of in_penalty_box disagree, or when a byte read is not in a data section.</summary>
 	public static HandballSites? LocateHandball(byte[] exe)
@@ -1493,6 +1532,19 @@ internal sealed class ExeLocator
 	/// <summary>The target speed of the pressing state (0x523F70 in the reference build): test of the held buttons (+0x50) ; jnz ; mov eax,0x1900 ; jmp ;
 	/// then mov ecx,[the ball's global].</summary>
 	private const string PressSpeedTarget = "84 C0 75 0E 8A 46 50 84 C0 75 07 B8 00 19 00 00 EB ?? 8B 0D ?? ?? ?? ??";
+
+	/// <summary>The call of the kick function made for a header pass (0x62A1D5 in the reference build): <c>push ebp ; push esi ; mov [edx+0x6A],ax ; call kick_ball ; mov eax,[esp+0x3C]</c>.</summary>
+	private const string HeaderPassCall = "55 56 66 89 42 6A E8 ?? ?? ?? ?? 8B";
+
+	/// <summary>The call of a header pass. Null when the signature is not found exactly once or when the call does not land in code.</summary>
+	public static HeaderPassSites? LocateHeaderPass(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(HeaderPassCall).FindAll(image, s)).ToList();
+		if (hits.Count != 1) return null;
+		int call = hits[0] + 6, kick = image.Rel32Target(call);
+		return image.SectionOf(kick) is { IsCode: true } ? new HeaderPassSites(call, kick) : null;
+	}
 
 	/// <summary>The site of the pressing speed. Null when the signature is not found exactly once or when the jump does not go forward.</summary>
 	public static PressSpeedSites? LocatePressSpeed(byte[] exe)

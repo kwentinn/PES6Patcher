@@ -1310,4 +1310,31 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Info.CornerKeeper" xml:space="preserve">
     <value>En fin de match, une équipe menée qui tire un corner envoie son gardien devant (à partir de la 85e minute de l'horloge, en seconde mi-temps seulement) : il reste près du point de penalty adverse pendant le corner, puis le jeu le ramène à son but. Le jeu avance déjà le gardien d'environ 26 m sur chaque corner : ici il va à l'autre bout. À combiner avec l'option de défense des corners : une équipe qui mène en fin de match a alors un défenseur de plus dans sa surface.</value>
   </data>
+  <data name="Info.HeaderPass" xml:space="preserve">
+    <value>Dans le jeu, une passe de la tête part souvent en cloche : le ballon monte de 3 à 4,5 m avant de redescendre. Avec cette option, la hauteur que le jeu donne à une passe de la tête est ramenée à la part choisie (50 % par défaut ; 100 % est celle du jeu) : le ballon part plus à plat. La vitesse n'est pas modifiée. Elle vaut pour tous les joueurs, les vôtres et ceux de l'ordinateur. Une passe de la tête, c'est le bouton de passe avec une direction pendant que le ballon est en l'air ; les têtes au but ne sont pas touchées.</value>
+  </data>
+  <data name="Gameplay.HeaderPass" xml:space="preserve">
+    <value>Passes de la tête plus basses : une passe de la tête monte moins</value>
+  </data>
+  <data name="Gameplay.HeaderPassPercent" xml:space="preserve">
+    <value>% de la hauteur du jeu</value>
+  </data>
+  <data name="Hook.HeaderPass" xml:space="preserve">
+    <value>passes de la tête (l'appel de la fonction de frappe pour une passe de la tête)</value>
+  </data>
+  <data name="Log.HeaderPass" xml:space="preserve">
+    <value>Passes de la tête plus basses : une passe de la tête monte à {0} % de la hauteur du jeu.</value>
+  </data>
+  <data name="Gameplay.Vibration" xml:space="preserve">
+    <value>Vibration de la manette sur les poteaux et la barre</value>
+  </data>
+  <data name="Info.Vibration" xml:space="preserve">
+    <value>Le jeu n'a aucune vibration de manette. Avec cette option, la manette vibre un quart de seconde quand le ballon touche un poteau ou la barre (une vitesse qui chute ou une direction qui tourne juste au niveau du cadre du but, pour un ballon assez rapide). Elle marche avec une manette Xbox, ou une manette PS4 par DS4Windows ou Steam Input (le jeu parle à XInput) ; avec une autre manette, ou aucune, rien ne se passe. Mesuré en matchs ordinateur contre ordinateur et en tirs lancés sur le bois : chaque coup a fait vibrer la manette, aucune fausse alerte sur 12 matchs.</value>
+  </data>
+  <data name="Hook.Vibration" xml:space="preserve">
+    <value>vibration de la manette (la mise à jour par image et le ballon)</value>
+  </data>
+  <data name="Log.Vibration" xml:space="preserve">
+    <value>Vibration de la manette : la manette vibre quand le ballon touche un poteau ou la barre.</value>
+  </data>
 </root>
