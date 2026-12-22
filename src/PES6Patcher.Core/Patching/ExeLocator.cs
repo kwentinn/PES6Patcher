@@ -403,6 +403,16 @@ internal sealed record HandballSites(int Check, int Bone, int Restart, int InBox
 /// the counter as it was before this frame's +1, times the frame step (game time, in frames of normal speed).</param>
 internal sealed record HandballLenientSites(int Frame, int Counter, int Step, int State);
 
+/// <summary>Pass direction lock: the two reads of the stick by a ground pass, the ground pass state handler, and the state (#143).</summary>
+/// <param name="Refresh">In refresh_pass_receiver (0x4D0E9B in the reference build): mov eax,[stick directions held], 5 bytes.</param>
+/// <param name="RefreshFunction">refresh_pass_receiver itself (0x4D0E70), which picks the receiver again.</param>
+/// <param name="InputBits">The stick directions held (0x3BE09FC), operand of the instruction above.</param>
+/// <param name="StickCall">In choose_pass_receiver (0x4CE797): the call of the stick direction.</param>
+/// <param name="StickDirection">The stick direction function (0x4B3050), the target of that call.</param>
+/// <param name="Handler">The handler of the ground pass states (0x5A68F0): push ecx,ebx,ebp,esi ; mov esi,[esp+0x14], 8 bytes.</param>
+/// <param name="State"><see cref="PassAimLock.StateSize"/> bytes of .rdata zero padding (End - 0x2C0), below the cramps' (End - 0x280).</param>
+internal sealed record PassAimLockSites(int Refresh, int RefreshFunction, int InputBits, int StickCall, int StickDirection, int Handler, int State);
+
 /// <summary>Controller vibration on the woodwork (#129): the per-frame update the cave hooks, the ball's slot, the KERNEL32 imports and the state.</summary>
 /// <param name="Frame">In the per-frame update (0x4CDCBC in the reference build): fld [counter], 6 bytes, the same site as <see cref="HandballLenientSites"/>.</param>
 /// <param name="Counter">frames_since_ball_event (0x3BE1258): the operand of the hooked fld, replayed by the cave.</param>
@@ -1458,6 +1468,32 @@ internal sealed class ExeLocator
 		int state = rdata.End - 0x144;   // below the stick skills' state (End - 0x140)
 		if (!image.Matches(state, new byte[HandballLenient.StateSize])) return null;
 		return new HandballLenientSites(frame, counter, step, state);
+	}
+
+	private const string PassAimRefresh = "A1 ?? ?? ?? ?? 85 C0 74 7A 8A 46 24";                // mov eax,[inputs] ; test ; jz ; mov al,[esi+0x24]
+	private const string PassAimStickCall = "5D 83 C4 24 C3 57 E8 ?? ?? ?? ?? 8A";                // ... push edi ; call stick_direction
+	private const string PassAimHandler = "CC CC CC CC CC CC CC CC 51 53 55 56 8B 74 24 ?? ?? ?? ?? 56";   // the handler's prologue
+	private const int PassAimRefreshOffset = 0x2B;                                                 // the refresh site, from its function's start
+
+	/// <summary>The sites of the pass direction lock. Null when one is not found exactly once or a derived address is not where expected.</summary>
+	public static PassAimLockSites? LocatePassAimLock(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var rdata = image.Named(".rdata");
+		List<int> Find(string signature) => [.. image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(signature).FindAll(image, s))];
+		var refreshes = Find(PassAimRefresh);
+		var calls = Find(PassAimStickCall);
+		var handlers = Find(PassAimHandler);
+		if (refreshes.Count != 1 || calls.Count != 1 || handlers.Count != 1 || rdata == null) return null;
+		int refresh = refreshes[0], call = calls[0] + 6, handler = handlers[0] + 8;
+		int function = refresh - PassAimRefreshOffset, inputs = image.ReadInt32(refresh + 1), stick = image.Rel32Target(call);
+		if (!image.Matches(function, [0x83, 0xEC, 0x3C])) return null;                              // sub esp,0x3C
+		if (!image.Matches(handler + 5, [0x74, 0x24, 0x14])) return null;                           // mov esi,[esp+0x14]
+		if (image.SectionOf(stick) is not { IsCode: true }) return null;
+		if (!image.Sections.Any(s => !s.IsCode && inputs >= s.Va && (long)inputs + 4 <= (long)s.Va + s.VirtualSize)) return null;
+		int state = rdata.End - 0x2C0;   // below the cramps (End - 0x280)
+		if (!image.Matches(state, new byte[PassAimLock.StateSize])) return null;
+		return new PassAimLockSites(refresh, function, inputs, call, stick, handler, state);
 	}
 
 	/// <summary>The sites of the controller vibration. Null when the per-frame update or the ball's reaction is not found exactly once, when the

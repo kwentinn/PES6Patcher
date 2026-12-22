@@ -19,6 +19,7 @@ var commands = new Dictionary<string, (Func<Options, string, int> Run, string[] 
     ["key"] = (KeyCommand.Run, [], KeyCommand.Usage),
     ["circle"] = (CircleCommand.Run, ["Reverse"], CircleCommand.Usage),
     ["hud"] = (HudCommand.Run, ["Text", "Beside"], HudCommand.Usage),
+    ["passaim"] = (PassAimCommand.Run, ["Probe"], PassAimCommand.Usage),
     ["snap"] = (SnapCommand.Run, [], SnapCommand.Usage),
     ["snapdiff"] = (SnapDiffCommand.Run, [], SnapDiffCommand.Usage),
     ["memlog"] = (MemLogCommand.Run, [], MemLogCommand.Usage),

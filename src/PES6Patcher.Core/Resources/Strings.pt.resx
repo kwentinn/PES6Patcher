@@ -1337,4 +1337,19 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Log.Vibration" xml:space="preserve">
     <value>Vibração do comando: o comando vibra quando a bola bate num poste ou na barra.</value>
   </data>
+  <data name="Gameplay.PassAimLock" xml:space="preserve">
+    <value>Direção do passe travada: o analógico não muda mais um passe rasteiro depois de soltar o botão</value>
+  </data>
+  <data name="Gameplay.PassAimDelay" xml:space="preserve">
+    <value>ms depois de soltar</value>
+  </data>
+  <data name="Info.PassAimLock" xml:space="preserve">
+    <value>No jogo, mover o analógico antes da hora para preparar o domínio do recebedor pode mudar a direção do passe. Com esta opção, o analógico ainda orienta um passe rasteiro por um breve instante depois que você solta o botão de passe (150 ms por padrão); depois ele não é mais lido: o recebedor e a direção são mantidos. O chute na bola encerra esse prazo de qualquer forma: com a bola no pé, ele vem cerca de 150 ms depois do toque. Apenas passes rasteiros (nem passes altos nem cruzamentos), para os jogadores controlados por controle; o computador não muda.</value>
+  </data>
+  <data name="Hook.PassAimLock" xml:space="preserve">
+    <value>trava da direção do passe (o tratamento do passe rasteiro e suas leituras do analógico)</value>
+  </data>
+  <data name="Log.PassAimLock" xml:space="preserve">
+    <value>Direção do passe travada: o analógico orienta um passe rasteiro até {0} ms depois de soltar o botão de passe.</value>
+  </data>
 </root>

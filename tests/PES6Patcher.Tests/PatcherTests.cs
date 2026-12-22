@@ -109,7 +109,7 @@ public class PatcherTests(ITestOutputHelper output)
             ShotPower: 80, ShotPowerDebug: true, ShotAccuracy: 50, ShotAccuracyDebug: true, Spread: 20, SpreadDebug: true,
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
-            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, PressSpeed: 80, HeaderPass: 50, DefenceLine: 50, SuperShot: 32,
+            CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, PressSpeed: 80, HeaderPass: 50, PassAimDelay: 150, DefenceLine: 50, SuperShot: 32,
             SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true, Cramps: true, CornerBox: true, CornerKeeper: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
@@ -1808,6 +1808,62 @@ const string trotCode =
         Assert.Equal(validated.Length, HeaderPass.Code(0, sites, 50).Length);
         Assert.Equal(0xE8, every.Read(sites.Call, 1)[0]);
         Assert.NotEqual(game, every.Read(sites.Call, 5));
+    }
+
+    [Fact]
+    public void Pass_direction_lock_hooks_the_two_reads_of_the_stick_and_the_ground_pass_handler()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).PassAimLock);
+        var sites = ExeLocator.LocatePassAimLock(original)!;
+        Assert.Equal((0x4D0E9B, 0x4D0E70, 0x3BE09FC, 0x4CE797, 0x4B3050, 0x5A68F0),
+            (sites.Refresh, sites.RefreshFunction, sites.InputBits, sites.StickCall, sites.StickDirection, sites.Handler));
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false);
+        var off = new PeImage(ExePatcher.Build(original, options));
+        var game = new PeImage(original);
+        Assert.Equal(game.Read(sites.Handler, 8), off.Read(sites.Handler, 8));   // off: the game's code
+
+        var built = new PeImage(ExePatcher.Build(original, options with { PassAimDelay = 150 }));
+        Assert.Equal(0xE9, built.Read(sites.Refresh, 1)[0]);
+        Assert.Equal(0xE8, built.Read(sites.StickCall, 1)[0]);
+        Assert.Equal(0xE9, built.Read(sites.Handler, 1)[0]);
+        int cave = built.Rel32Target(sites.Refresh);
+        var code = PassAimLock.Code(cave, sites, 150);
+        cave -= code.Refresh - cave;                                              // the cave starts before the first hook's target
+        code = PassAimLock.Code(cave, sites, 150);
+        Assert.Equal(code.Bytes, built.Read(cave, code.Bytes.Length));
+        Assert.Equal(code.Stick, built.Rel32Target(sites.StickCall));
+        Assert.Equal(code.Frame, built.Rel32Target(sites.Handler));
+        // validated in game on 2026-12-22 (research/patches.json: pass-aim-lock), there at 0x40D8A0 with its state at 0x40D9AC, 150 ms
+        byte[] validated = [
+            0x80, 0x7A, 0x47, 0x08, 0x73, 0x2F, 0x8A, 0x42, 0x16, 0x2C, 0x05, 0x3C, 0x01, 0x77, 0x26, 0xF6, 0x82, 0xB1, 0x00, 0x00,
+            0x00, 0x50, 0x75, 0x1D, 0x0F, 0xB6, 0x42, 0x47, 0x8B, 0x04, 0x85, 0xAC, 0xD9, 0x40, 0x00, 0xF7, 0xD8, 0x03, 0x05, 0x08,
+            0x00, 0xFE, 0x7F, 0x3D, 0x60, 0xE3, 0x16, 0x00, 0x72, 0x03, 0x31, 0xC0, 0xC3, 0x83, 0xC8, 0x01, 0xC3, 0x52, 0x89, 0xF2,
+            0xE8, 0xBF, 0xFF, 0xFF, 0xFF, 0x5A, 0x75, 0x07, 0x31, 0xC0, 0xE9, 0xB5, 0x35, 0x0C, 0x00, 0xA1, 0xFC, 0x09, 0xBE, 0x03,
+            0xE9, 0xAB, 0x35, 0x0C, 0x00, 0x52, 0x89, 0xFA, 0xE8, 0xA3, 0xFF, 0xFF, 0xFF, 0x5A, 0x75, 0x07, 0x8B, 0x87, 0x28, 0x02,
+            0x00, 0x00, 0xC3, 0xE9, 0x44, 0x57, 0x0A, 0x00, 0x51, 0x53, 0x55, 0x56, 0x8B, 0x74, 0x24, 0x14, 0x60, 0x9C, 0x80, 0x7E,
+            0x47, 0x08, 0x0F, 0x83, 0x84, 0x00, 0x00, 0x00, 0x0F, 0xB6, 0x46, 0x47, 0xF6, 0x86, 0xB1, 0x00, 0x00, 0x00, 0x50, 0x74,
+            0x12, 0x8B, 0x0D, 0x08, 0x00, 0xFE, 0x7F, 0x89, 0x0C, 0x85, 0xAC, 0xD9, 0x40, 0x00, 0xE9, 0x65, 0x00, 0x00, 0x00, 0x8B,
+            0x04, 0x85, 0xAC, 0xD9, 0x40, 0x00, 0xF7, 0xD8, 0x03, 0x05, 0x08, 0x00, 0xFE, 0x7F, 0x3D, 0x60, 0xE3, 0x16, 0x00, 0x0F,
+            0x83, 0x4B, 0x00, 0x00, 0x00, 0x80, 0x7E, 0x18, 0x10, 0x0F, 0x82, 0x41, 0x00, 0x00, 0x00, 0x80, 0xBE, 0x01, 0x01, 0x00,
+            0x00, 0x00, 0x0F, 0x84, 0x34, 0x00, 0x00, 0x00, 0x8A, 0x46, 0x48, 0xFE, 0xC8, 0x3C, 0x15, 0x0F, 0x87, 0x27, 0x00, 0x00,
+            0x00, 0x56, 0xE8, 0xCD, 0x56, 0x0A, 0x00, 0x83, 0xC4, 0x04, 0x66, 0x2B, 0x86, 0x28, 0x02, 0x00, 0x00, 0x66, 0x05, 0x00,
+            0x08, 0x66, 0x3D, 0x00, 0x10, 0x76, 0x0D, 0xC6, 0x46, 0x48, 0xFF, 0x56, 0xE8, 0xCF, 0x34, 0x0C, 0x00, 0x83, 0xC4, 0x04,
+            0x9D, 0x61, 0xE9, 0x4D, 0x8F, 0x19, 0x00,
+        ];
+        Assert.Equal(validated, PassAimLock.Code(0x40D8A0, sites with { State = 0x40D9AC }, 150).Bytes);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { PassAimDelay = 49 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { PassAimDelay = 301 }));
+
+        // with the other options on the passes and the headers, the three hooks are still the lock's
+        var every = new PeImage(ExePatcher.Build(original, options with { FreeKick = true, ShotPower = 80, PassPowerGauges = true, PassAccuracy = true, HeaderPass = 50, Vibration = true, PassAimDelay = 150 }));
+        Assert.Equal(0xE9, every.Read(sites.Refresh, 1)[0]);
+        Assert.Equal(0xE8, every.Read(sites.StickCall, 1)[0]);
+        Assert.Equal(0xE9, every.Read(sites.Handler, 1)[0]);
     }
 
     [Fact]

@@ -75,6 +75,8 @@ namespace PES6Patcher.Core;
 /// <param name="HeaderPass">Lower header passes: the height of a header pass is scaled to <paramref name="HeaderPassPercent"/> of the game's.</param>
 /// <param name="HeaderPassPercent">Lower header passes: the height, in % of the game's (<see cref="PatchOptions.MinHeaderPass"/> to <see cref="PatchOptions.MaxHeaderPass"/>).</param>
 /// <param name="Vibration">Controller vibration: the pad shakes for 250 ms when the ball hits a post or the crossbar (XInput).</param>
+/// <param name="PassAimLock">Pass direction lock: the stick no longer changes a ground pass a short while after the pass button is released.</param>
+/// <param name="PassAimDelay">Pass direction lock: that while, in milliseconds (<see cref="PatchOptions.MinPassAimDelay"/> to <see cref="PatchOptions.MaxPassAimDelay"/>).</param>
 /// <param name="CloseDribbleMessage">With close dribbling: show the "CLOSE DRIBBLING: ON/OFF (F1)" message at kick-off and after an F1 switch. Off: no message, F1 still switches.</param>
 /// <param name="StrongerCurvePercent">With StrongerCurve, the curve lost at each frame of ground contact, in % of the game's (19: it bends about 2.5 times more).</param>
 /// <param name="FreeKickPower">Free kick power: a free kick leaves at max(100, shot power + 22) % of the game's speed (120 % at 98).</param>
@@ -214,7 +216,9 @@ public sealed record InstallSettings(
     bool CornerKeeper = false,
     bool HeaderPass = false,
     int HeaderPassPercent = PatchOptions.DefaultHeaderPass,
-    bool Vibration = false
+    bool Vibration = false,
+    bool PassAimLock = false,
+    int PassAimDelay = PatchOptions.DefaultPassAimDelay
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -291,6 +295,7 @@ public static class Installer
         bool cornerBox = settings.Gameplay && settings.CornerBox;
         bool cornerKeeper = settings.Gameplay && settings.CornerKeeper;
         int headerPass = settings.Gameplay && settings.HeaderPass ? settings.HeaderPassPercent : 0;
+        int passAimDelay = settings.Gameplay && settings.PassAimLock ? settings.PassAimDelay : 0;
         bool crossGauge = settings.Gameplay && settings.CrossGauge;
         bool passAccuracy = settings.Gameplay && settings.PassAccuracy;
         bool loftedThrough = settings.Gameplay && settings.LoftedThrough;
@@ -316,6 +321,7 @@ public static class Installer
             || headerRise != 0
             || pressSpeed != 0
             || headerPass != 0
+            || passAimDelay != 0
             || superShot > 0
             || stickDeadZone != PatchOptions.GameStickDeadZone
             || carrierTurn > 0
@@ -458,7 +464,8 @@ public static class Installer
                         settings.CornerBoxPlayers,
                         cornerKeeper,
                         headerPass,
-                        vibration
+                        vibration,
+                        passAimDelay
                     )
                 )
                 : original;
@@ -598,6 +605,8 @@ public static class Installer
             log(Loc.T("Log.PressSpeed", pressSpeed));
         if (headerPass != 0)
             log(Loc.T("Log.HeaderPass", headerPass));
+        if (passAimDelay != 0)
+            log(Loc.T("Log.PassAimLock", passAimDelay));
         if (headerRise != 0)
             log(Loc.T("Log.HeaderRise", headerRise / 100.0, Loc.T("Gameplay.HeaderRiseTeams" + settings.HeaderRiseTeams)));
         if (superShot > 0)

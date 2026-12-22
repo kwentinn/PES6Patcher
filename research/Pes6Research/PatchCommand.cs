@@ -45,7 +45,7 @@ static class PatchCommand
 /// <summary>The named patches of patches.json, applied and reverted in a game opened for writing.</summary>
 sealed class PatchSet
 {
-    sealed record Entry(string Address, string Original, string Patched);
+    sealed record Entry(string Address, string Original, string Patched, bool Writable = false);   // Writable: the cave keeps state there
     sealed record Patch(string About, Entry[] Bytes);
 
     readonly Dictionary<string, Patch> patches;
@@ -101,6 +101,8 @@ sealed class PatchSet
         }
         // a patch lists its code cave before the jump into it: apply in that order, revert in the opposite one, so the game never
         // jumps into a cave already wiped back to 0xCC (that crashed the game, 0x80000003 at 0x5E2920, 2026-11-16)
+        if (on && game is GameProcess process)
+            foreach (var e in p.Bytes.Where(e => e.Writable)) process.MakeWritable(Address(e), CodeCommand.ParseHex(e.Patched).Length);
         foreach (var e in on ? p.Bytes : p.Bytes.Reverse()) game.Write(Address(e), CodeCommand.ParseHex(on ? e.Patched : e.Original));
         var after = p.Bytes.Select(e => State(game, e)).ToList();
         var ok = after.All(s => s == want);

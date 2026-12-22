@@ -1337,4 +1337,19 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Log.Vibration" xml:space="preserve">
     <value>Vibración del mando: el mando vibra cuando el balón golpea un poste o el larguero.</value>
   </data>
+  <data name="Gameplay.PassAimLock" xml:space="preserve">
+    <value>Dirección de pase bloqueada: el stick ya no cambia un pase raso tras soltar el botón</value>
+  </data>
+  <data name="Gameplay.PassAimDelay" xml:space="preserve">
+    <value>ms tras soltar</value>
+  </data>
+  <data name="Info.PassAimLock" xml:space="preserve">
+    <value>En el juego, mover el stick antes de tiempo para preparar el control del receptor puede cambiar la dirección del pase. Con esta opción, el stick todavía orienta un pase raso durante un breve instante tras soltar el botón de pase (150 ms por defecto); después ya no se lee: el receptor y la dirección se mantienen. El golpeo del balón acaba con ese plazo de todos modos: con el balón en el pie, llega unos 150 ms después de la pulsación. Solo pases rasos (ni pases elevados ni centros), para los jugadores controlados con mando; la máquina no cambia.</value>
+  </data>
+  <data name="Hook.PassAimLock" xml:space="preserve">
+    <value>bloqueo de la dirección de pase (el gestor del pase raso y sus lecturas del stick)</value>
+  </data>
+  <data name="Log.PassAimLock" xml:space="preserve">
+    <value>Dirección de pase bloqueada: el stick orienta un pase raso hasta {0} ms después de soltar el botón de pase.</value>
+  </data>
 </root>

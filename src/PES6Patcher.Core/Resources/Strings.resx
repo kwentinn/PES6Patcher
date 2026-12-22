@@ -1337,4 +1337,19 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Log.Vibration" xml:space="preserve">
     <value>Controller vibration: the pad shakes when the ball hits a post or the crossbar.</value>
   </data>
+  <data name="Gameplay.PassAimLock" xml:space="preserve">
+    <value>Pass direction lock: the stick no longer changes a ground pass after the button is released</value>
+  </data>
+  <data name="Gameplay.PassAimDelay" xml:space="preserve">
+    <value>ms after the release</value>
+  </data>
+  <data name="Info.PassAimLock" xml:space="preserve">
+    <value>In the game, moving the stick early to prepare the first touch of the receiver can change where the pass goes. With this option, the stick still aims a ground pass for a short while after you release the pass button (150 ms by default), then it is no longer read: the receiver and the direction stay. The stroke of the ball ends this while anyway: with the ball at your feet, it comes about 150 ms after the press. Ground passes only (not lofted passes or crosses), for the players driven by a pad; the computer is not changed.</value>
+  </data>
+  <data name="Hook.PassAimLock" xml:space="preserve">
+    <value>pass direction lock (the ground pass handler and its reads of the stick)</value>
+  </data>
+  <data name="Log.PassAimLock" xml:space="preserve">
+    <value>Pass direction lock: the stick aims a ground pass until {0} ms after the pass button is released.</value>
+  </data>
 </root>
