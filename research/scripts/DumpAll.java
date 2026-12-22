@@ -1,6 +1,7 @@
 // Decompiles EVERY function of an analysed project (gp6t) in parallel, and writes an index of what each one touches.
 // Run with -readOnly: names of research/ghidra-labels.csv and the functions missing at CALL targets are made in memory.
 // Args: labels csv, output folder, threads [, image.bin of the running game (dump-image.py), relays.txt "from slot target"].
+// With PES6_STRUCTS = the folder of gen-structs.py, ApplyStructs.java runs first.
 // With the image: the protection sections take their run-time bytes, a function is made at every relay target
 // (named prot_<from>), and only the functions of those sections and of those targets are written.
 // Output: c/<zone>.c (one file per 64 KB of code, a header "//=== <address> <name> <size>" before each function; a zone
@@ -123,6 +124,10 @@ public class DumpAll extends GhidraScript {
                 } else createLabel(a, f[2].trim(), true);
             } catch (Exception x) { println("label skipped: " + line + " : " + x.getMessage()); }
         }
+
+        // Structures and player-pointer parameters (gen-structs.py), when the folder is given.
+        String structs = System.getenv("PES6_STRUCTS");
+        if (structs != null) runScript("ApplyStructs.java", new String[] { structs });
 
         List<Function> all = new ArrayList<>();
         for (Function f : fm.getFunctions(true))
