@@ -45,6 +45,7 @@ namespace PES6Patcher.Core;
 /// <param name="GroundPassCurveAuto">With GroundPassCurve: every human ground pass curves, R2 held or not.</param>
 /// <param name="GroundPassCurveComputer">With GroundPassCurve: the computer's ground passes curve too.</param>
 /// <param name="GroundPassLift">Ground passes leave the ground a little (a higher kick, a little slower).</param>
+/// <param name="CounterRuns">Team-mates get free of their marker: the run around the marker is granted far more often.</param>
 /// <param name="BoxRush">Box rush on wing attacks: the forwards and the attacking and wide midfielders of the team with the ball on a wing of the final third go to the posts.</param>
 /// <param name="StrideTurns">Sharper turns with the ball: the carrier turns 70 to 112 degrees as quickly as the smaller turns.</param>
 /// <param name="StickSkills">With BallPush: step-overs (from the front of the player to a side) and roulettes (a full turn) on the right stick; a flick to the front pushes the ball on release.</param>
@@ -218,7 +219,8 @@ public sealed record InstallSettings(
     int HeaderPassPercent = PatchOptions.DefaultHeaderPass,
     bool Vibration = false,
     bool PassAimLock = false,
-    int PassAimDelay = PatchOptions.DefaultPassAimDelay
+    int PassAimDelay = PatchOptions.DefaultPassAimDelay,
+    bool CounterRuns = false
 )
 {
     /// <summary>Half-width of the 2D layer: the original 448-unit height times the aspect ratio, halved.</summary>
@@ -279,6 +281,7 @@ public static class Installer
         bool fastTiring = settings.Gameplay && settings.FastTiring;
         bool groundPassLift = settings.Gameplay && settings.GroundPassLift;
         bool boxRush = settings.Gameplay && settings.BoxRush;
+        bool counterRuns = settings.Gameplay && settings.CounterRuns;
         bool strideTurns = settings.Gameplay && settings.StrideTurns;
         bool stickSkills = ballPush && settings.StickSkills;
         bool bodyBalance = settings.Gameplay && settings.BodyBalance;
@@ -347,6 +350,7 @@ public static class Installer
             || fastTiring
             || groundPassLift
             || boxRush
+            || counterRuns
             || strideTurns
             || stickSkills
             || bodyBalance
@@ -465,7 +469,8 @@ public static class Installer
                         cornerKeeper,
                         headerPass,
                         vibration,
-                        passAimDelay
+                        passAimDelay,
+                        counterRuns
                     )
                 )
                 : original;
@@ -563,6 +568,8 @@ public static class Installer
             log(Loc.T("Log.GroundPassLift"));
         if (boxRush)
             log(Loc.T("Log.BoxRush"));
+        if (counterRuns)
+            log(Loc.T("Log.CounterRuns"));
         if (strideTurns)
             log(Loc.T("Log.StrideTurns"));
         if (stickSkills)

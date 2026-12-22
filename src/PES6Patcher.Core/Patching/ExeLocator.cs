@@ -1197,6 +1197,18 @@ internal sealed class ExeLocator
 		return new CornerBoxSites(rush.FrameEntry, rush.RestartState, rush.OtherSideHasBall, spread.Players, stats.Stats, score, timer, half);
 	}
 
+	/// <summary>The end of the counter-run gate (0x6213E4 in the reference build), from cmp byte [player+0x1D4],3 to the marker's distance: the
+	/// draw (cmp eax,edx ; jg), the offside line test (fcomp [2048] ; test ah,5 ; jp) and the ball's distance (cmp [player+0x110],0x1000000).</summary>
+	private const string CounterRunsGate = "80 BE D4 01 00 00 03 0F 85 86 00 00 00 8A 86 D9 01 00 00 84 C0 74 7C 6A 64 E8 ?? ?? ?? ?? 0F B6 D3 83 C4 04 3B C2 7F 6B A1 ?? ?? ?? ?? D9 05 ?? ?? ?? ?? D8 48 10 D9 05 ?? ?? ?? ?? D8 8E E0 00 00 00 DE D9 DF E0 F6 C4 05 7B 48 0F B6 4E 13 D9 86 E0 00 00 00 83 F1 01 D8 24 8D ?? ?? ?? ?? D9 E1 D8 1D ?? ?? ?? ?? DF E0 F6 C4 05 7A 25 81 BE 10 01 00 00 00 00 00 01 73 19";
+
+	/// <summary>The start of <see cref="CounterRunsGate"/>. Null when it is not found exactly once.</summary>
+	public static int? LocateCounterRuns(byte[] exe)
+	{
+		var image = new PeImage(exe);
+		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CounterRunsGate).FindAll(image, s)).ToList();
+		return hits.Count == 1 ? hits[0] : null;
+	}
+
 	/// <summary>The sites of the box rush. Null when one of them is not found exactly once, or when the offside line or the strategy is not in a data section.</summary>
 	public static BoxRushSites? LocateBoxRush(byte[] exe)
 	{

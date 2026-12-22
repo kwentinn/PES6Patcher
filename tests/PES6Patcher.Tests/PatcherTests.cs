@@ -2931,6 +2931,28 @@ const string trotCode =
     }
 
     [Fact]
+    public void Counter_runs_open_the_gate_of_the_run_around_the_marker()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        Assert.True(ExePatcher.Analyze(original).CounterRuns);
+        Assert.Equal(0x6213E4, ExeLocator.LocateCounterRuns(original));
+
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var off = new PeImage(ExePatcher.Build(original, options));
+        var on = new PeImage(ExePatcher.Build(original, options with { CounterRuns = true }));
+
+        // validated in game on 2026-12-22 (research/patches.json: counter-runs-more)
+        Assert.True(off.Matches(0x62140A, [0x7F, 0x6B]));
+        Assert.True(on.Matches(0x62140A, [0x90, 0x90]));
+        Assert.True(off.Matches(0x621450, [0x7A, 0x25]));
+        Assert.True(on.Matches(0x621450, [0x90, 0x90]));
+        Assert.Equal(0x01000000, off.ReadInt32(0x621458));
+        Assert.Equal(0x04000000, on.ReadInt32(0x621458));
+    }
+
+    [Fact]
     public void Passes_by_the_stats_and_the_lofted_through_ball_hook_the_ground_pass_code()
     {
         var original = Load("PES6.orig.exe");

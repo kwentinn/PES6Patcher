@@ -1352,4 +1352,16 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Log.PassAimLock" xml:space="preserve">
     <value>Dirección de pase bloqueada: el stick orienta un pase raso hasta {0} ms después de soltar el botón de pase.</value>
   </data>
+  <data name="Hook.CounterRuns" xml:space="preserve">
+    <value>desmarques</value>
+  </data>
+  <data name="Log.CounterRuns" xml:space="preserve">
+    <value>Desmarques: los compañeros marcados corren mucho más a menudo para desmarcarse.</value>
+  </data>
+  <data name="Gameplay.CounterRuns" xml:space="preserve">
+    <value>Los compañeros marcados se desmarcan más a menudo</value>
+  </data>
+  <data name="Info.CounterRuns" xml:space="preserve">
+    <value>El juego tiene una carrera alrededor del marcador para desmarcarse y ofrecer un pase, pero casi nunca la concede: exige un pequeño sorteo, estar a menos de 8 m de la línea de fuera de juego y a menos de 16 m del balón. Con esta opción se eliminan el sorteo y la condición de la línea, y el balón puede estar a 32 m. En partidos entre ordenadores, 1 segundo después el 47 % de los candidatos estaban desmarcados frente al 31 % en el juego; a los 2 segundos no hay diferencia: se liberan antes, no más. Los dos equipos. No se han medido los fueras de juego ni el acierto de los pases.</value>
+  </data>
 </root>
