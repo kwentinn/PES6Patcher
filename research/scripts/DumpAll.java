@@ -12,6 +12,7 @@ import ghidra.app.cmd.function.CreateFunctionCmd;
 import ghidra.app.decompiler.*;
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.*;
+import ghidra.program.model.data.*;
 import ghidra.program.model.listing.*;
 import ghidra.program.model.mem.*;
 import ghidra.program.model.symbol.*;
@@ -129,9 +130,36 @@ public class DumpAll extends GhidraScript {
         String structs = System.getenv("PES6_STRUCTS");
         if (structs != null) runScript("ApplyStructs.java", new String[] { structs });
 
+        // The CRT's float-to-int (0x41ACF0) takes its value in ST0: without this, the decompiler shows "FUN_0041acf0()"
+        // and drops the whole expression computed before the call.
+        Function ftol = fm.getFunctionAt(toAddr(0x41ACF0L));
+        if (ftol != null) {
+            ftol.setName("ftol", SourceType.USER_DEFINED);
+            ftol.updateFunction(null,
+                    new ReturnParameterImpl(IntegerDataType.dataType,
+                            new VariableStorage(currentProgram, currentProgram.getRegister("EAX")), currentProgram),
+                    Arrays.asList(new ParameterImpl("value", Float10DataType.dataType,
+                            currentProgram.getRegister("ST0"), currentProgram)),
+                    Function.FunctionUpdateType.CUSTOM_STORAGE, true, SourceType.USER_DEFINED);
+        }
+
+        // PES6_SWITCHES = hex addresses of functions whose two-table switches Ghidra reads wrongly (FixSwitches.java).
+        String switches = System.getenv("PES6_SWITCHES");
+        if (switches != null) runScript("FixSwitches.java", switches.trim().split(" +"));
+
+        // PES6_ONLY = hex addresses (space separated): dump only those functions, to try something without a full run.
+        String only = System.getenv("PES6_ONLY");
         List<Function> all = new ArrayList<>();
         for (Function f : fm.getFunctions(true))
             if (args.length <= 3 || relayed.contains(f) || f.getEntryPoint().getOffset() >= 0x3D5D000L) all.add(f);
+        if (only != null) {
+            all.clear();
+            for (String a : only.trim().split(" +")) {
+                Function f = fm.getFunctionAt(toAddr(Long.parseLong(a, 16)));
+                if (f != null) all.add(f);
+                else println("DUMP no function at " + a);
+            }
+        }
         println("DUMP functions " + all.size());
 
         index(all, out.resolve("index.tsv"));
