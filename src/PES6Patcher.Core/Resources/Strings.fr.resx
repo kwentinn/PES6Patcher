@@ -1344,7 +1344,7 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
     <value>ms après le relâchement</value>
   </data>
   <data name="Info.PassAimLock" xml:space="preserve">
-    <value>Dans le jeu, bouger le stick en avance pour préparer le contrôle du receveur peut changer la direction de la passe. Avec cette option, le stick oriente encore une passe au sol pendant un court instant après le relâchement du bouton de passe (150 ms par défaut), puis il n'est plus lu : le receveur et la direction sont gardés. La frappe du ballon met fin à ce délai de toute façon : ballon au pied, elle arrive environ 150 ms après l'appui. Passes au sol seulement (ni passes en hauteur ni centres), pour les joueurs pilotés à la manette ; l'ordinateur n'est pas modifié.</value>
+    <value>Dans le jeu, bouger le stick en avance pour préparer le contrôle du receveur peut changer la direction de la passe. Avec cette option, le stick oriente encore une passe au sol pendant un court instant après le relâchement du bouton de passe (160 ms par défaut), puis il n'est plus lu : le receveur et la direction sont gardés. La frappe du ballon met fin à ce délai de toute façon : ballon au pied, elle arrive environ 150 ms après l'appui. Passes au sol seulement (ni passes en hauteur ni centres), pour les joueurs pilotés à la manette ; l'ordinateur n'est pas modifié.</value>
   </data>
   <data name="Hook.PassAimLock" xml:space="preserve">
     <value>direction de passe verrouillée (le gestionnaire de la passe au sol et ses lectures du stick)</value>

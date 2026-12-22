@@ -244,8 +244,8 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	/// <summary>Lower header passes: the height of a header pass, in % of the game's (pad test 2026-12-21: 50 %, "very good as they are"), limits.</summary>
 	public const int DefaultHeaderPass = 50, MinHeaderPass = 30, MaxHeaderPass = 100;
 
-	/// <summary>Pass direction lock: milliseconds after the release of the pass button during which the stick still aims (pad test 2026-12-22: 150, "not bad" in a match), limits.</summary>
-	public const int DefaultPassAimDelay = 150, MinPassAimDelay = 50, MaxPassAimDelay = 300;
+	/// <summary>Pass direction lock: milliseconds after the release of the pass button during which the stick still aims (pad test 2026-12-22: 150 "not bad" in a match; the user then chose 160), limits.</summary>
+	public const int DefaultPassAimDelay = 160, MinPassAimDelay = 50, MaxPassAimDelay = 300;
 
 	/// <summary>Team spread across the pitch, in % away from the centre of the team: default and limits (tuned in game).</summary>
 	public const int DefaultSpread = 20, MinSpread = 10, MaxSpread = 40;
