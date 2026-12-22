@@ -3356,5 +3356,11 @@
   "cpu-stepover-bit": {
     "about": "PROTOTYPE 2026-12-22 (night, PC 2): in ai_random_r2_press, 'or [esi+0xB4],0x200' (R2 press) at 0x49BC3A becomes 'or byte [esi+0x9C],8', the skill-input bit that skill_input_decode 0x57FF30 sets after R2 pressed twice (supposed stepover). The random draw and the conditions are unchanged (about 1.3 draws per second for the CPU carrier). Check by state 64 anims 100/101. RESULT: 2 min alone and about 205 s with cpu-r2-always: no state-64 anim 100/101, so writing this bit here is not enough (consumer not identified).",
     "bytes": [ { "address": "0x49BC3A", "original": "81 8E B4 00 00 00 00 02 00 00", "patched": "80 8E 9C 00 00 00 08 90 90 90" } ]
-  }
+  },
+  "carrier-stepover-always": {
+    "about": "PROTOTYPE 2026-12-22 (night, PC 2), test only: in the protected skill consumer (0x448F060), 'test al,8 / jz' at 0x448F1F3 no longer skips the double-R2 exit, so every carrier with no other skill bit takes it. Protected memory: apply during a match.",
+    "bytes": [ { "address": "0x448F1F5", "original": "74 47", "patched": "90 90" } ]
+  },
+  "cpu-stepover-r2": {"about": "PROTOTYPE 2026-12-22 (night, PC 2), CPU-vs-CPU demo only: stepover when the carrier's R2 press bit (+0xB4 0x200, drawn by ai_random_r2_press) is set, in the protected skill consumer 0x448F060 (hook at 0x448F1F3, cave at 0x5514800). Does not tell CPU from human. Apply during a match.", "bytes": [{"address": "0x5514800", "original": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00", "patched": "A8 08 75 0E F6 86 B5 00 00 00 02 75 05 E9 2C AA F7 FE 68 05 F2 48 04 E9 64 95 06 FB"}, {"address": "0x448F1F3", "original": "A8 08 74 47 68", "patched": "E9 08 56 08 01"}]},
+  "cpu-stepover-timer": {"about": "PROTOTYPE 2026-12-22 (night, PC 2), demo only: like cpu-stepover-r2 (same hook and cave address, do not apply both) but the stepover is taken when the low 7 bits of the frame counter 0x3BE1484 are 0 (about one carrier call in 128), instead of on the R2 bit, which is never set when the consumer runs.", "bytes": [{"address": "0x5514800", "original": "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00", "patched": "A8 08 75 0E F6 05 84 14 BE 03 7F 74 05 E9 2C AA F7 FE 68 05 F2 48 04 E9 64 95 06 FB"}, {"address": "0x448F1F3", "original": "A8 08 74 47 68", "patched": "E9 08 56 08 01"}]}
 }
