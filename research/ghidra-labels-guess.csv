@@ -2797,3 +2797,5 @@ f,8CC760,anim_player_update,"[basse] mise à jour d'un lecteur d'animation selon
 f,8CE260,rect_union,"[basse] rectangle englobant de deux rectangles"
 f,8CE9A0,texture_blit_rect_tinted,"[basse] copie un rectangle de texture 0x13/0x14 (permutation 0xD3CF00)"
 f,8CEFF0,texture_blend_modulate,"[basse] multiplie les pixels d'une texture par une couleur"
+f,A5E020,online_chat_menu_input,"[basse] match en ligne : lit les boutons 0x8000/0x4000 et ouvre/ferme le menu de discussion"
+f,B31560,teamsheet_element_panel_id,"[basse] (élément choisi : type +0xC, sous-type +0x34) vers numéro de panneau 0..0x14 de l'écran de composition"
