@@ -70,6 +70,7 @@ namespace PES6Patcher.Core.Patching;
 /// <param name="GroundPassLift">Ground passes leave the ground a little: the ground pass kick gets a height of at least 12 (about 20 cm), and when it was lower the speed drops by 15 %, since a ball in the air is not braked like a rolling one.</param>
 /// <param name="GroundPassCurveComputer">With <paramref name="GroundPassCurve"/>: the computer's ground passes curve too, the same way.</param>
 /// <param name="BoxRush">Box rush on wing attacks: when a player's team has the ball on a wing of the final third, the forwards and the attacking and wide midfielders (role 24 and up) placing themselves go to the near or far post, as deep as the further of the offside line and the ball allows.</param>
+/// <param name="CounterRuns">Team-mates get free of their marker: the run around the marker is granted far more often.</param>
 /// <param name="StrideTurns">Sharper turns with the ball: the carrier's dribbling stride takes the turns of 70 to 112 degrees the quick way (the fallback path from 112 degrees instead of 70), with the frame-10 gate widened so that no new stride starts every frame.</param>
 /// <param name="StickSkills">With <paramref name="BallPush"/>: step-overs and roulettes on the right stick. From the front of the carrier, a sweep to a side then a stop is a step-over (R2 twice), a full turn a roulette (the game's quarter turn fed to the stick); a flick to the front alone pushes the ball on release.</param>
 /// <param name="BodyBalance">Wider Body Balance gaps (#99): the game's balance checks (106 calls of the stat-to-chance function, and 3 in the protected section) get clamp(3 x balance - 175, 0, 100) instead of 2 x (balance - 50): 60 gives 5 instead of 20, 90 gives 95 instead of 80.</param>
@@ -109,7 +110,7 @@ public sealed record PatchOptions(int Half, bool FreeDirection, bool Display = t
 	int SuperShotWeight = PatchOptions.DefaultSuperShotWeight, int SuperShotStar = PatchOptions.DefaultSuperShotStar, int OffBallPace = 0,
 	bool PassPowerGauges = false, int ShortPassFrames = 25, int ThroughPassFrames = 25, int LoftedThroughFrames = 25, bool ForwardRuns = false, int ShotGaugeSpeed = 100, bool BallPush = false, bool CrossGauge = false, int CrossGaugeMs = PatchOptions.DefaultCrossGaugeMs, bool PassAccuracy = false, bool LoftedThrough = false,
 	int PassAccuracyNeutral = PatchOptions.DefaultPassAccuracyNeutral, int LoftedSpeed = PatchOptions.DefaultLoftedSpeed, int LoftedHeight = PatchOptions.DefaultLoftedHeight, int LoftedSpin = PatchOptions.DefaultLoftedSpin,
-	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning, int HeaderRise = 0, int HeaderRiseTeams = 0, int PressSpeed = 0, bool CornerBox = false, int CornerBoxPlayers = PatchOptions.DefaultCornerBoxPlayers, bool CornerKeeper = false, int HeaderPass = 0, bool Vibration = false, int PassAimDelay = 0)
+	int CentralWidth = 100, int FullbackWidth = 100, int MarkingWidth = 100, int ManualShots = 0, int TackleAi = 100, bool StrideWindow = false, bool StrongerCurve = false, bool FreeKickPower = false, bool AiDribble = false, bool RefereeLadder = false, bool RefereeBoxCut = false, bool PenaltyYellow = false, bool GroundPassCurve = false, int StrongerCurvePercent = PatchOptions.DefaultStrongerCurve, bool FiveSubstitutions = false, bool FastTiring = false, int FastTiringPercent = PatchOptions.DefaultFastTiring, bool GroundPassCurveAuto = false, bool GroundPassCurveComputer = false, bool GroundPassLift = false, bool BoxRush = false, bool StrideTurns = false, bool StickSkills = false, bool BodyBalance = false, bool CloseDribbleMessage = true, bool CounterLongBall = false, bool BallHit = false, int BallHitTorso = PatchOptions.DefaultBallHitTorso, bool Handball = false, bool PressingStrategy = false, int KeeperExit = 0, bool HandballLenient = false, int HandballLenientMs = PatchOptions.DefaultHandballLenientMs, bool Breath = false, int BreathDrain = PatchOptions.DefaultBreathDrain, int BreathResume = PatchOptions.DefaultBreathResume, bool Cramps = false, int CrampChance = PatchOptions.DefaultCrampChance, int CrampEnergy = PatchOptions.DefaultCrampEnergy, int CrampWarning = PatchOptions.DefaultCrampWarning, int HeaderRise = 0, int HeaderRiseTeams = 0, int PressSpeed = 0, bool CornerBox = false, int CornerBoxPlayers = PatchOptions.DefaultCornerBoxPlayers, bool CornerKeeper = false, int HeaderPass = 0, bool Vibration = false, int PassAimDelay = 0, bool CounterRuns = false)
 {
 	/// <summary>
 	/// Close dribbling strength: how much of the touch reduction (x 14/16 running, x 13/16 sprinting from 95 in dribble
@@ -353,6 +354,9 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 	/// <summary>The ground pass code's direction call before its kick is found.</summary>
 	public bool GroundPassLift { get; init; }
 
+	/// <summary>The counter-run gate is found.</summary>
+	public bool CounterRuns { get; init; }
+
 	/// <summary>The place setter and the match data of the box rush are found.</summary>
 	public bool BoxRush { get; init; }
 
@@ -419,7 +423,7 @@ public sealed record ExeReport(string Sha256, bool Validated, bool AlreadyPatche
 
 	public bool PassPowerGauges { get; init; }
 
-	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps || HeaderRise || PressSpeed || CornerBox || HeaderPass || Vibration || PassAimLock;
+	public bool AnyFix => KeeperExit || ManualShots || DefenceWidth || CentralWidth || PassPowerGauges || Display || FreeDirection || CloseDribble || SkipIntro || FreeKick || ShotPower || Spread || SpeedGap || SprintTurn || Tackle || LoftedAim || PassLead || StickDeadZone || CarrierTurn || AccelerationGap || DefenceLine || OffBallPace || ForwardRuns || ShotGauge || BallPush || CrossGauge || PassStats || StrideWindow || StrongerCurve || FreeKickPower || AiDribble || RefereeLadder || RefereeBoxCut || PenaltyYellow || GroundPassCurve || FiveSubstitutions || FastTiring || GroundPassLift || BoxRush || StrideTurns || StickSkills || BodyBalance || CounterLongBall || BallHit || Handball || PressingStrategy || Breath || Cramps || HeaderRise || PressSpeed || CornerBox || HeaderPass || Vibration || PassAimLock || CounterRuns;
 }
 
 public sealed class PatchException(IReadOnlyList<string> problems)
@@ -478,6 +482,7 @@ public static class ExePatcher
 				FastTiring = ExeLocator.LocateFastTiring(exe) != null,
 				GroundPassLift = ExeLocator.LocateGroundPassLift(exe) != null,
 				BoxRush = ExeLocator.LocateBoxRush(exe) != null,
+				CounterRuns = ExeLocator.LocateCounterRuns(exe) != null,
 				StrideTurns = ExeLocator.LocateStrideTurns(exe) != null,
 				StickSkills = ExeLocator.LocateStickSkills(exe) != null,
 				BodyBalance = ExeLocator.LocateBodyBalance(exe) != null,
@@ -1266,6 +1271,17 @@ public static class ExePatcher
 			var sites = ExeLocator.LocatePassAimLock(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.PassAimLock"), 0)]);
 			PassAimLock.Plan(sites, options.PassAimDelay, plan, Cave);
 			image.MakeWritable(image.SectionOf(sites.State)!);
+		}
+
+
+		// counter-runs (no cave): in the gate of the run around the marker, the random draw and the offside line condition are
+		// removed, and the ball may be 32 m away instead of 16
+		if (options.CounterRuns)
+		{
+			int gate = ExeLocator.LocateCounterRuns(original) ?? throw new PatchException([Loc.T("Check.Location", Loc.T("Hook.CounterRuns"), 0)]);
+			plan.Add((gate + 0x26, [0x90, 0x90])); // jg: the draw against attack/30 %
+			plan.Add((gate + 0x6C, [0x90, 0x90])); // jp: within 8 m of the offside line
+			plan.Add((gate + 0x74, BitConverter.GetBytes(0x04000000))); // cmp [player+0x110]: distance to the ball, squared
 		}
 
 		foreach (var (va, bytes) in plan) image.Write(va, bytes);

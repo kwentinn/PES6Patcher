@@ -1352,4 +1352,16 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Log.PassAimLock" xml:space="preserve">
     <value>Direção do passe travada: o analógico orienta um passe rasteiro até {0} ms depois de soltar o botão de passe.</value>
   </data>
+  <data name="Hook.CounterRuns" xml:space="preserve">
+    <value>desmarques</value>
+  </data>
+  <data name="Log.CounterRuns" xml:space="preserve">
+    <value>Desmarques: os companheiros marcados correm muito mais vezes para se desmarcar.</value>
+  </data>
+  <data name="Gameplay.CounterRuns" xml:space="preserve">
+    <value>Os companheiros marcados desmarcam-se mais vezes</value>
+  </data>
+  <data name="Info.CounterRuns" xml:space="preserve">
+    <value>O jogo tem uma corrida à volta do marcador para se desmarcar e oferecer um passe, mas quase nunca a concede: exige um pequeno sorteio, estar a menos de 8 m da linha de fora de jogo e a menos de 16 m da bola. Com esta opção, o sorteio e a condição da linha são removidos e a bola pode estar a 32 m. Em jogos entre computadores, 1 segundo depois 47 % dos candidatos estavam desmarcados contra 31 % no jogo; ao fim de 2 segundos não há diferença: libertam-se mais cedo, não mais. As duas equipas. Os foras de jogo e o acerto dos passes não foram medidos.</value>
+  </data>
 </root>
