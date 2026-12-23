@@ -140,7 +140,7 @@ static class MenuPlan
     /// The next key toward an Exhibition match with nobody at the controls (the keyboard's controller on no side), <paramref name="home"/>
     /// against <paramref name="away"/>; Wait while a screen loads or is not ready, Done in mode 8; None on a screen that is not mapped.
     /// </summary>
-    public static MenuAction Next(MenuView v, (int Group, int Id) home, (int Group, int Id) away)
+    public static MenuAction Next(MenuView v, (int Group, int Id) home, (int Group, int Id) away, int padSide = 0)
     {
         switch (v.Mode)
         {
@@ -176,8 +176,8 @@ static class MenuPlan
         {
             case 0:
                 // the controller is moved on its row (state 1) with Left/Right; -1 home, 0 no side, 1 away
-                if (v.PadState == 1) return v.PadSide < 0 ? MenuAction.Right : v.PadSide > 0 ? MenuAction.Left : MenuAction.Enter;
-                if (v.PadSide != 0) return v.PadRow == 0 ? MenuAction.Enter : MenuAction.Down;
+                if (v.PadState == 1) return v.PadSide < padSide ? MenuAction.Right : v.PadSide > padSide ? MenuAction.Left : MenuAction.Enter;
+                if (v.PadSide != padSide) return v.PadRow == 0 ? MenuAction.Enter : MenuAction.Down;
                 return v.PadRow == OkRow ? MenuAction.Enter : MenuAction.Up;
             case 1:
                 return TeamKey(v, v.Level == 0 ? home : away);

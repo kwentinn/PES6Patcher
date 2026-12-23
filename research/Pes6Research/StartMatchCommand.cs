@@ -14,7 +14,7 @@ namespace Pes6Research;
 /// </summary>
 static class StartMatchCommand
 {
-    public const string Usage = "startmatch [-Fast] [-Home France] [-Away England] [-Exe PES6.exe] [-Shots folder] [-Timeout 240] [-Window 1024x768]\n" +
+    public const string Usage = "startmatch [-Fast] [-Home France] [-Away England] [-PadSide -1] [-Exe PES6.exe] [-Shots folder] [-Timeout 240] [-Window 1024x768]\n" +
                                 "                                                 a CPU-vs-CPU match through the menus, read in memory; carries on\n" +
                                 "                                                 from the screen the game shows (-Fast: about 37 s, the game's demo; on an open game: no key, waits for the title;\n" +
                                 "                                                 -Window: starts the game in a window of that size)";
@@ -28,6 +28,7 @@ static class StartMatchCommand
         var fast = o.Flag("Fast");
         var timeout = o.Int("Timeout", 240);
         var window = o.String("Window");
+        var padSide = o.Int("PadSide", 0);   // -1: the keyboard keeps the home team
         var (homeName, awayName) = (o.String("Home") ?? "France", o.String("Away") ?? "England");   // two of the best sides by default
         o.CheckAllUsed();
         var home = MenuPlan.Team(homeName);
@@ -52,7 +53,7 @@ static class StartMatchCommand
         var clock = Stopwatch.StartNew();
         if (MenuView.Read(game) is { Mode: 8, Restart: not 7 } && InMatch(game))
             throw new ToolException("a match is being played: startmatch carries on from the menus or the end of a match, not during one.");
-        Drive(game, home, away, shots, clock, timeout);
+        Drive(game, home, away, shots, clock, timeout, padSide);
         Console.WriteLine($"Menus done in {clock.Elapsed.TotalSeconds:F0} s; waiting for the kick-off.");
 
         // the entrance goes by with Enter; the match is there when both keepers stand near their goals
@@ -87,7 +88,7 @@ static class StartMatchCommand
     /// Reads the screen, asks MenuPlan for the key, sends it and waits up to 1.5 s for the screen or a cursor to change; a key without
     /// effect (lost when the game takes the focus back, or sent while a screen is still opening) is sent again, up to 8 times.
     /// </summary>
-    static void Drive(GameProcess game, (int Group, int Id) home, (int Group, int Id) away, string? shots, Stopwatch clock, int timeout)
+    static void Drive(GameProcess game, (int Group, int Id) home, (int Group, int Id) away, string? shots, Stopwatch clock, int timeout, int padSide)
     {
         var lastState = "";
         var stateSince = clock.Elapsed;
@@ -101,7 +102,7 @@ static class StartMatchCommand
             {
                 lastState = v.Key; stateSince = clock.Elapsed; tries = 0;
             }
-            var action = MenuPlan.Next(v, home, away);
+            var action = MenuPlan.Next(v, home, away, padSide);
             if (action == MenuAction.Done) return;
             if (clock.Elapsed.TotalSeconds > timeout) throw new ToolException($"timeout ({timeout} s), on the screen '{v.Name}' ({v})");
             if (action == MenuAction.None && v.HalfTimeMenu)
