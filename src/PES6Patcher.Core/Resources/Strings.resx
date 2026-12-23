@@ -1364,4 +1364,16 @@ Nothing is written to the game yet: check them in the pages on the left, then cl
   <data name="Info.CounterRuns" xml:space="preserve">
     <value>The game has a run around the marker to get free and offer a pass, but hardly ever grants it: it needs a small random draw, a player within 8 m of the offside line and within 16 m of the ball. With this option the draw and the offside line condition are removed and the ball may be 32 m away. In computer-against-computer matches, 1 second later 47 % of the candidates were free of their marker against 31 % in the game; after 2 seconds there is no difference: they get free sooner, not further. Both teams. Offsides and pass success were not measured.</value>
   </data>
+  <data name="Hook.InsideFootShots" xml:space="preserve">
+    <value>Low shots with the inside of the foot</value>
+  </data>
+  <data name="Log.InsideFootShots" xml:space="preserve">
+    <value>Low shots: inside of the foot instead of the outside</value>
+  </data>
+  <data name="Gameplay.InsideFootShots" xml:space="preserve">
+    <value>Low shots with the inside of the foot</value>
+  </data>
+  <data name="Info.InsideFootShots" xml:space="preserve">
+    <value>PES6 plays many low shots from short range with the outside of the foot. With this option, the game first checks whether an inside-of-the-foot animation reaches the ball, and plays it instead. When none does, the short-range outside-foot animation is not used and the game looks for another kick. Shots only: passes and crosses are unchanged. All players.</value>
+  </data>
 </root>

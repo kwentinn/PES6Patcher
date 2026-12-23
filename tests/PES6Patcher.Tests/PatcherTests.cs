@@ -127,7 +127,7 @@ public class PatcherTests(ITestOutputHelper output)
             SpeedGap: 300, SpeedGapDebug: true, SprintTurn: 90, SprintTurnDebug: true, Tackle: 180, TackleDebug: true, LobPower: 70,
             LoftedAim: true, PassLead: 60, PassLeadDebug: true, StickDeadZone: 18, CarrierTurn: 22, CloseDribbleStrength: 125,
             CloseDribbleStrengthDebug: true, AccelerationGap: true, HeaderRise: 100, PressSpeed: 80, HeaderPass: 50, PassAimDelay: 150, DefenceLine: 50, SuperShot: 32,
-            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true, Cramps: true, CornerBox: true, CornerKeeper: true);
+            SuperShotDebug: true, OffBallPace: 200, PassPowerGauges: true, ForwardRuns: true, ShotGaugeSpeed: 75, CentralWidth: 140, FullbackWidth: 85, MarkingWidth: 70, ManualShots: 35, StrideWindow: true, StrongerCurve: true, FreeKickPower: true, AiDribble: true, RefereeLadder: true, RefereeBoxCut: true, PenaltyYellow: true, GroundPassCurve: true, FiveSubstitutions: true, FastTiring: true, GroundPassLift: true, BoxRush: true, StrideTurns: true, BallPush: true, StickSkills: true, BodyBalance: true, CounterLongBall: true, BallHit: true, Handball: true, PressingStrategy: true, HandballLenient: true, Breath: true, Cramps: true, CornerBox: true, CornerKeeper: true, InsideFootShots: true);
         var image = new PeImage(original);
         var saved = System.Globalization.CultureInfo.CurrentUICulture;
         try
@@ -2972,6 +2972,27 @@ const string trotCode =
         Assert.True(on.Matches(0x621450, [0x90, 0x90]));
         Assert.Equal(0x01000000, off.ReadInt32(0x621458));
         Assert.Equal(0x04000000, on.ReadInt32(0x621458));
+    }
+
+    [Fact]
+    public void Inside_foot_shots_hook_the_low_shot_chooser()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+        Assert.True(ExePatcher.Analyze(original).InsideFootShots);
+        var sites = ExeLocator.LocateInsideFootShots(original)!;
+        Assert.Equal((0x46F644, 0x469F70, 0x4DACC0), (sites.Check, sites.CheckTarget, sites.Step));
+        Assert.Equal([0x545F2A, 0x548966, 0x548E55, 0x5495E8], sites.Returns);
+        var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true);
+        var on = new PeImage(ExePatcher.Build(original, options with { InsideFootShots = true }));
+        var hook = on.Read(sites.Check, 5);
+        Assert.Equal(0xE8, hook[0]);
+        int cave = sites.Check + 5 + BitConverter.ToInt32(hook, 1);
+        var expected = InsideFootShots.Cave(cave, sites);
+        Assert.Equal(expected, on.Read(cave, expected.Length));
+        Assert.Equal(new byte[] { 0xE9 }, expected[^5..^4]);                        // ends in a jmp to the game's check
+        Assert.Equal(sites.CheckTarget, cave + expected.Length + BitConverter.ToInt32(expected, expected.Length - 4));
+        Assert.Equal(new PeImage(original).Read(sites.Check, 5), new PeImage(ExePatcher.Build(original, options)).Read(sites.Check, 5));
     }
 
     [Fact]

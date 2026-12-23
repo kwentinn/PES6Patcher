@@ -461,6 +461,11 @@ internal sealed record PenaltyYellowSites(int Entry, int Mode, int Type, int Adv
 /// </summary>
 internal sealed record DefenceLineSites(int OwnHalf, int OtherHalf);
 
+/// <summary><see cref="Check"/> = the low-shot chooser's call of the reach check, <see cref="CheckTarget"/> the function it calls,
+/// <see cref="Step"/> the ball step of an animation (animation, start frame, speed), <see cref="Returns"/> the chooser's return addresses
+/// when the shot code calls it.</summary>
+internal sealed record InsideFootSites(int Check, int CheckTarget, int Step, IReadOnlyList<int> Returns);
+
 /// <summary>
 /// Off-ball pace: the two places where the speed of a player placing himself is decided. <see cref="Animation"/> =
 /// mov ecx,[esi+4] ; xor edx,edx, where the speed the running animation asks for is in edi (esi = the player); <see cref="Mover"/> =
@@ -1230,6 +1235,45 @@ internal sealed class ExeLocator
 		var image = new PeImage(exe);
 		var hits = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CounterRunsGate).FindAll(image, s)).ToList();
 		return hits.Count == 1 ? hits[0] : null;
+	}
+
+	/// <summary>The low-shot chooser's call of the reach check (0x46F644 in the reference build), from the loads of the player's speed and the
+	/// start frame: the two calls of the ball step (contact time of an animation), then the check's nine arguments. The cave relies on this
+	/// frame (start frame, speed, speed ratio, ball step).</summary>
+	private const string InsideFootCheck = "8B 44 24 20 8B 4C 24 10 50 51 55 E8 ?? ?? ?? ?? 8B 54 24 1C 68 00 00 80 3F 52 8B D8 55 89 5C 24 4C E8 ?? ?? ?? ?? 89 44 24 44 DB 44 24 44 8B 4C 24 64 8B 54 24 28 6A 00 DA 74 24 50 D9 5C 24 48 8B 44 24 48 50 8B 44 24 44 51 56 53 52 50 55 57 E8 ?? ?? ?? ?? 83 C4 3C 85 C0 0F 85";
+
+	/// <summary>The four calls of the chooser by the shot code (0x545F25, 0x548961, 0x548E50, 0x5495E3 in the reference build; its other callers
+	/// are passes and crosses): the pattern and the call's offset in it.</summary>
+	private static readonly (string Pattern, int Call)[] InsideFootShotCalls =
+	[
+		("51 52 55 50 53 56 E8 ?? ?? ?? ?? 83", 6),
+		("24 10 52 55 50 57 53 56 E8 ?? ?? ?? ?? 83 C4 ?? ?? ?? ?? 0F 85 5C F4 FF", 8),
+		("24 10 52 55 50 57 53 56 E8 ?? ?? ?? ?? 83 C4 ?? ?? ?? ?? 0F 84 11 FB FF", 8),
+		("24 2C 52 55 50 57 53 56 E8 ?? ?? ?? ?? 83 C4 ??", 8),
+	];
+
+	/// <summary>Null when a site is not found exactly once, when the two step calls differ, when the four shot calls do not call the same
+	/// function or when the check is not inside it.</summary>
+	public static InsideFootSites? LocateInsideFootShots(byte[] exe)
+	{
+		var locator = new ExeLocator(new PeImage(exe));
+		var image = locator._image;
+		int Target(int call) => call + 5 + image.ReadInt32(call + 1);
+		var hits = locator.Hits(InsideFootCheck);
+		if (hits.Count != 1) return null;
+		var returns = new List<int>();
+		var choosers = new HashSet<int>();
+		foreach (var (pattern, offset) in InsideFootShotCalls)
+		{
+			var found = locator.Hits(pattern);
+			if (found.Count != 1) return null;
+			choosers.Add(Target(found[0] + offset));
+			returns.Add(found[0] + offset + 5);
+		}
+		int check = hits[0] + 80, step = Target(hits[0] + 11);
+		return step == Target(hits[0] + 33) && choosers.Count == 1 && choosers.First() < check && check < choosers.First() + 0x800
+			? new InsideFootSites(check, Target(check), step, returns)
+			: null;
 	}
 
 	/// <summary>The sites of the box rush. Null when one of them is not found exactly once, or when the offside line or the strategy is not in a data section.</summary>
