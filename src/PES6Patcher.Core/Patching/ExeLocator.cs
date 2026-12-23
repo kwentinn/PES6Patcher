@@ -71,6 +71,9 @@ internal sealed record FreeKickSites(int ShotCall, int Shot, int KickEntry, int 
 
 	/// <summary>Analog stick table (as in <see cref="DirectionSites.StickTable"/>): the shot gets the extra weight when a stick is pushed up.</summary>
 	public int StickTable { get; init; }
+
+	/// <summary>As <see cref="ShotSites.HeldButtons"/>: up on the D-pad or keyboard counts like the stick.</summary>
+	public int HeldButtons { get; init; }
 }
 
 /// <summary>
@@ -659,7 +662,8 @@ internal sealed class ExeLocator
 		bool imports = keyState != 0 && moduleHandle != 0 && procAddress != 0 && tickCount != 0;
 		if (state == 0 || !imports) Problem("Hook.FreeKick", 0);
 		int stick = Unique(StickTableReader, "Hook.FreeKick");
-		if (shot == 0 || kick == 0 || weight == 0 || state == 0 || !imports || stick == 0) return null;
+		int buttons = HeldButtonsOf("Hook.FreeKick");
+		if (shot == 0 || kick == 0 || weight == 0 || state == 0 || !imports || stick == 0 || buttons == 0) return null;
 
 		// the ball weight constant is a positive float (188.0 in the reference build)
 		int weightConstant = _image.ReadInt32(weight + BallWeightAdd + 2);
@@ -672,7 +676,15 @@ internal sealed class ExeLocator
 			ProcAddressImport = procAddress,
 			TickCountImport = tickCount,
 			StickTable = _image.ReadInt32(stick + 1) - 2,
+			HeldButtons = buttons,
 		};
+	}
+
+	/// <summary>The pads' held buttons, from <see cref="PadButtonsReader"/>: 0 when it is not found as expected.</summary>
+	private int HeldButtonsOf(string whatKey)
+	{
+		int at = Unique(PadButtonsReader, whatKey);
+		return at != 0 && _image.ReadInt32(at + 5) == _image.ReadInt32(at + 11) + 8 ? _image.ReadInt32(at + 5) : 0;
 	}
 
 	private ShotSites? FindShot()
@@ -688,8 +700,7 @@ internal sealed class ExeLocator
 		int scores = rdata != null && _image.Matches(rdata.End - 0x40, new byte[0x10]) ? rdata.End - 0x40 : 0;
 		int kickCall = Unique(ShotKickCall, "Hook.ShotPower");
 		int foot = Unique(FootReader, "Hook.ShotPower");
-		int buttons = Unique(PadButtonsReader, "Hook.ShotPower");
-		if (buttons != 0 && _image.ReadInt32(buttons + 5) != _image.ReadInt32(buttons + 11) + 8) buttons = 0;
+		int buttons = HeldButtonsOf("Hook.ShotPower");
 		if (kickCall != 0 && _image.Rel32Target(kickCall + 10) != kick) kickCall = 0;
 		if (active == 0 || stick == 0 || kick == 0 || scores == 0 || kickCall == 0 || foot == 0 || buttons == 0) { Problem("Hook.ShotPower", 0); return null; }
 		return new ShotSites(entry, _image.ReadInt32(entry + 5), call + 5)
@@ -697,7 +708,7 @@ internal sealed class ExeLocator
 			ActivePlayers = _image.ReadInt32(active + 6),
 			Players = _image.ReadInt32(active + 41),
 			StickTable = _image.ReadInt32(stick + 1) - 2,
-			HeldButtons = _image.ReadInt32(buttons + 5),
+			HeldButtons = buttons,
 			KickEntry = kick,
 			HumanScores = scores,
 			KickCall = kickCall + 10,

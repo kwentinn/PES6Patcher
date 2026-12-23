@@ -972,6 +972,14 @@ internal static class CodeCaves
 			.Bytes(0x60)                                            // pushad                ; shot arguments stay below
 			.Bytes(0x33, 0xF6)                                      // xor esi,esi           ; pad index
 			.Mark("pad")
+			.Bytes(0x8D, 0x04, 0x76)                                // lea eax,[esi+esi*2]
+			.Bytes([0x8A, 0x04, 0xC5], sites.HeldButtons)           // mov al,[eax*8+held]
+			.Bytes(0xA8, 0xF0)                                      // test al,0xF0          ; a D-pad or keyboard direction?
+			.Jump(0x74, "stickOnly")                                // jz stickOnly
+			.Bytes(0xA8, StickUp)                                   // test al,up
+			.Jump(0x75, "stickUp")                                  // jnz stickUp
+			.Jump(0xEB, "nextPad")                                  // jmp nextPad
+			.Mark("stickOnly")
 			.Bytes([0x80, 0x3C, 0xB5, .. Addr(sites.StickTable + 2), 0x00])   // cmp byte [esi*4+magnitude],0
 			.Jump(0x74, "nextPad")                                  // je nextPad
 			.Bytes([0xF6, 0x04, 0xB5, .. Addr(sites.StickTable + 3), StickUp])   // test byte [esi*4+bits],up
