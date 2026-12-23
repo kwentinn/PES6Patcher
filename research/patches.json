@@ -1881,6 +1881,14 @@
       { "address": "0x4E3F6A", "original": "8A 96 20 02 00 00", "patched": "E9 91 28 03 05 90" }
     ]
   },
+  "pace-caps-off": {
+    "about": "#73 A/B (2026-12-23): off-ball pace caps bypassed, Breath left alone, in the PC 2 installed exe of that day (OffBallPace=100): the animation, mover and start-animation caves jump straight to their done label. In ab: A = option on, B = caps off. Specific to that installed exe.",
+    "bytes": [
+      { "address": "0x40FBF0", "original": "8A 4E 10 FE C9", "patched": "E9 BD 00 00 00" },
+      { "address": "0x410402", "original": "8B 44 24 0C 3D", "patched": "E9 DB 00 00 00" },
+      { "address": "0x4189F4", "original": "0F B7 44 24 18", "patched": "E9 4E 01 00 00" }
+    ]
+  },
   "react-window": {
     "about": "2026-11-25, #73. still_blocked 0x4DA510 (called by the carrier's run 0x4C5FD3 and by 0x4E38B0): the player cannot start his next action while F (frames since the last ball event, 0x3BE1258) < base + (99 - n)/20, n = 2 x (reaction - 50), base 10 / 12 / 16 by case. The stat only moves the window by 3 frames between 60 and 95. Trial: (99 - n)/5 (sar edx,3 -> 1) and bases -2 / 0 / 4: reaction 60 unchanged (13 / 15 / 19), 80: 5 / 7 / 11 (game 11 / 13 / 17), 95: none / 1 / 5 (game 10 / 12 / 16). Same bytes in the reference exe and the installed exe.",
     "bytes": [
