@@ -82,6 +82,23 @@ public class PatcherTests(ITestOutputHelper output)
     }
 
 
+    [Fact]
+    public void Human_teams_are_learnt_from_the_d_pad_too()
+    {
+        var original = Load("PES6.orig.exe");
+        if (original == null) return;
+
+        var shot = ExeLocator.Locate(original).Shot!;
+        Assert.Equal(0x3BCEE48, shot.HeldButtons);
+
+        var built = ExePatcher.Build(original, new PatchOptions(398, FreeDirection: false, Display: false, ShotPower: 80));
+        var image = new PeImage(built);
+        int cave = image.Rel32Target(shot.KickEntry);
+        // lea eax,[esi+esi*2] ; movzx ebx,byte [eax*8+held] ; and ebx,0xF0 ; jnz : the D-pad is read before the stick
+        byte[] dpad = [0x8D, 0x04, 0x76, 0x0F, 0xB6, 0x1C, 0xC5, .. BitConverter.GetBytes(shot.HeldButtons), 0x81, 0xE3, 0xF0, 0x00, 0x00, 0x00, 0x75];
+        Assert.True(built.AsSpan(image.Offset(cave), 200).IndexOf(dpad) >= 0);
+    }
+
     [Theory]
     [InlineData(398, "PES6_v6_16x9.exe")]
     [InlineData(796, "PES6_v6_32x9.exe")]
@@ -1493,10 +1510,10 @@ public class PatcherTests(ITestOutputHelper output)
         var debugImage = new PeImage(debug);
         int debugCave = debugImage.Rel32Target(0x58CC11);   // after the texts and test keys caves
         Assert.Equal(debugCave + 56, debugImage.Rel32Target(0x478020));
-        Assert.Equal(debugCave + 244, debugImage.Rel32Target(0x475EEF));   // the kick part also learns the human teams
+        Assert.Equal(debugCave + 267, debugImage.Rel32Target(0x475EEF));   // the kick part also learns the human teams
         // by the active player's team (+0x12), which the teams keep when they change ends at half-time
         byte[] teamRead = [0x0F, 0xB6, 0xA8, .. BitConverter.GetBytes(0x3BDC980 + 0x12)];
-        Assert.True(debug.AsSpan(debugImage.Offset(debugCave), 244).IndexOf(teamRead) > 0);
+        Assert.True(debug.AsSpan(debugImage.Offset(debugCave), 267).IndexOf(teamRead) > 0);
         int setUp = debugImage.Rel32Target(debugCave + 56 + 10);
         var text = System.Text.Encoding.ASCII.GetString(debug, debugImage.Offset(setUp), 600);
         Assert.Contains("kload.dll\0KDrawText\0HookFunction\0", text);

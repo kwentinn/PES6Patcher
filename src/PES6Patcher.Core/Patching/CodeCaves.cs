@@ -1101,9 +1101,9 @@ internal static class CodeCaves
 	public const byte HumanGain = 3;
 
 	/// <summary>
-	/// Human teams, learnt at every kick: for each pad whose stick is pushed, each team's active player gets <see cref="HumanGain"/> when
-	/// its input direction is the stick's (or the opposite one: attacking side), -2 otherwise (an AI defender often runs
-	/// along or against the human's stick while chasing the ball). A human-controlled team follows its stick nearly always.
+	/// Human teams, learnt at every kick: for each pad holding a direction (D-pad or keyboard, else the stick), each team's active player gets <see cref="HumanGain"/> when
+	/// its input direction is the pad's (or the opposite one: attacking side), -2 otherwise (an AI defender often runs
+	/// along or against the human's direction while chasing the ball). A human-controlled team follows its pad nearly always.
 	/// The score is the active player's team's (+0x12, as the shots read it), not its slot's: the slots follow the ends.
 	/// </summary>
 	private static void EmitHumanTeams(CodeBuilder code, ShotSites sites)
@@ -1112,10 +1112,16 @@ internal static class CodeCaves
 		code.Bytes(0x60)                                            // pushad
 			.Bytes(0x33, 0xF6)                                      // xor esi,esi           ; pad
 			.Mark("humanPad")
+			// the pad's directions as the game gives them to its player: the D-pad's (or keyboard's), else the stick's
+			.Bytes(0x8D, 0x04, 0x76)                                // lea eax,[esi+esi*2]
+			.Bytes([0x0F, 0xB6, 0x1C, 0xC5], sites.HeldButtons)     // movzx ebx,byte [eax*8+held]
+			.Bytes(0x81, 0xE3, 0xF0, 0x00, 0x00, 0x00)              // and ebx,0xF0
+			.Jump(0x75, "humanDirections")                          // jnz humanDirections
 			.Bytes([0x80, 0x3C, 0xB5, .. Addr(sites.StickTable + 2), 0x00])   // cmp byte [esi*4+magnitude],0
-			.Jump(0x74, "humanNextPad")                             // je humanNextPad
+			.JumpNear(0x84, "humanNextPad")                         // je humanNextPad
 			.Bytes([0x0F, 0xB6, 0x1C, 0xB5], sites.StickTable + 3)  // movzx ebx,byte [esi*4+bits]
 			.Bytes(0x81, 0xE3, 0xF0, 0x00, 0x00, 0x00)              // and ebx,0xF0
+			.Mark("humanDirections")
 			.Bytes(0x8B, 0xD3, 0x8B, 0xCB)                          // mov edx,ebx ; mov ecx,ebx
 			.Bytes(0xC1, 0xE2, 0x02, 0xC1, 0xE9, 0x02, 0x0B, 0xD1)  // shl edx,2 ; shr ecx,2 ; or edx,ecx
 			.Bytes(0x81, 0xE2, 0xF0, 0x00, 0x00, 0x00)              // and edx,0xF0          ; opposite direction

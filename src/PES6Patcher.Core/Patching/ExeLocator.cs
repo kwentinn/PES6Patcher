@@ -89,6 +89,9 @@ internal sealed record ShotSites(int Entry, int Float, int SetPieceReturn)
 	/// <summary>Analog stick table (as in <see cref="DirectionSites.StickTable"/>).</summary>
 	public int StickTable { get; init; }
 
+	/// <summary>Each pad's held buttons (dword at this address + pad * 24, 1 = held): the D-pad or keyboard directions are bits 0xF0.</summary>
+	public int HeldButtons { get; init; }
+
 	/// <summary>The ball kick function's entry, where the human teams are learnt.</summary>
 	public int KickEntry { get; init; }
 
@@ -685,19 +688,28 @@ internal sealed class ExeLocator
 		int scores = rdata != null && _image.Matches(rdata.End - 0x40, new byte[0x10]) ? rdata.End - 0x40 : 0;
 		int kickCall = Unique(ShotKickCall, "Hook.ShotPower");
 		int foot = Unique(FootReader, "Hook.ShotPower");
+		int buttons = Unique(PadButtonsReader, "Hook.ShotPower");
+		if (buttons != 0 && _image.ReadInt32(buttons + 5) != _image.ReadInt32(buttons + 11) + 8) buttons = 0;
 		if (kickCall != 0 && _image.Rel32Target(kickCall + 10) != kick) kickCall = 0;
-		if (active == 0 || stick == 0 || kick == 0 || scores == 0 || kickCall == 0 || foot == 0) { Problem("Hook.ShotPower", 0); return null; }
+		if (active == 0 || stick == 0 || kick == 0 || scores == 0 || kickCall == 0 || foot == 0 || buttons == 0) { Problem("Hook.ShotPower", 0); return null; }
 		return new ShotSites(entry, _image.ReadInt32(entry + 5), call + 5)
 		{
 			ActivePlayers = _image.ReadInt32(active + 6),
 			Players = _image.ReadInt32(active + 41),
 			StickTable = _image.ReadInt32(stick + 1) - 2,
+			HeldButtons = _image.ReadInt32(buttons + 5),
 			KickEntry = kick,
 			HumanScores = scores,
 			KickCall = kickCall + 10,
 			FavouredFoot = _image.ReadInt32(foot + 29),
 		};
 	}
+
+	/// <summary>
+	/// The copy of a pad's buttons into its player: shl ecx,3 ; mov ebp,[ecx+held] (+5) ; mov ecx,[ecx+pressed] (+11), with
+	/// ecx = pad * 3 before the shift. Held is 8 bytes after pressed.
+	/// </summary>
+	private const string PadButtonsReader = "C1 E1 03 8B A9 ?? ?? ?? ?? 8B 89 ?? ?? ?? ??";
 
 	/// <summary>
 	/// The game's own foot check: foot of the animation ([[player+4]+0x2D]) against the favoured foot (stat, bit 0,
