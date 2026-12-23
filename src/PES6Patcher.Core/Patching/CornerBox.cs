@@ -5,7 +5,8 @@ namespace PES6Patcher.Core.Patching;
 /// </summary>
 /// <remarks>
 /// On a corner (restart state 3) the game teleports its defenders (roles 1, 7, 8, 9, 12) into the box 2.5 s in, and 5 to 7 outfield players end up there
-/// (measured 2026-12-11, research/logs/2026-12-11-corner-109). The start of the state-7 routine (a player placing himself, run every frame) goes to a cave:
+/// (measured 2026-12-11, research/logs/2026-12-11-corner-109). The start of the state-7 routine (a player placing himself, run every frame) goes to a cave. The team defending the corner is the one whose half
+/// holds the ball (the game's defending bytes are often still those of the last phase when a corner starts, which sent the wrong keeper up):
 /// <list type="bullet">
 /// <item>Defence: for a player of the defending team who is not the keeper and is outside the box (his x towards his attack above -9216 or |z| from 5161), the cave counts
 /// his team-mates in the box and the taller ones outside it (the height is the byte at +0x24 of his squad record: cm = 148 + byte / 4); when that is below
@@ -52,14 +53,18 @@ internal static class CornerBox
 			code.Bytes(0x8B, 0x74, 0x24, 0x24);                                             // mov esi, [esp+0x24]   (the player)
 			code.Bytes([0x80, 0x3D], sites.RestartState).Bytes(0x03);                       // cmp byte [restart], 3   (a corner)
 			code.JumpNear(0x85, "done0");                                                   // jne .done0
+			code.Bytes([0x8B, 0x0D], sites.Ball);                                           // mov ecx, [ball]
+			code.Bytes(0x85, 0xC9);                                                         // test ecx, ecx
+			code.JumpNear(0x84, "done0");                                                   // je .done0
 			code.Bytes(0x83, 0xEC, 0x10);                                                   // sub esp, 16   ([esp] and [esp+4] scratch, [esp+8] his height, [esp+0xC] his rank)
 			if (keeper)
 				for (int team = 0; team < 2; team++)
 				{
 					string next = "nk" + team;
 					int keeperAt = players + 0x240 * 11 * team;
-					code.Bytes([0x80, 0x3D], sites.Defending + team).Bytes(0x00);          // cmp byte [team defends], 0
-					code.JumpNear(0x85, next);                                              // jne .next   (his team defends)
+					code.Bytes([0x0F, 0xBF, 0x05], keeperAt + 0x14);                        // movsx eax, word [his attacking direction]
+					code.Bytes(0x33, 0x41, 0x10);                                           // xor eax, [ecx+0x10]   (ball x: negative when their signs differ)
+					code.JumpNear(0x88, next);                                              // js .next   (the ball is in his half: his team defends)
 					code.Bytes([0x0F, 0xBF, 0x05], sites.Score + 2 * team);                 // movsx eax, word [his goals]
 					code.Bytes([0x0F, 0xBF, 0x15], sites.Score + 2 * (1 - team));           // movsx edx, word [the other goals]
 					code.Bytes(0x39, 0xD0);                                                 // cmp eax, edx
@@ -82,8 +87,9 @@ internal static class CornerBox
 				code.Bytes(0x80, 0x7E, 0x16, 0x07);                                         // cmp byte [esi+0x16], 7   (placing himself)
 				code.JumpNear(0x85, "doneD");                                               // jne .doneD
 				code.Bytes(0x0F, 0xB6, 0x5E, 0x12);                                         // movzx ebx, byte [esi+0x12]   (his team)
-				code.Bytes([0x80, 0xBB], sites.Defending).Bytes(0x00);                      // cmp byte [ebx+defends], 0
-				code.JumpNear(0x84, "doneD");                                               // je .doneD   (his team attacks)
+				code.Bytes(0x0F, 0xBF, 0x46, 0x14);                                         // movsx eax, word [esi+0x14]   (his attacking direction)
+				code.Bytes(0x33, 0x41, 0x10);                                               // xor eax, [ecx+0x10]   (ball x)
+				code.JumpNear(0x89, "doneD");                                               // jns .doneD   (the ball is in the other half: his team attacks)
 				code.Bytes(0x80, 0x7E, 0x10, 0x00);                                         // cmp byte [esi+0x10], 0   (the keeper)
 				code.JumpNear(0x84, "doneD");                                               // je .doneD
 				InBox(code, Esi, "pnb");

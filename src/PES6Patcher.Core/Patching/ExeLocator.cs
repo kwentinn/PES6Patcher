@@ -316,13 +316,13 @@ internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHa
 /// <summary>The corner box: where the every-frame routine of a player placing himself starts, and the match data the cave reads.</summary>
 /// <param name="FrameEntry">The start of the state-7 routine (see <see cref="BoxRushSites"/>).</param>
 /// <param name="RestartState">The restart state byte (3 during a corner, see <see cref="OffBallPaceSites"/>).</param>
-/// <param name="Defending">The byte per team that is not 0 while the other team has the ball (the team defends), see <see cref="BoxRushSites.OtherSideHasBall"/>.</param>
+/// <param name="Ball">The pointer to the ball (see <see cref="BoxRushSites"/>): its side says which team defends the corner.</param>
 /// <param name="Players">The player array (0x240 bytes each, id 1 at +0x240; see <see cref="SpreadSites"/>).</param>
 /// <param name="Stats">The squads' stats records (0x348 bytes each, by team x 32 + slot; the height is the byte at +0x24).</param>
 /// <param name="Score">The goals, an int16 per team (the first team, then the second).</param>
 /// <param name="Timer">The match timer (int32, 201 a minute of the clock, counted from the start of each half).</param>
 /// <param name="Half">The half, a byte (0 the first, 1 the second).</param>
-internal sealed record CornerBoxSites(int FrameEntry, int RestartState, int Defending, int Players, int Stats, int Score, int Timer, int Half);
+internal sealed record CornerBoxSites(int FrameEntry, int RestartState, int Ball, int Players, int Stats, int Score, int Timer, int Half);
 
 /// <summary>The stride turns: the frame-10 gate of the carrier's dribbling stride and the turn threshold of its fallback path.</summary>
 /// <param name="Gate">The gate start (fld dword [edx+0x38] ; fcomp [10.0], 5 bytes replaced): the anim's frame against 10.</param>
@@ -1194,7 +1194,7 @@ internal sealed class ExeLocator
 		int half = image.ReadInt32(halves[0] + 6);
 		if (!image.Sections.Any(s => !s.IsCode && score >= s.Va && (long)score + 4 <= (long)s.Va + s.VirtualSize && timer >= s.Va)) return null;
 		if (!image.Sections.Any(s => !s.IsCode && half >= s.Va && (long)half + 1 <= (long)s.Va + s.VirtualSize)) return null;
-		return new CornerBoxSites(rush.FrameEntry, rush.RestartState, rush.OtherSideHasBall, spread.Players, stats.Stats, score, timer, half);
+		return new CornerBoxSites(rush.FrameEntry, rush.RestartState, rush.Ball, spread.Players, stats.Stats, score, timer, half);
 	}
 
 	/// <summary>The end of the counter-run gate (0x6213E4 in the reference build), from cmp byte [player+0x1D4],3 to the marker's distance: the

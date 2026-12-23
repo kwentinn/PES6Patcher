@@ -436,7 +436,7 @@ public class PatcherTests(ITestOutputHelper output)
 
         Assert.True(ExePatcher.Analyze(original).CornerBox);
         var sites = ExeLocator.LocateCornerBox(original)!;
-        Assert.Equal((0x54F8A0, 0x3BE0AA4, 0x3BE09E7, 0x3BDC980, 0x3BCF5A8, 0x3A873A0, 0x3A87258, 0x3BE148C), (sites.FrameEntry, sites.RestartState, sites.Defending, sites.Players, sites.Stats, sites.Score, sites.Timer, sites.Half));
+        Assert.Equal((0x54F8A0, 0x3BE0AA4, 0xBCCE94, 0x3BDC980, 0x3BCF5A8, 0x3A873A0, 0x3A87258, 0x3BE148C), (sites.FrameEntry, sites.RestartState, sites.Ball, sites.Players, sites.Stats, sites.Score, sites.Timer, sites.Half));
 
         // alone: the start of the state-7 routine (sub esp,12 ; push ebx ; push ebp) goes to the cave, which replays it and jumps back
         var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true, CornerBox: true, CornerKeeper: true);
@@ -451,6 +451,9 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0x54F8A5, image.Rel32Target(cave + popad + 6));
         var body = image.Read(cave, popad);
         Assert.True(body.AsSpan().IndexOf(BitConverter.GetBytes(8040)) > 0);                 // the last minutes
+        Assert.Equal(-1, body.AsSpan().IndexOf(BitConverter.GetBytes(0x3BE09E7)));           // the defending bytes, stale when a corner starts, are not read
+        Assert.True(body.AsSpan().IndexOf(new byte[] { 0x33, 0x41, 0x10, 0x0F, 0x88 }) > 0);   // the ball's side says which keeper (xor eax,[ecx+0x10] ; js)
+        Assert.True(body.AsSpan().IndexOf(new byte[] { 0x33, 0x41, 0x10, 0x0F, 0x89 }) > 0);   // and which players (xor eax,[ecx+0x10] ; jns)
         Assert.True(body.AsSpan().IndexOf(new byte[] { 0x8B, 0x86, 0xE0, 0x00, 0x00, 0x00, 0x89, 0x46, 0x6C }) > 0);   // a player in the box whose target is outside gets his place as target (no walking out and being sent back)
 
         // the number of players wanted is an immediate; the keeper part goes with its option
