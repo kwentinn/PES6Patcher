@@ -1364,4 +1364,16 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
   <data name="Info.CounterRuns" xml:space="preserve">
     <value>O jogo tem uma corrida à volta do marcador para se desmarcar e oferecer um passe, mas quase nunca a concede: exige um pequeno sorteio, estar a menos de 8 m da linha de fora de jogo e a menos de 16 m da bola. Com esta opção, o sorteio e a condição da linha são removidos e a bola pode estar a 32 m. Em jogos entre computadores, 1 segundo depois 47 % dos candidatos estavam desmarcados contra 31 % no jogo; ao fim de 2 segundos não há diferença: libertam-se mais cedo, não mais. As duas equipas. Os foras de jogo e o acerto dos passes não foram medidos.</value>
   </data>
+  <data name="Hook.InsideFootShots" xml:space="preserve">
+    <value>Chutes rasteiros com a parte de dentro do pé</value>
+  </data>
+  <data name="Log.InsideFootShots" xml:space="preserve">
+    <value>Chutes rasteiros: parte de dentro do pé em vez da de fora</value>
+  </data>
+  <data name="Gameplay.InsideFootShots" xml:space="preserve">
+    <value>Chutes rasteiros com a parte de dentro do pé</value>
+  </data>
+  <data name="Info.InsideFootShots" xml:space="preserve">
+    <value>O PES6 executa muitos chutes rasteiros de curta distância com a parte de fora do pé. Com esta opção, o jogo verifica primeiro se uma animação com a parte de dentro do pé alcança a bola e a usa no lugar. Se nenhuma servir, a animação de fora do pé de curta distância não é usada e o jogo procura outro chute. Só chutes: passes e cruzamentos não mudam. Todos os jogadores.</value>
+  </data>
 </root>

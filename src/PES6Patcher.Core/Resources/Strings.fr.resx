@@ -1364,4 +1364,16 @@ Rien n'est encore écrit dans le jeu : vérifiez-les dans les pages à gauche, p
   <data name="Info.CounterRuns" xml:space="preserve">
     <value>Le jeu connaît le contre-appel (une course autour du marqueur pour se démarquer et proposer une passe), mais ne l'accorde presque jamais : il faut réussir un petit tirage, être à moins de 8 m de la ligne de hors-jeu et à moins de 16 m du ballon. Avec cette option, le tirage et la condition de la ligne sont supprimés et le ballon peut être à 32 m. En matchs ordinateur contre ordinateur, 1 seconde plus tard 47 % des joueurs concernés étaient démarqués contre 31 % dans le jeu ; après 2 secondes, il n'y a plus d'écart : ils se libèrent plus tôt, pas davantage. Les deux équipes. Les hors-jeu et la réussite des passes n'ont pas été mesurés.</value>
   </data>
+  <data name="Hook.InsideFootShots" xml:space="preserve">
+    <value>Frappes au sol de l’intérieur du pied</value>
+  </data>
+  <data name="Log.InsideFootShots" xml:space="preserve">
+    <value>Frappes au sol : intérieur du pied au lieu de l’extérieur</value>
+  </data>
+  <data name="Gameplay.InsideFootShots" xml:space="preserve">
+    <value>Frappes au sol de l’intérieur du pied</value>
+  </data>
+  <data name="Info.InsideFootShots" xml:space="preserve">
+    <value>PES6 joue beaucoup de frappes au sol à courte distance de l’extérieur du pied. Avec cette option, le jeu vérifie d’abord si une animation de l’intérieur du pied atteint le ballon, et la joue à la place. Si aucune ne convient, l’animation extérieure de courte distance n’est pas utilisée et le jeu cherche une autre frappe. Tirs seulement : passes et centres inchangés. Tous les joueurs.</value>
+  </data>
 </root>

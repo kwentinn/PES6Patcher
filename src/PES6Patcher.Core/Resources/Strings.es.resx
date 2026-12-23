@@ -1364,4 +1364,16 @@ Todavía no se ha escrito nada en el juego: revísalos en las páginas de la izq
   <data name="Info.CounterRuns" xml:space="preserve">
     <value>El juego tiene una carrera alrededor del marcador para desmarcarse y ofrecer un pase, pero casi nunca la concede: exige un pequeño sorteo, estar a menos de 8 m de la línea de fuera de juego y a menos de 16 m del balón. Con esta opción se eliminan el sorteo y la condición de la línea, y el balón puede estar a 32 m. En partidos entre ordenadores, 1 segundo después el 47 % de los candidatos estaban desmarcados frente al 31 % en el juego; a los 2 segundos no hay diferencia: se liberan antes, no más. Los dos equipos. No se han medido los fueras de juego ni el acierto de los pases.</value>
   </data>
+  <data name="Hook.InsideFootShots" xml:space="preserve">
+    <value>Tiros rasos con el interior del pie</value>
+  </data>
+  <data name="Log.InsideFootShots" xml:space="preserve">
+    <value>Tiros rasos: interior del pie en vez del exterior</value>
+  </data>
+  <data name="Gameplay.InsideFootShots" xml:space="preserve">
+    <value>Tiros rasos con el interior del pie</value>
+  </data>
+  <data name="Info.InsideFootShots" xml:space="preserve">
+    <value>PES6 ejecuta muchos tiros rasos de corta distancia con el exterior del pie. Con esta opción, el juego comprueba primero si una animación con el interior del pie llega al balón y la usa en su lugar. Si ninguna sirve, no se usa la animación de exterior de corta distancia y el juego busca otro golpeo. Solo tiros: pases y centros no cambian. Todos los jugadores.</value>
+  </data>
 </root>
