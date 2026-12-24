@@ -1299,13 +1299,13 @@ Nada foi gravado no jogo ainda: confira-as nas páginas à esquerda e clique em 
     <value>Cantos: o guarda-redes de uma equipa que perde sobe no fim do jogo</value>
   </data>
   <data name="Log.CornerBox" xml:space="preserve">
-    <value>Cantos: os jogadores mais altos da equipa que defende e que estão fora da área vão para lá, até haver {0} jogadores de campo (mais um para uma equipa que ganha a partir do minuto 85).</value>
+    <value>Cantos: os jogadores mais altos da equipa que defende e que estão fora da área vão para lá, até haver {0} jogadores de campo (mais um para uma equipa que ganha a partir do minuto 85 (115 no prolongamento)).</value>
   </data>
   <data name="Log.CornerKeeper" xml:space="preserve">
-    <value>Cantos: a partir do minuto 85, o guarda-redes de uma equipa que perde sobe para a marca de grande penalidade adversária quando a sua equipa marca um canto.</value>
+    <value>Cantos: a partir do minuto 85 (115 no prolongamento), o guarda-redes de uma equipa que perde sobe para a marca de grande penalidade adversária quando a sua equipa marca um canto.</value>
   </data>
   <data name="Info.CornerBox" xml:space="preserve">
-    <value>Num canto, o jogo coloca 5 a 7 jogadores de campo da equipa que defende na área (medido em jogos do computador), os outros ficam a meio do campo. Com esta opção, os jogadores mais altos que ainda estão fora (a altura está na ficha do jogador) também vão, até ao número escolhido (7 por omissão: nos nossos testes, 6,75 jogadores na área contra 4,25 sem a opção). Uma equipa que ganha a partir do minuto 85 mantém mais um jogador na sua área. Os jogadores aparecem na área no momento em que o jogo coloca os seus próprios defesas, 2,5 s depois do início do canto.</value>
+    <value>Num canto, o jogo coloca 5 a 7 jogadores de campo da equipa que defende na área (medido em jogos do computador), os outros ficam a meio do campo. Com esta opção, os jogadores mais altos que ainda estão fora (a altura está na ficha do jogador) também vão, até ao número escolhido (7 por omissão: nos nossos testes, 6,75 jogadores na área contra 4,25 sem a opção). Uma equipa que ganha a partir do minuto 85 (115 no prolongamento) mantém mais um jogador na sua área. Os jogadores aparecem na área no momento em que o jogo coloca os seus próprios defesas, 2,5 s depois do início do canto.</value>
   </data>
   <data name="Info.CornerKeeper" xml:space="preserve">
     <value>No fim do jogo, uma equipa que perde e marca um canto manda o guarda-redes para a frente (a partir do minuto 85 do relógio na segunda parte, ou do 115 no prolongamento): fica perto da marca de grande penalidade adversária enquanto o canto é marcado, e depois o jogo leva-o de volta à baliza. O jogo já adianta o guarda-redes cerca de 26 m em cada canto: aqui ele vai para o outro extremo. Use-a com a opção de defesa dos cantos: uma equipa que ganha no fim tem então mais um defesa na sua área.</value>

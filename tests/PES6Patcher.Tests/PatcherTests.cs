@@ -481,6 +481,9 @@ public class PatcherTests(ITestOutputHelper output)
             0x58, 0xF8, 0xC3, 0x58, 0xF9, 0xC3,
         ];
         Assert.Equal(late, image.Read(cave + popad + 11, late.Length));
+        // and it is called three times: each keeper and the extra man of a leading team
+        int CallsTo(int target) => Enumerable.Range(0, popad - 4).Count(i => body[i] == 0xE8 && cave + i + 5 + BitConverter.ToInt32(body, i + 1) == target);
+        Assert.Equal(3, CallsTo(cave + popad + 11));
         Assert.Equal(-1, body.AsSpan().IndexOf(BitConverter.GetBytes(0x3BE09E7)));           // the defending bytes, stale when a corner starts, are not read
         Assert.True(body.AsSpan().IndexOf(new byte[] { 0x33, 0x41, 0x10, 0x0F, 0x88 }) > 0);   // the ball's side says which keeper (xor eax,[ecx+0x10] ; js)
         Assert.True(body.AsSpan().IndexOf(new byte[] { 0x33, 0x41, 0x10, 0x0F, 0x89 }) > 0);   // and which players (xor eax,[ecx+0x10] ; jns)
