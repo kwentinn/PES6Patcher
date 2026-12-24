@@ -1,0 +1,9 @@
+second half: block0 team byte 1 hook e95b4ffc04
+port, behind, 30 min left: start 45, 30.0 min left, corner 1: keeper median -6711, in the other box (over 8000) 0/117 samples, max -6632
+port, behind, 30 min left: start 45, 30.0 min left, corner 2: keeper median -6732, in the other box (over 8000) 0/117 samples, max -6732
+port, behind, 3 min left: start 45, 3.0 min left, corner 1: keeper median 10275, in the other box (over 8000) 106/153 samples, max 10300
+port, behind, 3 min left: start 45, 3.0 min left, corner 2: keeper median 10275, in the other box (over 8000) 117/117 samples, max 10300
+port, LEADING, 3 min left: start 45, 3.0 min left, corner 1: keeper median -6732, in the other box (over 8000) 0/182 samples, max -6732
+port, behind, added time: start 45, 0.02 min left, corner 1: keeper median 10275, in the other box (over 8000) 144/182 samples, max 10300
+1
+end

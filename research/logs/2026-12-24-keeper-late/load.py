@@ -22,13 +22,14 @@ HOOK = 0x54F8A0
 src = HOOK + 5 + struct.unpack_from("<i", d, off(HOOK) + 1)[0]
 body = bytearray(d[off(src):off(src) + 0x400])
 # the cave ends with popad ; the replayed start (sub esp,12 ; push ebx ; push ebp) ; jmp back
-end = body.index(b"\x61\x83\xEC\x0C\x53\x55\xE9") + 11
+end = body.index(b"\x61\x83\xEC\x0C\x53\x55\xE9") + 11 + 64      # with the .late subroutine after the jump back
 body = body[:end]
+assert body[-3:] == b"\x58\xF9\xC3"
 dst = int(sys.argv[2], 16) if len(sys.argv) > 2 else 0x5514800
 assert not any(read(dst, len(body))), "room not free"
-jmp = end - 5
-assert src + end + struct.unpack_from("<i", body, jmp + 1)[0] == HOOK + 5
-struct.pack_into("<i", body, jmp + 1, HOOK + 5 - (dst + end))
+jmp = end - 64 - 5
+assert src + end - 64 + struct.unpack_from("<i", body, jmp + 1)[0] == HOOK + 5
+struct.pack_into("<i", body, jmp + 1, HOOK + 5 - (dst + end - 64))
 
 
 def write(a, data):
