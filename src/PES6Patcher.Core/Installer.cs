@@ -73,7 +73,7 @@ namespace PES6Patcher.Core;
 /// <param name="PressSpeedPercent">Pressing speed: the top speed, in % of the sprint (<see cref="PatchOptions.MinPressSpeed"/> to <see cref="PatchOptions.MaxPressSpeed"/>).</param>
 /// <param name="CornerBox">Corners: on a corner the tallest players of the defending team who are outside the box are put in it, until <paramref name="CornerBoxPlayers"/> outfield players are there (one more for a team that leads in the last minutes). The game itself puts 5 to 7 there.</param>
 /// <param name="CornerBoxPlayers">The outfield players of the defending team wanted in the box on a corner, 5 to 10.</param>
-/// <param name="CornerKeeper">Corners: the keeper of the team that attacks the corner goes up to the opponents' penalty spot when his team is behind from the 85th minute (the 115th in extra time).</param>
+/// <param name="CornerKeeper">Corners: the keeper of the team that attacks the corner goes up in front of the opponents' goal as a forward, and back when the action is over, when his team is behind from the 85th minute (the 115th in extra time).</param>
 /// <param name="HeaderPass">Lower header passes: the height of a header pass is scaled to <paramref name="HeaderPassPercent"/> of the game's.</param>
 /// <param name="HeaderPassPercent">Lower header passes: the height, in % of the game's (<see cref="PatchOptions.MinHeaderPass"/> to <see cref="PatchOptions.MaxHeaderPass"/>).</param>
 /// <param name="Vibration">Controller vibration: the pad shakes for 250 ms when the ball hits a post or the crossbar (XInput).</param>

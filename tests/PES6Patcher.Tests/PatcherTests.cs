@@ -455,6 +455,7 @@ public class PatcherTests(ITestOutputHelper output)
         var sites = ExeLocator.LocateCornerBox(original)!;
         Assert.Equal((0x54F8A0, 0x3BE0AA4, 0xBCCE94, 0x3BDC980, 0x3BCF5A8, 0x3A873A0), (sites.FrameEntry, sites.RestartState, sites.Ball, sites.Players, sites.Stats, sites.Score));
         Assert.Equal((0x3BE098C, 0x3BE147C, 0x3BE12A4, 0x3BE1480), (sites.FramesLeft, sites.ClockRate, sites.FrameRate, sites.StartMinute));
+        Assert.Equal((0x3BE09CC, 0x3BE0999, 0x471775, 0x471890), (sites.Carrier, sites.LastKicker, sites.KeeperTest, sites.KeeperInput));
 
         // alone: the start of the state-7 routine (sub esp,12 ; push ebx ; push ebp) goes to the cave, which replays it and jumps back
         var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true, CornerBox: true, CornerKeeper: true);
@@ -462,9 +463,9 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0xE9, image.Read(0x54F8A0, 1)[0]);
         int cave = image.Rel32Target(0x54F8A0);
         byte[] tail = [0x61, 0x83, 0xEC, 0x0C, 0x53, 0x55, 0xE9];
-        var bytes = image.Read(cave, 1024);
+        var bytes = image.Read(cave, 2048);
         int popad = bytes.AsSpan().IndexOf(tail);
-        Assert.True(popad > 200 && popad < 1024);
+        Assert.True(popad > 200 && popad < 2048);
         Assert.Equal([0x60, 0x8B, 0x74, 0x24, 0x24, 0x80, 0x3D], image.Read(cave, 7));   // pushad ; mov esi,[esp+0x24] ; cmp byte [restart],3
         Assert.Equal(0x54F8A5, image.Rel32Target(cave + popad + 6));
         var body = image.Read(cave, popad);
@@ -489,14 +490,40 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.True(body.AsSpan().IndexOf(new byte[] { 0x33, 0x41, 0x10, 0x0F, 0x89 }) > 0);   // and which players (xor eax,[ecx+0x10] ; jns)
         Assert.True(body.AsSpan().IndexOf(new byte[] { 0x8B, 0x86, 0xE0, 0x00, 0x00, 0x00, 0x89, 0x46, 0x6C }) > 0);   // a player in the box whose target is outside gets his place as target (no walking out and being sent back)
 
+        // the keeper up is made a forward (role 40) and held at 11900, place and target; he gets role 0 back when the action is over
+        foreach (int keeper in new[] { 0x3BDC980 + 0x240, 0x3BDC980 + 0x240 * 12 })
+        {
+            Assert.True(body.AsSpan().IndexOf((byte[])[0xC6, 0x05, .. BitConverter.GetBytes(keeper + 0x10), 40]) > 0);
+            Assert.True(body.AsSpan().IndexOf((byte[])[0xC6, 0x05, .. BitConverter.GetBytes(keeper + 0x10), 0]) > 0);
+            Assert.True(body.AsSpan().IndexOf((byte[])[0xD9, 0x1D, .. BitConverter.GetBytes(keeper + 0x6C)]) > 0);
+            Assert.True(body.AsSpan().IndexOf((byte[])[0x3A, 0x15, .. BitConverter.GetBytes(keeper + 0x12)]) > 0);   // the carrier's or last kicker's team against his
+        }
+        Assert.True(body.AsSpan().IndexOf((byte[])[0x69, 0xC0, .. BitConverter.GetBytes(11900)]) > 0);
+        Assert.True(body.AsSpan().IndexOf((byte[])[0x0F, 0xB6, 0x05, .. BitConverter.GetBytes(0x3BE09CC)]) > 0);
+        Assert.True(body.AsSpan().IndexOf((byte[])[0x0F, 0xB6, 0x05, .. BitConverter.GetBytes(0x3BE0999)]) > 0);
+
+        // the input kind's two id tests (cmp dl,1 ; je ; cmp dl,0Ch ; je) go to a cave that lets only role 0 through to the keeper's input,
+        // validated in game on 2026-12-24 (research/logs/2026-12-24-keeper-late/gkinput.py)
+        Assert.Equal(0xE9, image.Read(0x471775, 1)[0]);
+        Assert.Equal(Enumerable.Repeat((byte)0x90, 13), image.Read(0x47177A, 13));
+        int input = image.Rel32Target(0x471775);
+        Assert.Equal([0x80, 0x7E, 0x10, 0x00, 0x0F, 0x85], image.Read(input, 6));
+        Assert.Equal(0x471787, input + 10 + BitConverter.ToInt32(image.Read(input + 6, 4)));
+        Assert.Equal([0x80, 0xFA, 0x01, 0x0F, 0x84], image.Read(input + 10, 5));
+        Assert.Equal(0x471890, input + 19 + BitConverter.ToInt32(image.Read(input + 15, 4)));
+        Assert.Equal([0x80, 0xFA, 0x0C, 0x0F, 0x84], image.Read(input + 19, 5));
+        Assert.Equal(0x471890, input + 28 + BitConverter.ToInt32(image.Read(input + 24, 4)));
+        Assert.Equal((0xE9, 0x471787), (image.Read(input + 28, 1)[0], image.Rel32Target(input + 28)));
+
         // the number of players wanted is an immediate; the keeper part goes with its option
         var nine = ExePatcher.Build(original, options with { CornerBoxPlayers = 9 });
         var nineBody = new PeImage(nine).Read(new PeImage(nine).Rel32Target(0x54F8A0), popad);
         Assert.Equal(1, Enumerable.Range(0, body.Length).Count(i => body[i] != nineBody[i]));
         var defenceOnly = new PeImage(ExePatcher.Build(original, options with { CornerKeeper = false }));
-        Assert.True(defenceOnly.Read(defenceOnly.Rel32Target(0x54F8A0), 1024).AsSpan().IndexOf(tail) < popad);
+        Assert.True(defenceOnly.Read(defenceOnly.Rel32Target(0x54F8A0), 2048).AsSpan().IndexOf(tail) < popad);
+        Assert.Equal(original.AsSpan(new PeImage(original).Offset(0x471775), 18).ToArray(), defenceOnly.Read(0x471775, 18));   // the input is the keeper option's
         var keeperOnly = new PeImage(ExePatcher.Build(original, options with { CornerBox = false }));
-        Assert.True(keeperOnly.Read(keeperOnly.Rel32Target(0x54F8A0), 1024).AsSpan().IndexOf(tail) < popad);
+        Assert.True(keeperOnly.Read(keeperOnly.Rel32Target(0x54F8A0), 2048).AsSpan().IndexOf(tail) < popad);
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CornerBoxPlayers = PatchOptions.MinCornerBoxPlayers - 1 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CornerBoxPlayers = PatchOptions.MaxCornerBoxPlayers + 1 }));
 

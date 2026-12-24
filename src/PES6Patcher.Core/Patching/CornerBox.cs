@@ -12,13 +12,18 @@ namespace PES6Patcher.Core.Patching;
 /// his team-mates in the box and the taller ones outside it (the height is the byte at +0x24 of his squad record: cm = 148 + byte / 4); when that is below
 /// the number of players wanted (7 by default, one more for a team that leads in the last minutes) he is put in the box, his place and his target (+0xE0/+0xE8 and +0x6C/+0x70)
 /// at 11000 from the goal he defends and 1200 across, on the side he is on. The tallest go first and the number sent is what the game left out.</item>
-/// <item>Keeper: the keeper of the team attacking the corner goes to 10300 from his own goal line, in the middle (his place written every frame) when his team is behind
-/// and it is late. His team is the byte at +0x12: the two player blocks change teams at half-time and the score does not.</item>
+/// <item>Keeper: when his team is behind and it is late, the keeper of the team attacking the corner is made a forward (role 40) and held 11900 from the
+/// centre in front of the opponents' goal, in the middle (his place and target written every frame, the game teleports the corner's players 2 s in). His team is
+/// the byte at +0x12: the two player blocks change teams at half-time and the score does not. The game gives players 1 and 12 the keeper's input by their id
+/// (0x471770), whose AI asks for the keeper action 0x41 on a header (a header pass): the two id tests go to a cave that lets only role 0 through, so up
+/// front he is played as a forward and heads at goal. He is a keeper again (role 0) on a goal or at half-time, when play stops after his team touched the
+/// ball last, or in play when the other team carries or touched the ball last.</item>
 /// </list>
 /// Late is the last 5 minutes of the second half, or of the second half of extra time, added time included: the game counts the frames left in the period down
 /// (0 in added time). The frame counter 0x3A87258 used up to 1.56.0 runs over the whole match, so the whole second half passed as late.
 /// Validated in game on 2026-12-11 (research/patches.json: corner-2): 8 forced corners 6.75 players in the box against 4.25 without; the keeper at 10250 only when behind late;
-/// 8 players for the team that leads late. The score by team and the countdown were validated on 2026-12-24 (research/patches.json: keeper-late).
+/// 8 players for the team that leads late. The score by team and the countdown were validated on 2026-12-24 (research/patches.json: keeper-late), and the
+/// keeper made a forward on 2026-12-24 (research/logs/2026-12-24-keeper-late, natural6.py and gkinput.py): he headed at goal and was a keeper again each time.
 /// </remarks>
 internal static class CornerBox
 {
@@ -28,8 +33,11 @@ internal static class CornerBox
 	/// <summary>Where a player sent into the box stands: 11000 from the goal he defends, 1200 across.</summary>
 	public const int PlaceX = 11000, PlaceZ = 1200;
 
-	/// <summary>Where the keeper stands: 10300 from his own goal line (near the penalty spot), in the middle.</summary>
-	public const int KeeperX = 10300;
+	/// <summary>Where the keeper waits for the corner: 11900 from the centre (6 m from the opponents' goal line), in the middle.</summary>
+	public const int KeeperX = 11900;
+
+	/// <summary>The role the keeper has while he is up (a centre-forward), and the keeper's.</summary>
+	public const byte Forward = 40, KeeperRole = 0;
 
 	/// <summary>The last minutes: this many seconds of the match clock left in the period (from the 85th minute, or the 115th in extra time).</summary>
 	public const int LateSeconds = 300;
@@ -53,6 +61,9 @@ internal static class CornerBox
 			int players = sites.Players + 0x240;                                            // the first player (id 1)
 			code.Bytes(0x60);                                                               // pushad
 			code.Bytes(0x8B, 0x74, 0x24, 0x24);                                             // mov esi, [esp+0x24]   (the player)
+			if (keeper)
+				for (int team = 0; team < 2; team++)
+					Restore(code, sites, players + 0x240 * 11 * team, team);
 			code.Bytes([0x80, 0x3D], sites.RestartState).Bytes(0x03);                       // cmp byte [restart], 3   (a corner)
 			code.JumpNear(0x85, "done0");                                                   // jne .done0
 			code.Bytes([0x8B, 0x0D], sites.Ball);                                           // mov ecx, [ball]
@@ -74,13 +85,19 @@ internal static class CornerBox
 					code.JumpNear(0x8D, next);                                              // jge .next   (not behind)
 					code.CallTo("late");
 					code.JumpNear(0x82, next);                                              // jb .next   (not the last minutes)
-					code.Bytes([0x80, 0x3D], keeperAt + 0x10).Bytes(0x00);                  // cmp byte [keeper's role], 0
+					code.Bytes([0x80, 0x3D], keeperAt + 0x10).Bytes(KeeperRole);            // cmp byte [keeper's role], 0
+					code.Jump(0x75, "fw" + team);                                           // jne .fw
+					code.Bytes([0xC6, 0x05], keeperAt + 0x10).Bytes(Forward);               // mov byte [keeper's role], 40   (up: a forward)
+					code.Mark("fw" + team);
+					code.Bytes([0x80, 0x3D], keeperAt + 0x10).Bytes(Forward);               // cmp byte [keeper's role], 40
 					code.JumpNear(0x85, next);                                              // jne .next
 					code.Bytes([0x0F, 0xBF, 0x05], keeperAt + 0x14);                        // movsx eax, word [his attacking direction]
 					code.Bytes([0x69, 0xC0], KeeperX);                                      // imul eax, eax, keeper x
 					code.Bytes(0x50, 0xDB, 0x04, 0x24);                                     // push eax ; fild dword [esp]
-					code.Bytes([0xD9, 0x1D], keeperAt + 0xE0).Bytes(0x58);                  // fstp dword [keeper x] ; pop eax
+					code.Bytes([0xD9, 0x15], keeperAt + 0xE0);                              // fst dword [keeper x]
+					code.Bytes([0xD9, 0x1D], keeperAt + 0x6C).Bytes(0x58);                  // fstp dword [keeper target x] ; pop eax
 					code.Bytes([0xC7, 0x05], keeperAt + 0xE8).Bytes(BitConverter.GetBytes(0));   // mov dword [keeper z], 0
+					code.Bytes([0xC7, 0x05], keeperAt + 0x70).Bytes(BitConverter.GetBytes(0));   // mov dword [keeper target z], 0
 					code.Mark(next);
 				}
 			if (defence)
@@ -181,6 +198,71 @@ internal static class CornerBox
 		int at = cave(Build(0).Length);
 		plan.Add((at, Build(at)));
 		plan.Add((sites.FrameEntry, CodeBuilder.JumpPatch(sites.FrameEntry, at, 5)));
+		if (keeper)
+		{
+			int input = cave(KeeperInput(0, sites).Length);
+			plan.Add((input, KeeperInput(input, sites)));
+			plan.Add((sites.KeeperTest, CodeBuilder.JumpPatch(sites.KeeperTest, input, KeeperTestLength)));
+		}
+	}
+
+	/// <summary>The length of the two id tests replaced (cmp dl,1 ; je ; cmp dl,0Ch ; je).</summary>
+	public const int KeeperTestLength = 18;
+
+	/// <summary>The cave of the input kind's keeper tests: players 1 and 12 get the keeper's input only with the keeper's role (player in esi, his id in dl).</summary>
+	internal static byte[] KeeperInput(int at, CornerBoxSites sites)
+	{
+		var code = new CodeBuilder(at);
+		int back = sites.KeeperTest + KeeperTestLength;
+		code.Bytes(0x80, 0x7E, 0x10, KeeperRole);                                           // cmp byte [esi+0x10], 0   (the keeper's role)
+		code.JumpNear(0x85, back);                                                          // jne back   (up as a forward: the input of the others)
+		code.Bytes(0x80, 0xFA, 0x01);                                                       // cmp dl, 1
+		code.JumpNear(0x84, sites.KeeperInput);                                             // je keeper input
+		code.Bytes(0x80, 0xFA, 0x0C);                                                       // cmp dl, 12
+		code.JumpNear(0x84, sites.KeeperInput);                                             // je keeper input
+		code.JumpTo(back);                                                                  // jmp back
+		return code.Build();
+	}
+
+	/// <summary>Gives the keeper whose block is at <paramref name="keeperAt"/> his role back when he is up (role 40) and the action is over: on a goal or at half-time
+	/// (restart 7), when play stops (other than a corner) after his team touched the ball last, or in play when the other team carries or touched it last.</summary>
+	private static void Restore(CodeBuilder code, CornerBoxSites sites, int keeperAt, int team)
+	{
+		string next = "rn" + team, back = "rb" + team, last = "rl" + team, stop = "rs" + team;
+		code.Bytes([0x80, 0x3D], keeperAt + 0x10).Bytes(Forward);                           // cmp byte [keeper's role], 40
+		code.JumpNear(0x85, next);                                                          // jne .next   (not up)
+		code.Bytes([0x0F, 0xB6, 0x05], sites.RestartState);                                 // movzx eax, byte [restart]
+		code.Bytes(0x3C, 0x03);                                                             // cmp al, 3
+		code.JumpNear(0x84, next);                                                          // je .next   (a corner: he stays up)
+		code.Bytes(0x3C, 0x07);                                                             // cmp al, 7
+		code.JumpNear(0x84, back);                                                          // je .back   (a goal, half-time)
+		code.Bytes(0x84, 0xC0);                                                             // test al, al
+		code.JumpNear(0x85, stop);                                                          // jne .stop
+		SameTeam(code, sites, sites.Carrier, keeperAt, last);                               // in play: the carrier
+		code.JumpNear(0x85, back);                                                          // jne .back   (the other team has the ball)
+		code.Mark(last);
+		SameTeam(code, sites, sites.LastKicker, keeperAt, next);                            // the last to touch it
+		code.JumpNear(0x85, back);                                                          // jne .back   (the other team touched it last)
+		code.JumpTo(next);
+		code.Mark(stop);
+		SameTeam(code, sites, sites.LastKicker, keeperAt, next);                            // play stopped: the last to touch it
+		code.JumpNear(0x85, next);                                                          // jne .next   (the other team: his team's ball, he stays)
+		code.Mark(back);
+		code.Bytes([0xC6, 0x05], keeperAt + 0x10).Bytes(KeeperRole);                        // mov byte [keeper's role], 0
+		code.Mark(next);
+	}
+
+	/// <summary>Compares the team of the player whose id is the byte at <paramref name="id"/> with the keeper's (equal: zero flag set); jumps to
+	/// <paramref name="nobody"/> when the id is not a player (0 or 0xFF). Uses eax and edx.</summary>
+	private static void SameTeam(CodeBuilder code, CornerBoxSites sites, int id, int keeperAt, string nobody)
+	{
+		code.Bytes([0x0F, 0xB6, 0x05], id);                                                 // movzx eax, byte [id]
+		code.Bytes(0x48);                                                                   // dec eax
+		code.Bytes(0x83, 0xF8, 0x15);                                                       // cmp eax, 21
+		code.JumpNear(0x87, nobody);                                                        // ja .nobody   (0: nobody, 0xFF: nobody)
+		code.Bytes([0x69, 0xC0], 0x240);                                                    // imul eax, eax, 0x240
+		code.Bytes([0x8A, 0x90], sites.Players + 0x240 + 0x12);                             // mov dl, [eax + player 1's team]
+		code.Bytes([0x3A, 0x15], keeperAt + 0x12);                                          // cmp dl, [keeper's team]
 	}
 
 	/// <summary>The subroutine .late: carry clear in the last <see cref="LateSeconds"/> of the match clock of the second half (start minute 45) or of the

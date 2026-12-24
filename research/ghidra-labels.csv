@@ -4442,3 +4442,4 @@ f,6DCAC0,club_grid_slot_to_team_id,"[haute] (page, case) vers id de club, -1 si 
 f,6DD290,club_grid_page_count,"[moyenne] nombre de clubs d'une page de la grille"
 f,A5F1C0,online_chat_menu_tick,"[moyenne] tâche par image du menu de discussion en ligne (OnlmChatInit)"
 f,A5F610,online_chat_init,"[haute] crée la tâche « OnlmChatInit » et remet à zéro l'état 0x3A8D0xx"
+f,46F2000,keeper_input_kind_protected,"[haute] corps protégé de 0x4CAA70 : 0 si +0x24 nul ou 0x3BE0A94 nul ; 1 en état 7 mode 1 hors défense ou en état 0x1B pour le joueur 0x3BE09CF ; sinon 0 ou 3 (le joueur 0x3BE09CF)"

@@ -3435,5 +3435,20 @@
         "patched": "E8 70 FD EF FA 0F 82 30 00 00 00 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90 90"
       }
     ]
+  },
+  "keeper-input-role": {
+    "about": "PROTOTYPE 2026-12-24 (#147). player_controller_kind 0x471770 gives players 1 and 12 the keeper's input (kind 0 -> keeper_input_ai 0x537720) by their id, whatever their role, so a keeper made a forward (+0x10 = 40) on a corner still had the keeper AI: in state 27 it asked for the keeper action 0x41 (+0x1A), which ends in a header pass (state 37). The two id tests at 0x471775 (cmp dl,1 / je 0x471890 / cmp dl,0Ch / je) go to a cave in the 0xCC padding that first checks the role: not 0 -> the outfield path 0x471787. Validated in game on 2026-12-24 with the role swap (natural6.py): he headed at goal (button 0x8000, action 4, state 34). Ported into CornerBox (CornerKeeper).",
+    "bytes": [
+      {
+        "address": "0x413200",
+        "original": "CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC CC",
+        "patched": "80 7E 10 00 0F 85 7D E5 05 00 80 FA 01 0F 84 7D E6 05 00 80 FA 0C 0F 84 74 E6 05 00 E9 66 E5 05 00"
+      },
+      {
+        "address": "0x471775",
+        "original": "80 FA 01 0F 84 12 01 00 00 80 FA 0C 0F 84 09 01 00 00",
+        "patched": "E9 86 1A FA FF 90 90 90 90 90 90 90 90 90 90 90 90 90"
+      }
+    ]
   }
 }
