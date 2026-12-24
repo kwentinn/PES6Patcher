@@ -1,0 +1,30 @@
+   aggression 74 -> 90
+t=  66.4 corner: keeper 1 (team 1) up, made a forward
+t=  71.7   keeper 1 keeper again 1.5 s after the kick: stoppage 6, ball out off his team
+   aggression 74 -> 90
+t=  79.4 corner: keeper 1 (team 1) up, made a forward
+t=  89.8   keeper 1 keeper again 3.7 s after the kick: the other team has the ball
+   aggression 74 -> 90
+t=  98.4 corner: keeper 1 (team 1) up, made a forward
+t= 103.5   keeper 1 keeper again 1.3 s after the kick: the other team touched it last
+   aggression 74 -> 90
+t= 114.8 corner: keeper 1 (team 1) up, made a forward
+t= 121.7   keeper 1 keeper again 2.0 s after the kick: the other team has the ball
+   aggression 74 -> 90
+t= 124.6 corner: keeper 1 (team 1) up, made a forward
+t= 132.1   keeper 1 keeper again 1.7 s after the kick: stoppage 6, ball out off his team
+   aggression 74 -> 90
+t= 140.3 corner: keeper 1 (team 1) up, made a forward
+t= 148.4   keeper 1 keeper again 1.4 s after the kick: stoppage 1, ball out off his team
+   aggression 74 -> 90
+t= 158.6 corner: keeper 1 (team 1) up, made a forward
+t= 166.1   keeper 1 keeper again 1.6 s after the kick: stoppage 6, ball out off his team
+   aggression 74 -> 90
+t= 177.9 corner: keeper 1 (team 1) up, made a forward
+t= 186.6   keeper 1 keeper again 4.4 s after the kick: the other team has the ball
+   aggression 74 -> 90
+t= 188.1 corner: keeper 1 (team 1) up, made a forward
+t= 195.6   keeper 1 keeper again 1.6 s after the kick: stoppage 6, ball out off his team
+   aggression 74 -> 90
+t= 205.4 corner: keeper 1 (team 1) up, made a forward
+t= 211.4   keeper 1 keeper again 2.2 s after the kick: the other team touched it last
