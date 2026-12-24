@@ -1,0 +1,51 @@
+B fix, behind, 30 min left: start 45, 30.0 min left, corner 1: keeper median -6732, in the other box (over 8000) 0/217 samples, max -6732
+B fix, behind, 30 min left: start 45, 30.0 min left, corner 2: keeper median -6732, in the other box (over 8000) 0/115 samples, max -6732
+C fix, behind, 3 min left: no corner (state 0), last touch 6, ball x -569, score 1-0
+C fix, behind, 3 min left: start 45, 3.0 min left, corner 1: keeper median 10275, in the other box (over 8000) 114/115 samples, max 10303
+C fix, behind, 3 min left: start 45, 3.0 min left, corner 2: keeper median 10275, in the other box (over 8000) 116/116 samples, max 10307
+D fix, behind, added time: start 45, 0.02 min left, corner 1: keeper median 10275, in the other box (over 8000) 113/115 samples, max 10308
+D fix, behind, added time: no corner (state 6), last touch 12, ball x 12217, score 1-0
+D fix, behind, added time: no corner (state 6), last touch 1, ball x 12217, score 1-0
+D fix, behind, added time: no corner (state 6), last touch 1, ball x 12217, score 1-0
+D fix, behind, added time: no corner (state 6), last touch 1, ball x 12217, score 1-0
+D fix, behind, added time: no corner (state 6), last touch 12, ball x 12217, score 1-0
+D fix, behind, added time: no corner (state 6), last touch 1, ball x 12217, score 1-0
+D fix, behind, added time: no corner (state 6), last touch 15, ball x 12237, score 1-0
+D fix, behind, added time: start 45, 0.02 min left, corner 2: keeper median 10275, in the other box (over 8000) 115/116 samples, max 10300
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 4, ball x 12237, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 14, ball x 12237, score 1-0
+E fix, behind, 1st half, 1 min left: start 0, 1.0 min left, corner 1: keeper median -6732, in the other box (over 8000) 0/116 samples, max -6732
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 12, ball x 12217, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 12, ball x 12217, score 1-0
+E fix, behind, 1st half, 1 min left: no corner (state 6), last touch 15, ball x 12202, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 12, ball x 12217, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 12, ball x 12217, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 14, ball x 12202, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 3, ball x 12237, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 12, ball x 12217, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 14, ball x 12237, score 1-0
+F fix, behind, ET 2nd half, 3 min left: start 105, 3.0 min left, corner 1: keeper median 10275, in the other box (over 8000) 75/116 samples, max 10300
+F fix, behind, ET 2nd half, 3 min left: no corner (state 6), last touch 1, ball x 12217, score 1-0
+A2 fix, LEADING, added time: no corner (state 6), last touch 1, ball x 12217, score 0-1
+A2 fix, LEADING, added time: no corner (state 4), last touch 14, ball x 14194, score 0-1
+Traceback (most recent call last):
+  File "C:\dev\PES6Patcher-night-keeper\research\logs\2026-12-24-keeper-late\corner.py", line 38, in <module>
+    while time.time() < end and not (u(0x3BE0AA4, "B") == 0 and u(0x3BE09CC, "B") == 0):
+                                     ~^^^^^^^^^^^^^^^^
+  File "C:\dev\PES6Patcher-night-keeper\research\logs\2026-12-24-keeper-late\corner.py", line 23, in u
+    return struct.unpack("<" + f, read(a, struct.calcsize(f)))[0]
+                                  ~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\dev\PES6Patcher-night-keeper\research\logs\2026-12-24-keeper-late\corner.py", line 18, in read
+    raise OSError(ctypes.get_last_error())
+OSError: 299
+end
