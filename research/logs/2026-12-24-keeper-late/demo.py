@@ -49,7 +49,6 @@ while done < count and tries < count * 6:
     goals[mine if len(sys.argv) > 5 and sys.argv[5] == "lead" else 1 - mine] = 1
     w(0x3A873A0, "hh", *goals)
     w(0x3BE1480, "B", start)
-    w(0x3BE148C, "B", 0 if start == 0 else 1)
     w(0x3BE098C, "I", wanted)
     w(KEEPER[0] + 0xE0, "f", -12000.0 * d0)      # the keeper back in his goal, whatever the last corner did
     w(KEEPER[0] + 0x6C, "f", -12000.0 * d0)
@@ -62,7 +61,7 @@ while done < count and tries < count * 6:
     struct.pack_into("<fff", block, 0x10, x, -23.0, z)
     k.WriteProcessMemory(h, ball + 0x10, bytes(block), len(block), None)
     w(ball + 0x50, "fff", 0.0, 0.0, 0.0)
-    w(0x3BE0999, "B", (15, 4, 14, 3)[tries % 4])
+    w(0x3BE0999, "B", (15, 14)[tries % 2])
     seen, xs, end = False, [], time.time() + 25
     K = KEEPER[0]
     role = u(K + 0x10, "B")
@@ -139,7 +138,6 @@ while done < count and tries < count * 6:
                   f"{sum(r[2] > 9216 and abs(r[3]) < 5161 for r in after)}/{len(after)}", flush=True)
     frames_now = u(0x3BE098C, "I")
     w(0x3BE1480, "B", old[0])
-    w(0x3BE148C, "B", old[1])
     w(0x3BE098C, "I", max(1, old[2] - max(0, wanted - frames_now)))
     if seen and len(xs) > 10:
         done += 1
