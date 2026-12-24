@@ -1,0 +1,29 @@
+t=   0.0 restart=7 carrier=11 keeper1 role= 0 at (-13209,0) state 43 keeper12 at (13209,0) ball (0,0) lasttouch 255
+t=   0.6 restart=6 carrier= 0 keeper1 role= 0 at (-11633,-34) state 130 keeper12 at (13098,-15) ball (14200,8900) lasttouch 4
+t=   2.8 restart=6 carrier=12 keeper1 role= 0 at (-13209,0) state 163 keeper12 at (12764,2640) ball (12217,2088) lasttouch 12
+t=   7.1 restart=3 carrier=14 keeper1 role= 0 at (-11840,115) state 71 keeper12 at (12420,1983) ball (14200,8900) lasttouch 14
+t=   7.1 restart=3 carrier= 0 keeper1 role= 0 at (-11836,119) state 71 keeper12 at (12420,1983) ball (14200,8900) lasttouch 14
+t=   9.2 restart=3 carrier= 8 keeper1 role= 0 at (-6732,0) state 163 keeper12 at (13209,0) ball (13337,8553) lasttouch 8
+t=  15.6 restart=3 carrier= 0 keeper1 role= 0 at (-7264,53) state 130 keeper12 at (13270,868) ball (13505,3753) lasttouch 22
+t=  17.7 restart=3 carrier= 8 keeper1 role= 0 at (-6732,0) state 163 keeper12 at (13209,0) ball (13337,8553) lasttouch 8
+t=  23.0 restart=6 carrier= 0 keeper1 role= 0 at (-7010,28) state 130 keeper12 at (13388,649) ball (13535,1243) lasttouch 11
+t=  29.6 restart=6 carrier=12 keeper1 role= 0 at (-13209,0) state 163 keeper12 at (12764,2640) ball (12217,2088) lasttouch 12
+t=  32.6 restart=6 carrier= 0 keeper1 role= 0 at (-12229,-2) state 130 keeper12 at (12092,2354) ball (14200,-8900) lasttouch 3
+t=  34.7 restart=6 carrier= 1 keeper1 role= 0 at (11666,-1548) state 45 keeper12 at (13209,0) ball (12217,-2088) lasttouch 1
+t=  39.1 restart=6 carrier= 0 keeper1 role= 0 at (-12037,-2083) state 130 keeper12 at (12745,-740) ball (14200,-8900) lasttouch 15
+t=  41.2 restart=6 carrier=12 keeper1 role= 0 at (-13209,0) state 163 keeper12 at (12764,-1536) ball (12217,-2088) lasttouch 12
+t=  45.6 restart=6 carrier= 0 keeper1 role= 0 at (-11840,-140) state 130 keeper12 at (12092,-1814) ball (14200,-8900) lasttouch 4
+t=  47.7 restart=6 carrier= 1 keeper1 role= 0 at (11666,-1548) state 45 keeper12 at (13209,0) ball (12217,-2088) lasttouch 1
+t=  52.3 restart=6 carrier= 0 keeper1 role= 0 at (-11998,-2055) state 130 keeper12 at (12821,-459) ball (14200,-8900) lasttouch 14
+t=  54.4 restart=6 carrier=12 keeper1 role= 0 at (-13209,0) state 163 keeper12 at (12764,-1536) ball (12217,-2088) lasttouch 12
+t=  58.8 restart=6 carrier= 0 keeper1 role= 0 at (-11836,-140) state 130 keeper12 at (12092,-1814) ball (14200,-8900) lasttouch 3
+t=  60.9 restart=6 carrier= 1 keeper1 role= 0 at (11666,-1548) state 45 keeper12 at (13209,0) ball (12217,-2088) lasttouch 1
+t=  63.6 restart=6 carrier= 0 keeper1 role= 0 at (12294,-1902) state 253 keeper12 at (13230,-101) ball (13682,-2063) lasttouch 1
+t=  65.7 restart=6 carrier=12 keeper1 role= 0 at (-9239,-566) state 163 keeper12 at (12472,-2087) ball (12381,-2103) lasttouch 1
+t=  71.1 restart=6 carrier= 0 keeper1 role= 0 at (-12225,9) state 71 keeper12 at (12106,-1840) ball (14200,-8900) lasttouch 15
+t=  73.2 restart=6 carrier=12 keeper1 role= 0 at (-13209,0) state 163 keeper12 at (12473,-2088) ball (12382,-2072) lasttouch 15
+t=  78.5 restart=3 carrier= 0 keeper1 role= 0 at (-12228,6) state 130 keeper12 at (12107,-1846) ball (14200,-8900) lasttouch 4
+t=  80.7 restart=3 carrier=10 keeper1 role= 0 at (-6732,0) state 163 keeper12 at (13209,0) ball (13433,-8457) lasttouch 10
+t=  86.6 restart=4 carrier=14 keeper1 role= 0 at (-7153,-45) state 130 keeper12 at (13276,-378) ball (13114,-447) lasttouch 14
+t=  86.6 restart=4 carrier= 0 keeper1 role= 0 at (-7161,-50) state 72 keeper12 at (13253,-371) ball (13134,-445) lasttouch 12
+t=  97.0 restart=4 carrier=11 keeper1 role= 0 at (-13311,0) state 49 keeper12 at (13311,0) ball (10649,0) lasttouch 11
