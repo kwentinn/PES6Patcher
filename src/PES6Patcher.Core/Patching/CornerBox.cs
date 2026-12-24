@@ -13,10 +13,12 @@ namespace PES6Patcher.Core.Patching;
 /// the number of players wanted (7 by default, one more for a team that leads in the last minutes) he is put in the box, his place and his target (+0xE0/+0xE8 and +0x6C/+0x70)
 /// at 11000 from the goal he defends and 1200 across, on the side he is on. The tallest go first and the number sent is what the game left out.</item>
 /// <item>Keeper: the keeper of the team attacking the corner goes to 10300 from his own goal line, in the middle (his place written every frame) when his team is behind
-/// from the 85th minute (second half, timer from 8040, 201 a minute).</item>
+/// and it is late. His team is the byte at +0x12: the two player blocks change teams at half-time and the score does not.</item>
 /// </list>
+/// Late is the last 5 minutes of the second half, or of the second half of extra time, added time included: the game counts the frames left in the period down
+/// (0 in added time). The frame counter 0x3A87258 used up to 1.56.0 runs over the whole match, so the whole second half passed as late.
 /// Validated in game on 2026-12-11 (research/patches.json: corner-2): 8 forced corners 6.75 players in the box against 4.25 without; the keeper at 10250 only when behind late;
-/// 8 players for the team that leads late.
+/// 8 players for the team that leads late. The score by team and the countdown were validated on 2026-12-24 (research/patches.json: keeper-late).
 /// </remarks>
 internal static class CornerBox
 {
@@ -29,8 +31,8 @@ internal static class CornerBox
 	/// <summary>Where the keeper stands: 10300 from his own goal line (near the penalty spot), in the middle.</summary>
 	public const int KeeperX = 10300;
 
-	/// <summary>The timer from which the last minutes start: 201 units a minute, from the 85th minute of the clock (40 minutes into the second half).</summary>
-	public const int LateTimer = 8040;
+	/// <summary>The last minutes: this many seconds of the match clock left in the period (from the 85th minute, or the 115th in extra time).</summary>
+	public const int LateSeconds = 300;
 
 	private const int Esi = 6, Ebp = 5;
 
@@ -61,17 +63,16 @@ internal static class CornerBox
 				for (int team = 0; team < 2; team++)
 				{
 					string next = "nk" + team;
-					int keeperAt = players + 0x240 * 11 * team;
+					int keeperAt = players + 0x240 * 11 * team;                             // his block: his team changes at half-time
 					code.Bytes([0x0F, 0xBF, 0x05], keeperAt + 0x14);                        // movsx eax, word [his attacking direction]
 					code.Bytes(0x33, 0x41, 0x10);                                           // xor eax, [ecx+0x10]   (ball x: negative when their signs differ)
 					code.JumpNear(0x88, next);                                              // js .next   (the ball is in his half: his team defends)
-					code.Bytes([0x0F, 0xBF, 0x05], sites.Score + 2 * team);                 // movsx eax, word [his goals]
-					code.Bytes([0x0F, 0xBF, 0x15], sites.Score + 2 * (1 - team));           // movsx edx, word [the other goals]
-					code.Bytes(0x39, 0xD0);                                                 // cmp eax, edx
+					code.Bytes([0x0F, 0xB6, 0x15], keeperAt + 0x12);                        // movzx edx, byte [keeper's team]
+					code.Bytes([0x0F, 0xBF, 0x04, 0x55], sites.Score);                      // movsx eax, word [edx*2 + goals]   (his goals)
+					code.Bytes(0x83, 0xF2, 0x01);                                           // xor edx, 1
+					code.Bytes([0x66, 0x3B, 0x04, 0x55], sites.Score);                      // cmp ax, word [edx*2 + goals]
 					code.JumpNear(0x8D, next);                                              // jge .next   (not behind)
-					code.Bytes([0x80, 0x3D], sites.Half).Bytes(0x01);                       // cmp byte [half], 1
-					code.JumpNear(0x82, next);                                              // jb .next   (first half)
-					code.Bytes([0x81, 0x3D], sites.Timer).Bytes(BitConverter.GetBytes(LateTimer));   // cmp dword [timer], late
+					code.CallTo("late");
 					code.JumpNear(0x82, next);                                              // jb .next   (not the last minutes)
 					code.Bytes([0x80, 0x3D], keeperAt + 0x10).Bytes(0x00);                  // cmp byte [keeper's role], 0
 					code.JumpNear(0x85, next);                                              // jne .next
@@ -134,9 +135,7 @@ internal static class CornerBox
 				code.Bytes(0x83, 0xFF, 0x16);                                               // cmp edi, 22
 				code.JumpNear(0x8C, "loop");                                                // jl .loop
 				code.Bytes([0xB8], options.CornerBoxPlayers);                               // mov eax, players wanted
-				code.Bytes([0x80, 0x3D], sites.Half).Bytes(0x01);                           // cmp byte [half], 1
-				code.JumpNear(0x82, "noLead");                                              // jb .noLead
-				code.Bytes([0x81, 0x3D], sites.Timer).Bytes(BitConverter.GetBytes(LateTimer));   // cmp dword [timer], late
+				code.CallTo("late");                                                        // (keeps eax)
 				code.JumpNear(0x82, "noLead");                                              // jb .noLead
 				code.Bytes([0x0F, 0xBF, 0x14, 0x5D], sites.Score);                          // movsx edx, word [ebx*2 + goals]   (his goals)
 				code.Bytes(0x89, 0xDF);                                                     // mov edi, ebx
@@ -175,12 +174,36 @@ internal static class CornerBox
 				code.Bytes(0x83, 0xEC, 0x0C, 0x53, 0x55);                                   // the start, replayed: sub esp, 12 ; push ebx ; push ebp
 				code.JumpTo(sites.FrameEntry + 5);                                          // jmp back
 			}
+			Late(code, sites);
 			return code.Build();
 		}
 
 		int at = cave(Build(0).Length);
 		plan.Add((at, Build(at)));
 		plan.Add((sites.FrameEntry, CodeBuilder.JumpPatch(sites.FrameEntry, at, 5)));
+	}
+
+	/// <summary>The subroutine .late: carry clear in the last <see cref="LateSeconds"/> of the match clock of the second half (start minute 45) or of the
+	/// second half of extra time (105), set otherwise. Keeps eax; the x87 stack is left as found.</summary>
+	private static void Late(CodeBuilder code, CornerBoxSites sites)
+	{
+		code.Mark("late");
+		code.Bytes(0x50);                                                                   // push eax
+		code.Bytes([0x80, 0x3D], sites.StartMinute).Bytes(45);                              // cmp byte [start minute of the period], 45
+		code.Jump(0x74, "clock");                                                           // je .clock
+		code.Bytes([0x80, 0x3D], sites.StartMinute).Bytes(105);                             // cmp byte [start minute], 105
+		code.Jump(0x75, "early");                                                           // jne .early
+		code.Mark("clock");
+		code.Bytes([0xDB, 0x05], sites.FramesLeft);                                         // fild dword [frames left in the period]
+		code.Bytes([0xD8, 0x0D], sites.ClockRate);                                          // fmul dword [seconds of the clock per second played]
+		code.Bytes([0x0F, 0xB6, 0x05], sites.FrameRate);                                    // movzx eax, byte [frames a second]
+		code.Bytes([0x69, 0xC0], LateSeconds);                                              // imul eax, eax, 300
+		code.Bytes(0x50, 0xDB, 0x04, 0x24, 0x58);                                           // push eax ; fild dword [esp] ; pop eax
+		code.Bytes(0xDE, 0xD9, 0xDF, 0xE0, 0xF6, 0xC4, 0x01);                               // fcompp ; fnstsw ax ; test ah, 1   (set: the limit is below what is left)
+		code.Jump(0x75, "early");                                                           // jnz .early
+		code.Bytes(0x58, 0xF8, 0xC3);                                                       // pop eax ; clc ; ret
+		code.Mark("early");
+		code.Bytes(0x58, 0xF9, 0xC3);                                                       // pop eax ; stc ; ret
 	}
 
 	/// <summary>Jumps to <paramref name="notInBox"/> when the point (x at <paramref name="xAt"/>, z at <paramref name="zAt"/>) of the player in <paramref name="reg"/> (esi or ebp) is not in the box he defends (x towards his attack below -9216, |z| below 5161); falls through when he is.</summary>

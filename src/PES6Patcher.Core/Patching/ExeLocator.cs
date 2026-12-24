@@ -326,9 +326,11 @@ internal sealed record BoxRushSites(int Entry, int RestartState, int OtherSideHa
 /// <param name="Players">The player array (0x240 bytes each, id 1 at +0x240; see <see cref="SpreadSites"/>).</param>
 /// <param name="Stats">The squads' stats records (0x348 bytes each, by team x 32 + slot; the height is the byte at +0x24).</param>
 /// <param name="Score">The goals, an int16 per team (the first team, then the second).</param>
-/// <param name="Timer">The match timer (int32, 201 a minute of the clock, counted from the start of each half).</param>
-/// <param name="Half">The half, a byte (0 the first, 1 the second).</param>
-internal sealed record CornerBoxSites(int FrameEntry, int RestartState, int Ball, int Players, int Stats, int Score, int Timer, int Half);
+/// <param name="FramesLeft">The frames left in the period (int32, counted down, 0 in added time).</param>
+/// <param name="ClockRate">The float giving the seconds of the match clock per second played (18 / (match length setting + 1)).</param>
+/// <param name="FrameRate">The frames a second, a byte (60).</param>
+/// <param name="StartMinute">The minute the period starts at, a byte (0, 45, 90, 105).</param>
+internal sealed record CornerBoxSites(int FrameEntry, int RestartState, int Ball, int Players, int Stats, int Score, int FramesLeft, int ClockRate, int FrameRate, int StartMinute);
 
 /// <summary>The stride turns: the frame-10 gate of the carrier's dribbling stride and the turn threshold of its fallback path.</summary>
 /// <param name="Gate">The gate start (fld dword [edx+0x38] ; fcomp [10.0], 5 bytes replaced): the anim's frame against 10.</param>
@@ -1199,13 +1201,11 @@ internal sealed class ExeLocator
 	/// <summary>push ecx ; push goals ; push [second object] ; push [third object]: the call that registers the match objects, whose first pushed address is the score (0x3A873A0 in the reference build).</summary>
 	private const string CornerBoxScore = "8B 4C 24 1C 51 68 ?? ?? ?? ?? 68 ??";
 
-	/// <summary>mov al,[half] ; mov dl,0Bh (the half byte read next to the restart code, 0x4C959C in the reference build).</summary>
-	private const string CornerBoxHalf = "44 24 0C 84 C0 A0 ?? ?? ?? ?? B2 0B";
+	/// <summary>The minute of the match clock (0x481CC0 in the reference build), from mov eax,[frames left] ; test eax,eax ; je ; mov ecx,[frames of the period] ;
+	/// sub ecx,eax ... fmul dword [clock rate] ; call ftol ; movzx ecx,byte [frame rate] ; imul ecx,3Ch ; xor edx,edx ; div ecx ; add al,[start minute].</summary>
+	private const string CornerBoxClock = "A1 ?? ?? ?? ?? 85 C0 74 39 8B 0D ?? ?? ?? ?? 2B C8 85 C9 89 0C 24 DB 04 24 7D 06 D8 05 ?? ?? ?? ?? D8 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 0F B6 0D ?? ?? ?? ?? 6B C9 3C 33 D2 F7 F1 02 05 ?? ?? ?? ??";
 
-	/// <summary>The match timer is 0x148 below the score in the same block of objects (0x3A87258 and 0x3A873A0 in the reference build): no code names its address.</summary>
-	private const int CornerBoxTimerBelowScore = 0x148;
-
-	/// <summary>The sites of the corner box. Null when one of them is not found exactly once, or when the score, the timer or the half is not in a data section.</summary>
+	/// <summary>The sites of the corner box. Null when one of them is not found exactly once, or when the score or a value of the clock is not in a data section.</summary>
 	public static CornerBoxSites? LocateCornerBox(byte[] exe)
 	{
 		var rush = LocateBoxRush(exe);
@@ -1216,13 +1216,12 @@ internal sealed class ExeLocator
 		var scores = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CornerBoxScore).FindAll(image, s)).ToList();
 		if (scores.Count != 1) return null;
 		int score = image.ReadInt32(scores[0] + 6);
-		int timer = score - CornerBoxTimerBelowScore;
-		var halves = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CornerBoxHalf).FindAll(image, s)).ToList();
-		if (halves.Count != 1) return null;
-		int half = image.ReadInt32(halves[0] + 6);
-		if (!image.Sections.Any(s => !s.IsCode && score >= s.Va && (long)score + 4 <= (long)s.Va + s.VirtualSize && timer >= s.Va)) return null;
-		if (!image.Sections.Any(s => !s.IsCode && half >= s.Va && (long)half + 1 <= (long)s.Va + s.VirtualSize)) return null;
-		return new CornerBoxSites(rush.FrameEntry, rush.RestartState, rush.Ball, spread.Players, stats.Stats, score, timer, half);
+		var clocks = image.Sections.Where(s => s.IsCode).SelectMany(s => new Signature(CornerBoxClock).FindAll(image, s)).ToList();
+		if (clocks.Count != 1) return null;
+		int left = image.ReadInt32(clocks[0] + 1), rate = image.ReadInt32(clocks[0] + 35), frames = image.ReadInt32(clocks[0] + 47), start = image.ReadInt32(clocks[0] + 60);
+		bool InData(int va, int size) => image.Sections.Any(s => !s.IsCode && va >= s.Va && (long)va + size <= (long)s.Va + s.VirtualSize);
+		if (!InData(score, 4) || !InData(left, 4) || !InData(rate, 4) || !InData(frames, 1) || !InData(start, 1)) return null;
+		return new CornerBoxSites(rush.FrameEntry, rush.RestartState, rush.Ball, spread.Players, stats.Stats, score, left, rate, frames, start);
 	}
 
 	/// <summary>The end of the counter-run gate (0x6213E4 in the reference build), from cmp byte [player+0x1D4],3 to the marker's distance: the

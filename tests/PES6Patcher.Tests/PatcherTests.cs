@@ -453,7 +453,8 @@ public class PatcherTests(ITestOutputHelper output)
 
         Assert.True(ExePatcher.Analyze(original).CornerBox);
         var sites = ExeLocator.LocateCornerBox(original)!;
-        Assert.Equal((0x54F8A0, 0x3BE0AA4, 0xBCCE94, 0x3BDC980, 0x3BCF5A8, 0x3A873A0, 0x3A87258, 0x3BE148C), (sites.FrameEntry, sites.RestartState, sites.Ball, sites.Players, sites.Stats, sites.Score, sites.Timer, sites.Half));
+        Assert.Equal((0x54F8A0, 0x3BE0AA4, 0xBCCE94, 0x3BDC980, 0x3BCF5A8, 0x3A873A0), (sites.FrameEntry, sites.RestartState, sites.Ball, sites.Players, sites.Stats, sites.Score));
+        Assert.Equal((0x3BE098C, 0x3BE147C, 0x3BE12A4, 0x3BE1480), (sites.FramesLeft, sites.ClockRate, sites.FrameRate, sites.StartMinute));
 
         // alone: the start of the state-7 routine (sub esp,12 ; push ebx ; push ebp) goes to the cave, which replays it and jumps back
         var options = new PatchOptions(398, FreeDirection: false, Display: false, SkipIntro: true, CornerBox: true, CornerKeeper: true);
@@ -461,13 +462,25 @@ public class PatcherTests(ITestOutputHelper output)
         Assert.Equal(0xE9, image.Read(0x54F8A0, 1)[0]);
         int cave = image.Rel32Target(0x54F8A0);
         byte[] tail = [0x61, 0x83, 0xEC, 0x0C, 0x53, 0x55, 0xE9];
-        var bytes = image.Read(cave, 800);
+        var bytes = image.Read(cave, 1024);
         int popad = bytes.AsSpan().IndexOf(tail);
-        Assert.True(popad > 200 && popad < 800);
+        Assert.True(popad > 200 && popad < 1024);
         Assert.Equal([0x60, 0x8B, 0x74, 0x24, 0x24, 0x80, 0x3D], image.Read(cave, 7));   // pushad ; mov esi,[esp+0x24] ; cmp byte [restart],3
         Assert.Equal(0x54F8A5, image.Rel32Target(cave + popad + 6));
         var body = image.Read(cave, popad);
-        Assert.True(body.AsSpan().IndexOf(BitConverter.GetBytes(8040)) > 0);                 // the last minutes
+        Assert.Equal(-1, body.AsSpan().IndexOf(BitConverter.GetBytes(0x3A87258)));           // the frame counter of the whole match is not read
+        // each keeper's score is read by his team byte, not by his block (the blocks change teams at half-time)
+        foreach (int keeper in new[] { 0x3BDC980 + 0x240, 0x3BDC980 + 0x240 * 12 })
+            Assert.True(body.AsSpan().IndexOf((byte[])[0x0F, 0xB6, 0x15, .. BitConverter.GetBytes(keeper + 0x12), 0x0F, 0xBF, 0x04, 0x55, .. BitConverter.GetBytes(0x3A873A0), 0x83, 0xF2, 0x01, 0x66, 0x3B, 0x04, 0x55]) > 0);
+        // late: the subroutine after the jump back, validated in game on 2026-12-24 (research/patches.json: keeper-late)
+        byte[] late =
+        [
+            0x50, 0x80, 0x3D, 0x80, 0x14, 0xBE, 0x03, 0x2D, 0x74, 0x09, 0x80, 0x3D, 0x80, 0x14, 0xBE, 0x03, 0x69, 0x75, 0x2A,
+            0xDB, 0x05, 0x8C, 0x09, 0xBE, 0x03, 0xD8, 0x0D, 0x7C, 0x14, 0xBE, 0x03, 0x0F, 0xB6, 0x05, 0xA4, 0x12, 0xBE, 0x03,
+            0x69, 0xC0, 0x2C, 0x01, 0x00, 0x00, 0x50, 0xDB, 0x04, 0x24, 0x58, 0xDE, 0xD9, 0xDF, 0xE0, 0xF6, 0xC4, 0x01, 0x75, 0x03,
+            0x58, 0xF8, 0xC3, 0x58, 0xF9, 0xC3,
+        ];
+        Assert.Equal(late, image.Read(cave + popad + 11, late.Length));
         Assert.Equal(-1, body.AsSpan().IndexOf(BitConverter.GetBytes(0x3BE09E7)));           // the defending bytes, stale when a corner starts, are not read
         Assert.True(body.AsSpan().IndexOf(new byte[] { 0x33, 0x41, 0x10, 0x0F, 0x88 }) > 0);   // the ball's side says which keeper (xor eax,[ecx+0x10] ; js)
         Assert.True(body.AsSpan().IndexOf(new byte[] { 0x33, 0x41, 0x10, 0x0F, 0x89 }) > 0);   // and which players (xor eax,[ecx+0x10] ; jns)
@@ -478,9 +491,9 @@ public class PatcherTests(ITestOutputHelper output)
         var nineBody = new PeImage(nine).Read(new PeImage(nine).Rel32Target(0x54F8A0), popad);
         Assert.Equal(1, Enumerable.Range(0, body.Length).Count(i => body[i] != nineBody[i]));
         var defenceOnly = new PeImage(ExePatcher.Build(original, options with { CornerKeeper = false }));
-        Assert.True(defenceOnly.Read(defenceOnly.Rel32Target(0x54F8A0), 800).AsSpan().IndexOf(tail) < popad);
+        Assert.True(defenceOnly.Read(defenceOnly.Rel32Target(0x54F8A0), 1024).AsSpan().IndexOf(tail) < popad);
         var keeperOnly = new PeImage(ExePatcher.Build(original, options with { CornerBox = false }));
-        Assert.True(keeperOnly.Read(keeperOnly.Rel32Target(0x54F8A0), 800).AsSpan().IndexOf(tail) < popad);
+        Assert.True(keeperOnly.Read(keeperOnly.Rel32Target(0x54F8A0), 1024).AsSpan().IndexOf(tail) < popad);
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CornerBoxPlayers = PatchOptions.MinCornerBoxPlayers - 1 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => ExePatcher.Build(original, options with { CornerBoxPlayers = PatchOptions.MaxCornerBoxPlayers + 1 }));
 
