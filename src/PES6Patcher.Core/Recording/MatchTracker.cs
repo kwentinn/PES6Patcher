@@ -5,7 +5,7 @@ namespace PES6Patcher.Core.Recording;
 /// <summary>
 /// What <c>record</c> writes beside the positions, from the differences between two reads (read-only, no debugger):
 /// inputs.csv, the raw controllers (the keyboard lands in the first one) at each change; events.csv, the match events
-/// (goal, restart, half, substitution, player change on the pitch, foul counted, yellow, red); stats.csv, the stats the match
+/// (goal, restart, half, substitution, player change on the pitch, foul counted, yellow, red, kick); stats.csv, the stats the match
 /// lowers (the second copy, +0x2C of a squad slot) at each change, all 64 slots at the first read.
 /// </summary>
 internal sealed class MatchTracker
@@ -43,6 +43,57 @@ internal sealed class MatchTracker
                         Convert.ToHexString(pads, p + 6, RawPadRead - 6));
         }
         lastPads = (byte[])pads.Clone();
+    }
+
+    /// <summary>A shot is a kick of at least this ball speed (17 500 is about 16 m/s: 30 000 is 27.5 m/s).</summary>
+    public const int ShotSpeed = 17500;
+    /// <summary>The goal line (x) and the goal's half width plus 2 m of margin, in units (256 a metre); a shot starts less than 35 m from the line.</summary>
+    const double GoalLine = 14200, GoalReach = 937 + 512, ShotRange = 35 * 256;
+
+    /// <summary>A kick is a jump of the ball's speed of at least this much (a dribble touch gives 1 000 to 9 000 and the carrier keeps the ball).</summary>
+    public const int KickJump = 4000;
+
+    int? lastBallSpeed;
+
+    /// <summary>The kicks, read at every pass of the recorder (every ms or so: the game plays a frame every 16 ms): a jump of the ball's speed while nobody
+    /// has it is a pass, a shot, a clearance, a header or a deflection (seen 2026-12-24: the game's own kick record only shows the passes of state 5, not
+    /// the shots). One <c>kick</c> event for each, with the animation, state and phase of the player who touched the ball last (kick_ball sets him in the
+    /// same call) and the ball he sent off. value = <c>shot</c> (a ball of at least <see cref="ShotSpeed"/> that crosses the goal line within the goal and
+    /// a metre either side, from under 35 m) or <c>kick</c>.</summary>
+    public void Kicks(IMemoryReader game, long ms, TextWriter events)
+    {
+        var ballAt = BallAddress(game);
+        if (ballAt == 0) { lastBallSpeed = null; return; }
+        var ball = game.ReadOrZero(ballAt + BallVerticalSpeed, 0x2A);
+        int speed = BitConverter.ToInt32(ball, BallSpeed - BallVerticalSpeed);
+        var before = lastBallSpeed;
+        lastBallSpeed = speed;
+        if (before is not int slow || speed - slow < KickJump) return;
+        int carrier = game.ReadOrZero(Carrier, 1)[0], id = game.ReadOrZero(LastKicker, 1)[0];
+        if (carrier is >= 1 and <= PlayerCount || id is < 1 or > PlayerCount) return;   // a dribble touch: the carrier keeps the ball
+
+        var player = game.ReadOrZero(Player(id), PlayerSize);
+        int team = player[Team], slot = player[Slot];
+        var animation = BitConverter.ToUInt32(player, AnimationPointer);
+        var anim = animation == 0 ? [] : game.ReadOrZero(animation + AnimationId, 8);
+        double angle = BitConverter.ToUInt16(ball, BallDirection - BallVerticalSpeed) * 360.0 / 65536;
+        float x = BitConverter.ToSingle(player, X), z = BitConverter.ToSingle(player, Z);
+        var kind = IsShot(BitConverter.ToInt16(player, 0x14), x, z, speed, angle) ? "shot" : "kick";
+        var squad = SquadStats + (uint)((team * SquadSlots + slot) * SquadStatsSize);
+        var name = team > 1 || slot >= SquadSlots ? "" : System.Text.Encoding.UTF8.GetString(game.ReadOrZero(squad + SquadStatsName, 0x40)).Split('\0')[0];
+        events.WriteLine($"{ms},{BitConverter.ToInt32(game.ReadOrZero(MatchTimer, 4))},{game.ReadOrZero(MatchHalf, 1)[0]},kick,{team},{slot},{id},{Quote(name)},{kind}," +
+                         $"state={player[State]} phase={player[GameLayout.Timer]} anim={(anim.Length == 0 ? -1 : BitConverter.ToUInt16(anim, 0))} " +
+                         $"frame={(anim.Length == 0 ? -1 : BitConverter.ToInt32(anim, 4))} speed={speed} from={slow} dir={angle:F0} vz={BitConverter.ToSingle(ball, 0):F0} x={x:F0} z={z:F0}");
+    }
+
+    /// <summary>Whether a ball sent off at (<paramref name="x"/>, <paramref name="z"/>) at <paramref name="speed"/> in direction <paramref name="angle"/>
+    /// (degrees, atan2(-dz, dx)) is a shot at the goal the kicker attacks (<paramref name="attack"/> = +1 or -1 on x).</summary>
+    public static bool IsShot(int attack, double x, double z, int speed, double angle)
+    {
+        if (speed < ShotSpeed || attack == 0) return false;
+        double toGoal = attack * GoalLine - x, cos = Math.Cos(angle * Math.PI / 180);
+        if (Math.Abs(toGoal) > ShotRange || toGoal * cos <= 0) return false;
+        return Math.Abs(z - Math.Tan(angle * Math.PI / 180) * toGoal) <= GoalReach;
     }
 
     /// <summary>One read of the match state, with the 22 players already in <paramref name="players"/>: the events since the last call

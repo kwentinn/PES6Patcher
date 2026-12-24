@@ -64,4 +64,68 @@ public class MatchTrackerTests
         var line = Assert.Single(Lines(stats));
         Assert.StartsWith("100,500,1,2,\"Terry\",0,0,0,0,80,", line);
     }
+
+    /// <summary>The block of the match state plus the ball (its pointer lives far below, at 0xBCCE94).</summary>
+    sealed class WithBall(FakeMemory state, FakeMemory ball) : IMemoryReader
+    {
+        public bool TryRead(uint address, byte[] buffer) => ball.TryRead(address, buffer) || state.TryRead(address, buffer);
+    }
+
+    [Fact]
+    public void Kicks_write_one_event_for_each_jump_of_the_ball_s_speed_while_nobody_has_it()
+    {
+        var m = Memory();
+        var b = new FakeMemory(0xBCC000, 0x2000);                        // the pointer at 0xBCCE94 and a ball at 0xBCD000
+        b.Set(GameLayout.BallPointer, BitConverter.GetBytes(0xBCD000u));
+        var game = new WithBall(m, b);
+        const uint ball = 0xBCD000;
+        m.Set(SlotAt(0, 2) + (uint)GameLayout.SquadStatsName, [.. "Terry"u8]);
+        var player = GameLayout.Player(3);
+        m.Set(player + GameLayout.Slot, 2);
+        m.Set(player + GameLayout.State, 5);
+        m.Set(player + GameLayout.Timer, 66);
+        m.Set(player + 0x14, 1, 0);
+        m.Set(player + GameLayout.X, BitConverter.GetBytes(2566f));
+        m.Set(player + GameLayout.Z, BitConverter.GetBytes(-1296f));
+        m.Set(player + GameLayout.AnimationPointer, BitConverter.GetBytes(0x3A60000u));
+        m.Set(0x3A60000u + GameLayout.AnimationId, [.. BitConverter.GetBytes((ushort)443)]);
+        m.Set(0x3A60000u + GameLayout.AnimationFrame, BitConverter.GetBytes(9));
+        m.Set(GameLayout.MatchTimer, BitConverter.GetBytes(500));
+        m.Set(GameLayout.LastKicker, 3);
+        void Ball(int speed) => b.Set(ball + (uint)GameLayout.BallSpeed, BitConverter.GetBytes(speed));
+
+        var tracker = new MatchTracker();
+        var w = new StringWriter();
+        Ball(0); tracker.Kicks(game, 0, w);
+        Ball(9000); tracker.Kicks(game, 16, w);                          // a jump: a kick
+        Assert.Equal(["16,500,0,kick,0,2,3,\"Terry\",kick,state=5 phase=66 anim=443 frame=9 speed=9000 from=0 dir=0 vz=0 x=2566 z=-1296"], Lines(w));
+        Ball(8900); tracker.Kicks(game, 32, w);                          // then it slows down
+        Ball(8800); tracker.Kicks(game, 48, w);
+        Assert.Single(Lines(w));
+
+        m.Set(GameLayout.Carrier, 3);                                    // the player keeps the ball: dribble touches
+        Ball(500); tracker.Kicks(game, 64, w);
+        Ball(7000); tracker.Kicks(game, 80, w);
+        Assert.Single(Lines(w));
+
+        m.Set(GameLayout.Carrier, 0);
+        Ball(1000); tracker.Kicks(game, 96, w);
+        Ball(3500); tracker.Kicks(game, 112, w);                         // too small a change
+        Assert.Single(Lines(w));
+        Ball(26000); tracker.Kicks(game, 128, w);                        // a second one
+        Assert.Equal(2, Lines(w).Length);
+    }
+
+    [Theory]
+    [InlineData(1, 8000, 0, 25000, 0, true)]        // straight at the goal from 6 m
+    [InlineData(1, 8000, 0, 12000, 0, false)]       // too slow: a pass
+    [InlineData(1, 8000, 0, 25000, 180, false)]     // towards his own goal
+    [InlineData(1, 8000, 0, 25000, 20, false)]      // at the corner flag: 6 m away, 20 degrees crosses at z = -2200
+    [InlineData(1, 8000, 0, 25000, 6, true)]        // across the goal, 6 degrees crosses at z = -650
+    [InlineData(1, 5500, 0, 25000, 0, true)]        // from 34 m
+    [InlineData(1, 5000, 0, 25000, 0, false)]       // from 36 m: too far
+    [InlineData(-1, -8000, 0, 25000, 180, true)]    // the other way round
+    [InlineData(1, -12000, 0, 25000, 0, false)]     // from the own half: more than 35 m
+    public void A_kick_is_a_shot_when_it_is_fast_and_crosses_the_goal_line_within_the_goal(int attack, double x, double z, int speed, double angle, bool shot) =>
+        Assert.Equal(shot, MatchTracker.IsShot(attack, x, z, speed, angle));
 }

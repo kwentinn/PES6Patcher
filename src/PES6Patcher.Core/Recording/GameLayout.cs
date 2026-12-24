@@ -34,6 +34,9 @@ internal static class GameLayout
     /// <summary>Byte: 0 in the first half, 1 in the second (0x3BE1480 holds the half's start minute, 0 or 45).</summary>
     public const uint MatchHalf = 0x3BE148C;
 
+    /// <summary>Byte: id (1-22) of the player who touched the ball last (kick_ball 0x478020 sets it at every touch, pass and shot; 0xFF before the first).</summary>
+    public const uint LastKicker = 0x3BE0999;
+
     /// <summary>Pointer to the ball; its x, y, z floats are at +0x10. Null before a match.</summary>
     public const uint BallPointer = 0xBCCE94;
 

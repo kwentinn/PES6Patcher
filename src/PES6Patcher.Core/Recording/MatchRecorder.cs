@@ -18,7 +18,7 @@ public enum RecorderState { WaitingForGame, WaitingForMatch, Recording }
 /// positions.csv (<see cref="PositionsCsv"/>), match.txt with what produced the match (date, SHA-256 of the exe, the patcher's options
 /// from PES6.exe.patcher.ini) and the moments marked with F9 during the match, players.csv with the two squads as the match has them
 /// (names and stats: many players use patches that change the players), and from <see cref="MatchTracker"/>: inputs.csv (the
-/// controllers and the keyboard, read about every 16 ms), events.csv (goals, restarts, substitutions, fouls, cards) and stats.csv.
+/// controllers and the keyboard, read about every 16 ms), events.csv (goals, restarts, substitutions, fouls, cards, kicks) and stats.csv.
 /// The files are written into a folder of the match's name, zipped and removed when the match is closed: a recording stopped
 /// halfway leaves the folder, still readable. Read-only, no debugger: it can be stopped any time.
 /// A match is recorded while the match timer moves; it is closed at the end-of-match summary, or when the timer goes back (a new
@@ -75,6 +75,7 @@ public sealed class MatchRecorder(string folder, int everyMs = 100)
             match = null;
             MatchSaved?.Invoke(path, samples, why);
         }
+        TimeBeginPeriod(1);   // Sleep(10) would otherwise last about 16 ms: a kick's record, which lives one or four frames, could be missed
         try
         {
             Say(RecorderState.WaitingForMatch);
@@ -83,6 +84,7 @@ public sealed class MatchRecorder(string folder, int everyMs = 100)
                 var ms = clock.ElapsedMilliseconds;
                 // the inputs at every pass (about every 16 ms: a short press is not missed), the rest every everyMs
                 if (match != null) match.Tracker.Inputs(game, ms - match.StartMs, match.Inputs);
+                if (match != null) match.Tracker.Kicks(game, ms - match.StartMs, match.Events);
                 // F9, only with the game in front: a mark at this moment (and its match time), confirmed by a beep
                 var f9 = (GetAsyncKeyState(VkF9) & 0x8000) != 0;
                 if (f9 && !f9Was && match != null && GetForegroundWindow() == game.MainWindow)
@@ -124,6 +126,7 @@ public sealed class MatchRecorder(string folder, int everyMs = 100)
         }
         finally
         {
+            TimeEndPeriod(1);
             if (match != null) Close(clock.ElapsedMilliseconds, game.HasExited ? MatchEndReason.GameClosed : MatchEndReason.Stopped);
             CultureInfo.CurrentCulture = culture;
         }
@@ -222,4 +225,6 @@ public sealed class MatchRecorder(string folder, int everyMs = 100)
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("kernel32.dll")] static extern bool Beep(int frequency, int ms);
+    [DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")] static extern uint TimeBeginPeriod(uint ms);
+    [DllImport("winmm.dll", EntryPoint = "timeEndPeriod")] static extern uint TimeEndPeriod(uint ms);
 }
