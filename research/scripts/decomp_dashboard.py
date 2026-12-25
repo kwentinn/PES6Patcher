@@ -1,62 +1,70 @@
-"""Builds the vault note 'Tableau de bord décompilation' from a FunctionCensus.java output.
-Usage: python decomp_dashboard.py census.txt out.md [labels.csv]"""
-import sys, datetime
-cen, out = sys.argv[1], sys.argv[2]
-labels = sys.argv[3] if len(sys.argv) > 3 else None
-F, T = {}, {}
-for l in open(cen, encoding='utf8'):
+"""Builds the vault note 'Tableau de bord décompilation' from a FunctionCensus.java output and the two label files.
+Usage: python decomp_dashboard.py census.txt out.md ghidra-labels.csv ghidra-labels-guess.csv"""
+import csv, datetime, os, re, sys
+census, out, labels, guesses = sys.argv[1:5]
+F, T = set(), {}
+for l in open(census, encoding='utf8'):
     p = l.split()
-    if p[0] == 'F': F[int(p[1], 16)] = p[3]
+    if p[0] == 'F': F.add(int(p[1], 16))
     elif p[0] == 'T': T[int(p[1], 16)] = int(p[2])
-named = sum(1 for n in F.values() if not (n.startswith('FUN_') or n.startswith('thunk_FUN_')))
-read_targets = sum(1 for a in T if a in F)
-csv_f = csv_d = 0
-if labels:
-    for l in open(labels, encoding='utf8'):
-        k = l.split(',')[0]
-        csv_f += k == 'f'; csv_d += k == 'd'
-def pct(a, b): return f"{100*a/b:.1f} %" if b else "-"
+def read_labels(path):
+    rows = [r for r in csv.reader(open(path, encoding='utf-8-sig')) if r and r[0] == 'f']
+    return {int(r[1], 16): r[3] if len(r) > 3 else '' for r in rows}
+named, guessed = read_labels(labels), read_labels(guesses)
+N, G = F & named.keys(), F & guessed.keys() - named.keys()
+high = sum(1 for a in N if named[a].startswith('[haute]'))
+medium = sum(1 for a in N if named[a].startswith('[moyenne]'))
+outside = len((named.keys() | guessed.keys()) - F)
+def pct(a, b): return f"{100*a/b:.1f} %".replace('.', ',') if b else "-"
 rows = []
-for base in range(0x400000, 0xC00000, 0x80000):
-    t = [a for a in T if base <= a < base + 0x80000]
-    f = [a for a in F if base <= a < base + 0x80000]
-    n = sum(1 for a in f if not (F[a].startswith('FUN_') or F[a].startswith('thunk_FUN_')))
-    if t or f: rows.append(f"| `0x{base:X}` | {len(t)} | {len(f)} | {n} | {pct(len(f), len(t))} |")
-top = sorted(((c, a) for a, c in T.items() if a not in F), reverse=True)[:15]
+slices = [(b, b + 0x80000, f"`0x{b:X}`") for b in range(0x400000, 0xC00000, 0x80000)]
+slices.append((0xC00000, 1 << 32, "`0xC00000` et au-delà (hors `.text`, dont la protection)"))
+for lo, hi, title in slices:
+    f, n, g = (sum(1 for a in s if lo <= a < hi) for s in (F, N, G))
+    if f: rows.append(f"| {title} | {f} | {n} | {g} | {pct(n, f)} |")
+top = sorted(((c, a) for a, c in T.items() if a in F and a not in N and a not in G), reverse=True)[:15]
+today = datetime.date.today()
+# The earlier rows of the history are kept from the note being replaced.
+old = open(out, encoding='utf8').read() if os.path.exists(out) else ''
+history = [h for h in re.findall(r'^\| \d{4}-\d\d-\d\d \| \d+ \| \d+ \| \d+ \|$', old, re.M) if not h.startswith(f"| {today} ")]
+history = "\n".join(history + [f"| {today} | {len(N)} | {len(G)} | {len(F)} |"])
 note = f"""# Tableau de bord décompilation
 
-Généré le {datetime.date.today()} par `research/scripts/decomp_dashboard.py` (branche `night-decomp-1221`) à partir de `FunctionCensus.java` ([[Fonctions connues]], [[Ghidra et protection]]). Recensement relancé après chaque lot de lecture ; les chiffres d'avant le 2026-12-21 (825 lues sur 19 263) viennent d'un autre filtre et ne se comparent pas.
+Généré le {today} par `research/scripts/decomp_dashboard.py` à partir de `FunctionCensus.java` et des étiquettes `ghidra-labels.csv` / `ghidra-labels-guess.csv` ([[Fonctions connues]], [[Ghidra et protection]]).
 
 ## Chiffres
 
-| | |
-|---|---|
-| **Fonctions totales** (cibles distinctes d'un `CALL` direct `E8` dans `.text`) | **{len(T)}** |
-| **Fonctions décompilées** (créées dans le projet Ghidra, donc lues) | **{len(F)}** ({pct(len(F), len(T))} du total) |
-| dont cibles d'un `CALL` direct | {read_targets} |
-| dont nommées (autre nom que `FUN_` / `thunk_FUN_`) | {named} |
-| lignes de `ghidra-labels.csv` (fonctions / données) | {csv_f} / {csv_d} |
+| | | |
+|---|---|---|
+| **Fonctions totales** (projet Ghidra, analyse automatique complète) | **{len(F)}** | |
+| **Fonctions nommées** (`ghidra-labels.csv`) | **{len(N)}** | **{pct(len(N), len(F))}** |
+| dont confiance haute | {high} | {pct(high, len(F))} |
+| dont confiance moyenne | {medium} | {pct(medium, len(F))} |
+| dont confiance non notée | {len(N) - high - medium} | {pct(len(N) - high - medium, len(F))} |
+| Fonctions devinées (`ghidra-labels-guess.csv`, confiance basse), en plus | {len(G)} | {pct(len(G), len(F))} |
+| Ni nommées ni devinées | {len(F) - len(N) - len(G)} | {pct(len(F) - len(N) - len(G), len(F))} |
 
-Limites : le total ne compte que les fonctions appelées par `E8` (pas les appels indirects ni les tables de saut) ; les fonctions de la protection (relais `jmp [0x44xxxxxx]`) en font partie.
+Limites : « nommée » veut dire lue, pas vérifiée en jeu. {outside} fonctions étiquetées ne sont pas dans le projet Ghidra à cette adresse et ne sont pas comptées.
+
+Décompilation brute : `DumpAll.java` a sorti 35 174 fonctions de l'exe (33 échecs) et 7 120 du code protégé lu dans le jeu en cours (27 échecs) la nuit du 2026-12-22. Ce n'est pas une mesure de ce qui est compris.
 
 ## Évolution
 
-| Recensement | Fonctions décompilées |
-|---|---|
-| 2026-12-19 18:28 | 765 |
-| 2026-12-19 19:40 | 994 |
-| 2026-12-19 20:04 | 1045 |
-| {datetime.date.today()} (après la nuit du 12-21) | {len(F)} |
+| Date | Nommées | Devinées | Total |
+|---|---|---|---|
+{history}
+
+Ancien comptage, non comparable (fonctions créées à la main dans un projet Ghidra non analysé, sur 26 778 cibles de `CALL`) : 765 (2026-12-19 18:28), 994 (19:40), 1 045 (20:04), 1 125 (2026-12-21, dont 454 nommées).
 
 ## Par tranche de 512 ko
 
-| Tranche | Cibles d'appel | Décompilées | Nommées | Part lue |
+| Tranche | Fonctions | Nommées | Devinées | Part nommée |
 |---|---|---|---|---|
 """ + "\n".join(rows) + """
 
-## Les 15 plus appelées encore non lues
+## Les 15 plus appelées encore sans nom
 
-| Adresse | Appelants |
+| Adresse | Appels directs |
 |---|---|
 """ + "\n".join(f"| `0x{a:X}` | {c} |" for c, a in top) + "\n"
 open(out, 'w', encoding='utf8', newline='\n').write(note)
